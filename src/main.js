@@ -1,4 +1,5 @@
 // 遊戲主循環與狀態機：Lobby / Play / Catch / Photo
+import { License } from './core/License.js';
 import * as THREE from 'three';
 import './ui/ui.css';
 import { Quality, isTouch } from './core/Quality.js';
@@ -58,6 +59,7 @@ class Game {
   }
 
   async start() {
+    License.start().then((m) => { if (m) this.toast(m); if (this.mode === 'lobby' && !document.querySelector('.home')) this.lobby?.mount?.(); });
     await Promise.all([loadAvatarAssets(), loadNature()]);
     await this.enterLobby();
     this._loop();
@@ -134,6 +136,7 @@ class Game {
   }
 
   async startMap(id) {
+    if (!License.canPlay(id)) { const { openUnlock } = await import('./ui/UnlockUI.js'); openUnlock(this, '這座水境是完整版內容。'); return; }
     this.streak = 0;
     this.enterFullscreen();
     const map = MAP_BY_ID[id];

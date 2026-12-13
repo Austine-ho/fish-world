@@ -1,4 +1,6 @@
 // 登入首頁大廳：訪客登入、主選單、玩家資訊、衣櫥外觀自訂、攝影相簿、設定
+import { License } from '../core/License.js';
+import { openUnlock } from './UnlockUI.js';
 import { h, icon, root, panel, confirmBox, fmt } from './dom.js';
 import { Save } from '../core/SaveManager.js';
 import { AVATAR_OPTIONS } from '../world/AvatarBuilder.js';
@@ -144,6 +146,7 @@ export class LobbyUI {
     drawQ();
     const range = (val, fn, min = 0, max = 1, step = 0.05) => { const r = h('input', { type: 'range', min, max, step, value: val }); r.addEventListener('input', () => fn(parseFloat(r.value))); return r; };
     body.append(
+      h('div', { class: 'settings-row' }, h('span', {}, '完整版'), License.isFull() ? h('span', { class: 'muted' }, `已啟用 ${License.key()}`) : h('button', { class: 'btn small primary', onclick: () => { wrap.remove(); openUnlock(this.game); } }, '輸入序號／購買')),
       h('div', { class: 'settings-row' }, h('span', {}, '畫質'), q),
       h('div', { class: 'settings-row' }, h('span', {}, '音效音量'), range(d.settings.volume, (v) => { d.settings.volume = v; AudioEngine.setVolume(v); Save.save(); })),
       h('div', { class: 'settings-row' }, h('span', {}, '音樂音量'), range(d.settings.music, (v) => { d.settings.music = v; AudioEngine.setMusicVolume(v); Save.save(); })),

@@ -1,4 +1,6 @@
 // 出發釣魚：世界地圖（點釣點看資訊再出發）＋卡片清單
+import { License } from '../core/License.js';
+import { openUnlock } from './UnlockUI.js';
 import { h, panel, root, fmt, confirmBox, icon } from './dom.js';
 import { skinIcon, loadSkins } from '../world/FishSkins.js';
 import { Save } from '../core/SaveManager.js';
@@ -52,7 +54,8 @@ export function openMapSelect(game) {
     const [x, y] = PIN[m.id] || [50, 50];
     const unlocked = d.maps.includes(m.id);
     const fish = fishOfMap(m.id); const got = fish.filter((f) => d.dex[f.id]).length;
-    const pin = h('button', { class: 'wpin' + (unlocked ? '' : ' locked') + (m.id === nextId ? ' next' : '') + (got === fish.length ? ' done' : ''), style: { left: x + '%', top: y + '%' }, 'aria-label': m.name, onclick: (e) => { e.stopPropagation(); AudioEngine.click(); show(m); } },
+    const pro = License.needsFull(m.id);
+    const pin = h('button', { class: 'wpin' + (unlocked ? '' : ' locked') + (pro ? ' pro' : '') + (m.id === nextId ? ' next' : '') + (got === fish.length ? ' done' : ''), style: { left: x + '%', top: y + '%' }, 'aria-label': m.name, onclick: (e) => { e.stopPropagation(); AudioEngine.click(); show(m); } },
       h('img', { src: `${BASE}world/emblem_${m.id}.webp`, alt: '' }), h('span', { class: 'wpin-n' }, m.id), unlocked ? null : h('span', { class: 'wpin-lock' }, h('img', { src: `${BASE}ui/icon_lock.webp`, alt: '' })));
     pins[m.id] = pin; stage.append(pin);
   });
@@ -75,12 +78,14 @@ export function openMapSelect(game) {
       h('div', { class: 'wi-fish' }, h('div', { class: 'wi-fl' }, h('span', {}, `魚種收集 ${got}/${fish.length}`), h('div', { class: 'progress' }, h('i', { style: { width: `${(got / fish.length) * 100}%` } }))),
         h('div', { class: 'wi-fishes' }, ...fish.slice(0, 8).map((f) => { const src = skinIcon(f.id); return src ? h('img', { class: d.dex[f.id] ? '' : 'unk', src, alt: '', title: d.dex[f.id] ? f.name : '？？？' }) : null; }))),
       h('div', { class: 'wi-btns' },
-        unlocked ? h('button', { class: 'btn primary', onclick: () => { AudioEngine.click(); close(); game.startMap(m.id); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_play.webp`, alt: '' }), '出發釣魚')
+        License.needsFull(m.id) ? h('button', { class: 'btn primary', onclick: () => { AudioEngine.click(); openUnlock(game, `「${m.name}」是完整版水境。`); } }, '完整版限定・了解') :
+      unlocked ? h('button', { class: 'btn primary', onclick: () => { AudioEngine.click(); close(); game.startMap(m.id); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_play.webp`, alt: '' }), '出發釣魚')
           : can ? h('button', { class: 'btn primary', onclick: () => buy(m) }, `購買通行證 🪙 ${fmt(m.price)}`)
             : h('span', { class: 'muted', style: { fontSize: '12px' } }, `先解鎖「${prev.name}」`),
         h('button', { class: 'btn', onclick: () => { cur = null; info.style.display = 'none'; pins[m.id].classList.remove('sel'); } }, '再看看')));
   };
   const buy = (m) => {
+    if (License.needsFull(m.id)) { openUnlock(game, `「${m.name}」是完整版水境。`); return; }
     if (d.coins < m.price) { game.toast(`金幣不足，還差 ${fmt(m.price - d.coins)}`); return; }
     confirmBox(`花費 🪙 ${fmt(m.price)} 購買「${m.name}」通行證？`, () => { Save.addCoins(-m.price); d.maps.push(m.id); Save.save(); AudioEngine.coin(); game.toast(`解鎖新水境：${m.name}！`); game.lobby?.refreshProfile(); close(); openMapSelect(game); }, '購買');
   };
@@ -121,6 +126,7 @@ export function openMapList(game) {
     body.append(grid);
   };
   const buy = (m) => {
+    if (License.needsFull(m.id)) { openUnlock(game, `「${m.name}」是完整版水境。`); return; }
     if (d.coins < m.price) { game.toast(`金幣不足，還差 ${fmt(m.price - d.coins)}`); return; }
     confirmBox(`花費 🪙 ${fmt(m.price)} 購買「${m.name}」通行證？`, () => { Save.addCoins(-m.price); d.maps.push(m.id); Save.save(); AudioEngine.coin(); game.toast(`解鎖新水境：${m.name}！`); game.lobby?.refreshProfile(); draw(); }, '購買');
   };
