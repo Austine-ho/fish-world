@@ -15,6 +15,7 @@ import { loadNature } from './world/Nature.js';
 import { loadSkins } from './world/FishSkins.js';
 import { createFish } from './world/FishEntity.js';
 import { FishingSystem } from './gameplay/FishingSystem.js';
+import { Perks } from './gameplay/Perks.js';
 import { Quests } from './gameplay/Quests.js';
 import { HUD } from './ui/HUD.js';
 import { LobbyUI } from './ui/LobbyUI.js';
@@ -326,6 +327,7 @@ class Game {
       h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { ui.remove(); this.catchUI = null; this.player.frozen = false; this.mode = 'play'; this.hud.update(); done(); } }, '收下')));
     root().append(ui);
     this.catchUI = ui;
+    document.body.classList.add('catching');
     this.hud.update();
   }
 
@@ -340,6 +342,7 @@ class Game {
     // 搏魚評價加成
     const GRADE = { S: 1.3, A: 1.15, B: 1, C: 1 };
     if (info.grade) price = Math.round(price * GRADE[info.grade]);
+    if (Perks.has('coin')) price = Math.round(price * 1.1);
     // 連續釣獲加成
     this.streak = (this.streak || 0) + 1;
     if (this.streak >= 2) price = Math.round(price * (1 + Math.min(0.5, (this.streak - 1) * 0.1)));
@@ -364,11 +367,11 @@ class Game {
     const skin = new THREE.MeshStandardMaterial({ color: '#c08a6a', roughness: 0.7 });
     for (const sx of [-1, 1]) { const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.07, 4, 8), skin); hand.rotation.z = Math.PI / 2; hand.scale.setScalar(Math.max(0.6, s)); hand.position.set(sx * s * 0.2, -0.05 * s, 0.03); disp.add(hand); }
     const fill = new THREE.PointLight(0xfff0dd, 0.8, 3, 2); fill.position.set(-0.4, 0.4, 0.6); disp.add(fill);
-    disp.position.set(-0.28, -0.1, -0.9 - s * 0.5);
-    disp.rotation.set(0.1, 0.25, 0);
+    disp.position.set(0, (innerHeight < 560 ? 0.21 : 0.17) + s * 0.06, -0.72 - s * 0.6);
+    disp.rotation.set(0.08, 0, 0);
     this.world.camera.add(disp);
     this.player.fpRod.visible = false;
-    this.catchDisp = { disp, f, t: 0 };
+    this.catchDisp = { disp, f, t: 0, y0: disp.position.y };
     // 介面
     const r = RARITY[fish.rarity];
     const tags = [];
@@ -391,9 +394,10 @@ class Game {
     setTimeout(() => burst.remove(), fish.rarity >= 2 ? 4200 : 2200);
     const ui = h('div', { class: 'catch glass' },
       info.grade && h('div', { class: `grade-stamp g${info.grade}`, title: '搏魚評價' }, info.grade, h('small', {}, info.grade === 'S' ? '收購 +30%' : info.grade === 'A' ? '收購 +15%' : '張力控制')),
-      h('div', { class: 'rarity', style: { color: r.color } }, `◆ ${r.name.toUpperCase()}`),
-      h('h2', {}, fish.name), h('div', { class: 'en' }, fish.en),
-      h('div', { class: 'tags' }, ...tags),
+      h('div', { class: 'catch-head' },
+        h('div', { class: 'rarity', style: { color: r.color } }, `◆ ${r.name}`),
+        h('h2', {}, fish.name, h('span', { class: 'en' }, fish.en)),
+        h('div', { class: 'tags' }, ...tags)),
       h('div', { class: 'stat-grid' },
         h('div', { class: 'stat' }, '體長', h('b', {}, fmtLen(size.len))),
         h('div', { class: 'stat' }, '重量', h('b', {}, fmtWeight(size.weight))),
@@ -406,6 +410,7 @@ class Game {
     if (d.cooler.length >= 40 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
     root().append(ui);
     this.catchUI = ui;
+    document.body.classList.add('catching');
     this.hud.setStatus('');
     Input.unlockPointer();
   }
@@ -413,6 +418,7 @@ class Game {
   _closeCatch(resume) {
     if (this.catchDisp) { this.world.camera.remove(this.catchDisp.disp); this.catchDisp.f.dispose(); this.catchDisp = null; }
     this.catchUI?.remove(); this.catchUI = null;
+    document.body.classList.remove('catching');
     if (this.player) { this.player.setView(this.player.view); this.player.frozen = false; }
     if (resume) this.mode = 'play';
     this.hud.update();
@@ -484,8 +490,8 @@ class Game {
       if (near !== this.nearSpot || idle !== this._idleSpot) { this.nearSpot = near; this._idleSpot = idle; this.hud.scenic(near); }
       if (this.catchDisp) {
         const c = this.catchDisp; c.t += dt;
-        c.disp.rotation.y = 0.25 + Math.sin(c.t * 1.3) * 0.25;
-        c.disp.position.y = -0.1 + Math.sin(c.t * 2) * 0.01;
+        c.disp.rotation.y = Math.sin(c.t * 1.3) * 0.3;
+        c.disp.position.y = c.y0 + Math.sin(c.t * 2) * 0.01;
         c.f.inner.rotation.x = Math.sin(c.t * 9) * 0.06;
       }
       if ((this._hudT = (this._hudT || 0) + dt) > 1) { this._hudT = 0; this.hud.update(); }

@@ -107,6 +107,11 @@ input, select { font: inherit; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .shop-item { border: 1px solid var(--stroke); border-radius: 14px; padding: 14px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 6px; }
 .shop-item h4 { margin: 0; font-size: 16px; }
+.shop-icon { height: 96px; display: flex; align-items: center; justify-content: center; margin: -4px 0 2px; border-radius: 10px; background: radial-gradient(circle at 50% 55%, rgba(255,255,255,.10), transparent 70%); }
+.shop-icon img { max-height: 96px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); transition: transform .25s; }
+.shop-item:hover .shop-icon img { transform: scale(1.08) rotate(-3deg); }
+.shop-item .specs { display: flex; flex-wrap: wrap; gap: 4px; }
+.shop-item .perk { color: #ffd76a; background: rgba(255,200,80,.14) !important; }
 .shop-item .desc { font-size: 12px; color: var(--muted); flex: 1; }
 .shop-item .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .shop-item.equipped { border-color: var(--ok); }
@@ -203,8 +208,12 @@ input, select { font: inherit; }
 .rotate-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: rgba(5,8,14,.85); z-index: 40; font-size: 16px; padding: 30px; flex-direction: column; gap: 14px; }
 
 /* catch modal */
-.catch { position: absolute; right: calc(20px + var(--safe-r)); top: 50%; transform: translateY(-50%); width: min(380px, 46vw); padding: 20px; animation: slidein .4s; max-height: 92%; overflow: auto; }
-@keyframes slidein { from { opacity: 0; transform: translate(30px, -50%); } }
+.catch { position: absolute; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%); width: min(620px, 92vw); padding: 16px 20px; animation: slideup .45s cubic-bezier(.2,1.2,.4,1); max-height: 58%; overflow: auto; z-index: 6; }
+@keyframes slideup { from { opacity: 0; transform: translate(-50%, 40px); } }
+.catch-head { padding-right: 76px; }
+.catch h2 .en { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 10px; }
+.catch .stat-grid { grid-template-columns: repeat(4, 1fr); }
+body.catching .hud-top-left, body.catching .hud-touch, body.catching .hud-status, body.catching .hud-zone, body.catching .hud-streak, body.catching .touch-actions { opacity: 0; pointer-events: none; transition: opacity .3s; }
 .catch .rarity { font-size: 12px; letter-spacing: .3em; font-weight: 800; }
 .catch h2 { margin: 4px 0 2px; font-size: 28px; }
 .catch .en { color: var(--muted); font-size: 13px; }
@@ -237,8 +246,21 @@ input, select { font: inherit; }
   .lobby-title h1 { font-size: 28px; }
   .dex { grid-template-columns: 1fr; }
   .dex-view { height: 180px; }
-  .catch { width: min(340px, 52vw); padding: 14px; }
-  .catch h2 { font-size: 22px; }
+  .shop-icon { height: 64px; }
+  .shop-icon img { max-height: 64px; }
+  .catch { width: min(600px, 86vw); padding: 10px 14px; max-height: 54%; }
+  .catch h2 { font-size: 20px; margin: 2px 0; }
+  .catch p { display: none; }
+  .catch .tags { margin: 4px 0; }
+  .catch .stat-grid { gap: 6px; }
+  .catch .stat { padding: 4px 8px; font-size: 10px; }
+  .catch .stat b { font-size: 14px; }
+  .catch .acts .btn { padding: 8px; }
+  .catch .rarity { display: inline-block; margin-right: 8px; }
+  .catch-head h2 { display: inline-block; }
+  .catch .tags { display: inline-flex; margin: 0 0 4px 8px; vertical-align: middle; }
+  .catch .acts { margin-top: 8px; }
+  .catch .grade-stamp { width: 50px; height: 50px; font-size: 24px; }
   .tension { width: 240px; height: 140px; bottom: calc(40px + var(--safe-b)); }
   .bite { font-size: 72px; }
   .side-panel { width: min(360px, 60vw); top: calc(60px + var(--safe-t)); }
@@ -296,7 +318,6 @@ input, select { font: inherit; }
 @keyframes burstFade { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes burstFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* 搏魚評價章 */
-.catch { position: relative; }
 .grade-stamp { position: absolute; right: 14px; top: 10px; width: 62px; height: 62px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 900 30px/1 system-ui; border: 3px solid currentColor; transform: rotate(-12deg); animation: stampIn .45s cubic-bezier(.2,1.6,.4,1) .35s both; }
 .grade-stamp small { font-size: 8.5px; font-weight: 700; margin-top: 2px; }
 .grade-stamp.gS { color: #ffd04a; text-shadow: 0 0 10px rgba(255,200,60,.7); }

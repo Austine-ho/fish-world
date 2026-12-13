@@ -1,13 +1,15 @@
 // 釣具商店與漁獲收購站：出售／水族箱、釣竿、捲線器、釣線、浮標、魚餌、地圖通行證
 import { h, panel, root, fmt, fmtLen, fmtWeight, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
-import { RODS, REELS, LINES, BOBBERS, BAITS } from '../data/shopItems.js';
+import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, PERK_NAMES } from '../data/shopItems.js';
+
+const icon = (id) => h('div', { class: 'shop-icon' }, h('img', { src: `${import.meta.env.BASE_URL}shop/${id}.webp`, alt: '', loading: 'lazy', onerror: (e) => { e.target.style.display = 'none'; } }));
 import { FISH_BY_ID, RARITY, SIZE_NAMES } from '../data/fishDatabase.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 
 export function openShop(game, tab = 'sell') {
   const d = Save.data;
-  const tabs = [['sell', '漁獲收購站'], ['aqua', '水族箱'], ['rod', '釣竿'], ['reel', '捲線器'], ['line', '釣線'], ['bobber', '浮標'], ['bait', '魚餌']];
+  const tabs = [['sell', '漁獲收購站'], ['aqua', '水族箱'], ['rod', '釣竿'], ['reel', '捲線器'], ['line', '釣線'], ['bobber', '浮標'], ['bait', '魚餌'], ['tool', '道具']];
   let cur = tab;
   const { wrap, body, head } = panel({ title: '釣具商店', onClose: () => { wrap.remove(); game.lobby?.refreshProfile(); game.hud?.update(); }, tabs, activeTab: tab, onTab: (k) => { cur = k; draw(); }, wide: true });
   const coinTag = h('span', { class: 'coin', style: { fontSize: '18px', marginRight: '10px' } });
@@ -28,7 +30,7 @@ export function openShop(game, tab = 'sell') {
       const owned = d.owned.includes(it.id);
       const eq = d.gear[slot] === it.id;
       grid.append(h('div', { class: 'shop-item' + (eq ? ' equipped' : '') },
-        h('h4', {}, it.name), h('div', { class: 'specs' }, ...specs(it).map((s) => h('span', {}, s))), h('div', { class: 'desc' }, it.desc),
+        icon(it.id), h('h4', {}, it.name), h('div', { class: 'specs' }, ...specs(it).map((s) => h('span', {}, s)), it.perk ? h('span', { class: 'perk' }, '★ ' + PERK_NAMES[it.perk]) : null), h('div', { class: 'desc' }, it.desc),
         h('div', { class: 'row' }, h('span', { class: 'coin' }, it.price ? `🪙 ${fmt(it.price)}` : '免費'),
           eq ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '使用中')
             : owned ? h('button', { class: 'btn small blue', onclick: () => { d.gear[slot] = it.id; Save.save(); AudioEngine.click(); game.onGearChanged?.(); draw(); } }, '裝備')
@@ -76,7 +78,7 @@ export function openShop(game, tab = 'sell') {
           const have = b.infinite ? d.owned.includes(b.id) : count > 0;
           const eq = d.gear.bait === b.id;
           grid.append(h('div', { class: 'shop-item' + (eq ? ' equipped' : '') },
-            h('h4', {}, b.name, ' ', h('span', { class: 'muted', style: { fontSize: '12px' } }, `持有 ${count}`)),
+            icon(b.id), h('h4', {}, b.name, ' ', h('span', { class: 'muted', style: { fontSize: '12px' } }, `持有 ${count}`)),
             h('div', { class: 'desc' }, b.desc),
             h('div', { class: 'row' },
               h('span', { class: 'coin' }, b.price ? `🪙 ${fmt(b.price)}${b.pack ? ` / ${b.pack} 份` : ''}` : '免費'),
@@ -84,6 +86,24 @@ export function openShop(game, tab = 'sell') {
                 have && !eq ? h('button', { class: 'btn small blue', onclick: () => { d.gear.bait = b.id; Save.save(); draw(); } }, '使用') : null,
                 eq ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '使用中') : null,
                 b.price && !(b.infinite && have) ? h('button', { class: 'btn small primary', onclick: () => buy(b, () => { if (b.infinite) d.owned.push(b.id); else d.baits[b.id] = (d.baits[b.id] || 0) + b.pack; }) }, '購買') : null))));
+        });
+        body.append(grid);
+        break;
+      }
+      case 'tool': {
+        d.buffs ||= {};
+        body.append(h('p', { class: 'muted', style: { fontSize: '13px', margin: '0 0 10px' } }, '消耗道具買了立刻生效，效果持續指定的拋竿次數（可以疊加）；永久道具買一次終身有效。'));
+        const grid = h('div', { class: 'shop-grid' });
+        TOOLS.forEach((t) => {
+          const owned = t.permanent && d.owned.includes(t.id);
+          const left = d.buffs[t.id] || 0;
+          grid.append(h('div', { class: 'shop-item' + (owned || left ? ' equipped' : '') },
+            icon(t.id), h('h4', {}, t.name),
+            h('div', { class: 'specs' }, h('span', {}, t.permanent ? '永久' : `${t.casts} 次拋竿`), left ? h('span', { class: 'perk' }, `生效中・剩 ${left} 次`) : null),
+            h('div', { class: 'desc' }, t.desc),
+            h('div', { class: 'row' }, h('span', { class: 'coin' }, `🪙 ${fmt(t.price)}`),
+              owned ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '已擁有')
+                : h('button', { class: 'btn small primary', onclick: () => buy(t, () => { if (t.permanent) d.owned.push(t.id); else d.buffs[t.id] = (d.buffs[t.id] || 0) + t.casts; game.toast(t.permanent ? `獲得「${t.name}」` : `「${t.name}」生效！持續 ${d.buffs[t.id]} 次拋竿`, 'ok'); }) }, t.permanent ? '購買' : left ? '加購' : '購買並使用'))));
         });
         body.append(grid);
         break;

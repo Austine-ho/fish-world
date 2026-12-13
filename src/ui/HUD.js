@@ -75,7 +75,7 @@ export class HUD {
     el.append(this.scenicBtn);
     // 觸控
     if (Input.isTouch) {
-      const touch = h('div', {});
+      const touch = h('div', { class: 'hud-touch' });
       Input.buildTouchControls(touch);
       this.mainBtn = h('div', { class: 'act main' }, '拋竿');
       this.secBtn = h('div', { class: 'act sec' }, '抽竿');

@@ -1,0 +1,281 @@
+{
+ "title": "光影垂釣 釣具商店圖示",
+ "zip_name": "shop-icons",
+ "app": "a realistic 3D fishing game; these are item icons in the fishing tackle shop",
+ "note_zh": "檔名固定（程式用商品 id 讀圖），交件後由 Claude 去白底、裁邊、縮圖放進 public/shop/。",
+ "refs": [],
+ "formats": [
+  "`shop/*.jpg` — square 1:1, **1024×1024**, JPEG quality ~85, each ≤ 350 KB, **plain pure white background (#FFFFFF)**"
+ ],
+ "extra_rules": [
+  "Each item is shown alone as a single hero product shot, centered, filling about 80% of the canvas; long items (rods) are placed diagonally from bottom-left to top-right so they fit.",
+  "No hands, no people, no water, no scenery, no ground shadow, no labels, no logos, no brand names.",
+  "White or very light objects get a subtle dark outline so they separate from the white background."
+ ],
+ "tokens": {
+  "STYLE": "Polished semi-realistic game item icon, high detail, soft studio lighting with gentle rim light, slightly saturated colors, consistent 3/4 view angle across the whole set. No text, no letters, no numbers, no watermark.",
+  "ICON": "Single item, centered, plain pure white background (#FFFFFF), no shadow. [STYLE]"
+ },
+ "groups": [
+  {
+   "title": "釣竿",
+   "items": [
+    {
+     "file": "shop/rod_bamboo.jpg",
+     "use": "竹製手竿",
+     "prompt": "An old natural bamboo fishing pole with visible nodes, simple line wrapped at the tip, warm aged golden-brown color. [ICON]"
+    },
+    {
+     "file": "shop/rod_glass.jpg",
+     "use": "玻璃纖維竿",
+     "prompt": "A white-and-yellow fiberglass spinning rod with a cork grip and simple metal guides. [ICON]"
+    },
+    {
+     "file": "shop/rod_ultralight.jpg",
+     "use": "超輕量溪流竿",
+     "prompt": "A very slim ultralight trout stream rod, pale green blank, small cork grip, delicate tiny guides. [ICON]"
+    },
+    {
+     "file": "shop/rod_carbon.jpg",
+     "use": "碳纖維路亞竿",
+     "prompt": "A matte black high-modulus carbon fiber lure rod with split EVA grip and titanium guides, carbon weave visible. [ICON]"
+    },
+    {
+     "file": "shop/rod_sakura.jpg",
+     "use": "櫻花漆藝竿",
+     "prompt": "A lacquered bamboo-style rod painted glossy black with pink cherry blossom patterns, gold thread wraps, Japanese craftsmanship. [ICON]"
+    },
+    {
+     "file": "shop/rod_deep.jpg",
+     "use": "深海重型拖釣竿",
+     "prompt": "A thick heavy offshore trolling rod, navy blue blank, roller guides, aluminum gimbal butt, big grip. [ICON]"
+    },
+    {
+     "file": "shop/rod_titan.jpg",
+     "use": "鈦合金巨物竿",
+     "prompt": "A heavy brushed-titanium monster-fish rod with gunmetal finish, reinforced guides and chunky grip. [ICON]"
+    },
+    {
+     "file": "shop/rod_mythril.jpg",
+     "use": "星光秘銀神竿",
+     "prompt": "A legendary fantasy rod made of silvery-blue mythril with glowing star-like sparkles along the blank and a crystal butt cap. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "捲線器",
+   "items": [
+    {
+     "file": "shop/reel_basic.jpg",
+     "use": "基本紡車輪",
+     "prompt": "A simple grey plastic spinning reel with a black handle. [ICON]"
+    },
+    {
+     "file": "shop/reel_smooth.jpg",
+     "use": "精密培林捲線器",
+     "prompt": "A sleek silver precision spinning reel with machined aluminum spool and wooden handle knob. [ICON]"
+    },
+    {
+     "file": "shop/reel_baitcast.jpg",
+     "use": "雙軸鼓式捲線器",
+     "prompt": "A low-profile red and black baitcasting reel with star drag and thumb bar. [ICON]"
+    },
+    {
+     "file": "shop/reel_drag.jpg",
+     "use": "強力碳纖剎車輪",
+     "prompt": "A rugged black and orange carbon spinning reel with large drag knob. [ICON]"
+    },
+    {
+     "file": "shop/reel_abyss.jpg",
+     "use": "深淵電動捲線器",
+     "prompt": "A large electric deep-sea reel, dark blue body with small digital display panel (blank, no characters), power cable. [ICON]"
+    },
+    {
+     "file": "shop/reel_gold.jpg",
+     "use": "黃金典藏捲線器",
+     "prompt": "A luxurious collector gold-plated spinning reel with engraved ornamental details and ivory handle knob. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "釣線",
+   "items": [
+    {
+     "file": "shop/line_mono.jpg",
+     "use": "尼龍單絲線",
+     "prompt": "A spool of clear nylon monofilament fishing line on a plain spool. [ICON]"
+    },
+    {
+     "file": "shop/line_fluoro.jpg",
+     "use": "碳氟隱形線",
+     "prompt": "A spool of nearly invisible fluorocarbon fishing line on a smoky translucent blue spool. [ICON]"
+    },
+    {
+     "file": "shop/line_rainbow.jpg",
+     "use": "彩虹螢光線",
+     "prompt": "A spool of vivid rainbow multicolor fluorescent fishing line, glowing slightly. [ICON]"
+    },
+    {
+     "file": "shop/line_pe.jpg",
+     "use": "PE 八股編織線",
+     "prompt": "A spool of green braided PE fishing line showing the 8-strand weave texture. [ICON]"
+    },
+    {
+     "file": "shop/line_ghost.jpg",
+     "use": "幽靈極細線",
+     "prompt": "A spool of ghostly pale white ultra-thin line on a frosted glass spool with faint mist. [ICON]"
+    },
+    {
+     "file": "shop/line_dragon.jpg",
+     "use": "龍鬚金線",
+     "prompt": "A spool of shimmering golden braided line on an ornate red lacquer spool with a small dragon scale motif. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "浮標",
+   "items": [
+    {
+     "file": "shop/bob_std.jpg",
+     "use": "標準浮標",
+     "prompt": "A classic red and white round fishing float bobber with a small stick on top. [ICON]"
+    },
+    {
+     "file": "shop/bob_duck.jpg",
+     "use": "小黃鴨浮標",
+     "prompt": "A cute yellow rubber duck shaped fishing bobber with a tiny orange beak. [ICON]"
+    },
+    {
+     "file": "shop/bob_glow.jpg",
+     "use": "夜光浮標",
+     "prompt": "A slender glowing neon green night fishing float with a light stick inside. [ICON]"
+    },
+    {
+     "file": "shop/bob_feather.jpg",
+     "use": "孔雀羽浮標",
+     "prompt": "A traditional peacock quill feather fishing float, teal and gold eye pattern, slim and elegant. [ICON]"
+    },
+    {
+     "file": "shop/bob_sonar.jpg",
+     "use": "聲納感應浮標",
+     "prompt": "A high-tech fishing bobber with blue LED ring and small antenna, sonar device style. [ICON]"
+    },
+    {
+     "file": "shop/bob_lantern.jpg",
+     "use": "孔明燈浮標",
+     "prompt": "A fishing bobber shaped like a tiny glowing paper sky lantern, warm orange light. [ICON]"
+    },
+    {
+     "file": "shop/bob_aurora.jpg",
+     "use": "極光特效浮標",
+     "prompt": "A magical crystal fishing bobber glowing with purple-green aurora light and sparkles. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "魚餌",
+   "items": [
+    {
+     "file": "shop/bait_worm.jpg",
+     "use": "蚯蚓",
+     "prompt": "A few pink-brown earthworms in a small heap of dark soil. [ICON]"
+    },
+    {
+     "file": "shop/bait_mealworm.jpg",
+     "use": "麵包蟲",
+     "prompt": "A small open tin of golden mealworms. [ICON]"
+    },
+    {
+     "file": "shop/bait_corn.jpg",
+     "use": "甜玉米粒",
+     "prompt": "A small pile of sweet yellow corn kernels with a few on a hook-shaped curve, no hook. [ICON]"
+    },
+    {
+     "file": "shop/bait_shrimp.jpg",
+     "use": "活溪蝦",
+     "prompt": "Three small translucent live freshwater river shrimp. [ICON]"
+    },
+    {
+     "file": "shop/bait_krill.jpg",
+     "use": "南極磷蝦",
+     "prompt": "A small pile of pink Antarctic krill. [ICON]"
+    },
+    {
+     "file": "shop/bait_squid.jpg",
+     "use": "魷魚切片",
+     "prompt": "Fresh white squid strips cut for bait on a small wooden board. [ICON]"
+    },
+    {
+     "file": "shop/bait_cricket.jpg",
+     "use": "螢光蟋蟀",
+     "prompt": "A glowing fluorescent green cricket in a little mesh bait cage. [ICON]"
+    },
+    {
+     "file": "shop/bait_golden.jpg",
+     "use": "黃金亮片",
+     "prompt": "Shiny golden spoon lure flashers and sequins sparkling. [ICON]"
+    },
+    {
+     "file": "shop/bait_lure.jpg",
+     "use": "發光路亞",
+     "prompt": "A glowing fishing minnow lure with luminous blue body and treble hooks. [ICON]"
+    },
+    {
+     "file": "shop/bait_frog.jpg",
+     "use": "仿生青蛙路亞",
+     "prompt": "A realistic soft rubber frog fishing lure, green with spots, hollow body. [ICON]"
+    },
+    {
+     "file": "shop/bait_king.jpg",
+     "use": "魚王秘製餌",
+     "prompt": "A legendary golden ornate bait jar glowing with warm light, wax-sealed lid, mysterious premium bait. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "道具",
+   "items": [
+    {
+     "file": "shop/tool_chum.jpg",
+     "use": "誘魚粉",
+     "prompt": "A paper bag of fish attractant chum powder, spilling brownish groundbait crumbs (no printing on the bag). [ICON]"
+    },
+    {
+     "file": "shop/tool_charm.jpg",
+     "use": "幸運御守",
+     "prompt": "A Japanese omamori good-luck charm pouch in red silk with gold embroidery of a fish (no characters), with a cord. [ICON]"
+    },
+    {
+     "file": "shop/tool_thermos.jpg",
+     "use": "熱可可保溫瓶",
+     "prompt": "A retro green thermos flask with steaming hot cocoa in its cup. [ICON]"
+    },
+    {
+     "file": "shop/tool_magnet.jpg",
+     "use": "尋寶磁鐵",
+     "prompt": "A strong red horseshoe magnet on a rope with a small sparkle. [ICON]"
+    },
+    {
+     "file": "shop/tool_energy.jpg",
+     "use": "能量飲料",
+     "prompt": "A cold energy drink can, blue and lime green, condensation droplets, no logo and no text. [ICON]"
+    },
+    {
+     "file": "shop/tool_net.jpg",
+     "use": "大抄網",
+     "prompt": "A large landing net with wooden handle and green mesh. [ICON]"
+    },
+    {
+     "file": "shop/tool_finder.jpg",
+     "use": "手持魚群探測器",
+     "prompt": "A handheld fish finder sonar device with a screen showing colorful sonar fish arcs (no numbers, no text). [ICON]"
+    },
+    {
+     "file": "shop/tool_tacklebox.jpg",
+     "use": "職人釣具箱",
+     "prompt": "An open premium tackle box with trays full of colorful lures, hooks and floats. [ICON]"
+    }
+   ]
+  }
+ ]
+}

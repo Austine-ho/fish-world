@@ -6,6 +6,8 @@ import { createFish } from '../world/FishEntity.js';
 import { createHotspotMesh } from '../world/Effects.js';
 import { pickFish, rollSize, RARITY, fishOfMap, timeClass } from '../data/fishDatabase.js';
 import { Quests } from './Quests.js';
+import { Perks } from './Perks.js';
+import { BAITS } from '../data/shopItems.js';
 import { Haptics } from '../core/Haptics.js';
 
 // 撈到的雜物／寶物（取代魚，張力戰很輕鬆）
@@ -236,7 +238,7 @@ export class FishingSystem {
     w.ripples.spawn(to.x, to.y, to.z, 3, 1.4, 0.8);
     AudioEngine.splash(0.6);
     // Perfect Cast
-    this.perfect = this.hotspots.some((h) => Math.hypot(h.x - to.x, h.z - to.z) < 2.4 * h.mesh.scale.x);
+    this.perfect = this.hotspots.some((h) => Math.hypot(h.x - to.x, h.z - to.z) < 2.4 * h.mesh.scale.x * (Perks.has('bubble') ? 1.5 : 1));
     if (this.perfect) { this.hud.toast('✨ Perfect Cast！稀有魚上鉤率提升', 'gold'); Save.data.stats.perfectCasts++; }
     if (this.perfect) for (const q of Quests.onPerfect(w.map)) this.hud.toast(`📜 委託完成：${q.text}　🪙+${q.reward}`, 'gold');
     const jump = this._jumpAt(to.x, to.z);
@@ -245,10 +247,17 @@ export class FishingSystem {
     this.bobPos = to.clone();
     const depth = w.map.water.cloud ? 20 : w.waterDepth(to.x, to.z);
     const baitG = this.bait();
+    const buff = Perks.buffs();
+    const ended = Perks.consume();
+    if (ended.length) setTimeout(() => this.hud.toast(`${ended.join('、')} 的效果結束了`, 'warn'), 1500);
+    const eff = { ...baitG.effect };
+    if (buff.rare) eff.rare = (eff.rare || 1) * buff.rare;
     this.lastSpot = this._spotTag(to.x, to.z);
-    this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...baitG.effect, rare: (baitG.effect.rare || 1) * 1.8, uncommon: (baitG.effect.uncommon || 1) * 1.4 } : baitG.effect, line: this.lineGear() });
-    if (!this.jumpBonus && !this.perfect && Math.random() < 0.07) this.fish = itemAsFish(pickItem());
-    const wait = baitG.effect.wait ?? 1;
+    this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...eff, rare: (eff.rare || 1) * 1.8, uncommon: (eff.uncommon || 1) * 1.4 } : eff, line: this.lineGear() });
+    const itemP = (0.07 + (eff.treasure || 0) + (buff.treasure || 0)) * (Perks.has('luck') ? 2 : 1);
+    this.buffNow = buff;
+    if (!this.jumpBonus && !this.perfect && Math.random() < itemP) this.fish = itemAsFish(pickItem());
+    const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1);
     this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
     this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
     this.state = 'waiting';
@@ -310,9 +319,9 @@ export class FishingSystem {
     Haptics.hook(perfectHook);
     this.hud.bite(false);
     this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
-    this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0));
+    this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0));
     const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
-    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook });
+    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook, mods: { calm: Perks.has('calm') || !!this.buffNow?.calm, jump: Perks.has('jump'), escape: Perks.has('escape'), reel: this.buffNow?.reel || 1, net: Perks.tool('tool_net') } });
     // 刺魚瞬間：慢動作＋鏡頭衝擊＋水花＋大字
     this.game.slowmo(0.3, 0.45);
     this.game.punch(perfectHook ? 12 : 8);
@@ -379,7 +388,7 @@ export class FishingSystem {
         const to = new THREE.Vector3(land.x, w.waterLevel, land.z);
         const pts = this._arcPoints(tip, to, Math.max(1.5, land.dist * 0.28));
         this.arcGeo.setFromPoints(pts); this.arc.computeLineDistances(); this.arc.visible = true;
-        const inHot = this.hotspots.some((h) => Math.hypot(h.x - land.x, h.z - land.z) < 2.4 * h.mesh.scale.x);
+        const inHot = this.hotspots.some((h) => Math.hypot(h.x - land.x, h.z - land.z) < 2.4 * h.mesh.scale.x * (Perks.has('bubble') ? 1.5 : 1));
         this.marker.material.color.setHex(!land.valid ? 0xff5a5a : inHot ? 0xffd04a : 0x8aff9a);
         this.marker.position.set(land.x, w.waterLevel + 0.06, land.z);
         this.marker.scale.setScalar(1 + Math.sin(this.t * 8) * 0.08);
@@ -435,7 +444,7 @@ export class FishingSystem {
         }
         if (this.state === 'waiting' && this.waitT >= this.biteAt) {
           if (this.nibbles > 0) { this.state = 'nibble'; this.nibbleT = 0; }
-          else { this.state = 'bite'; this.biteT = 0; AudioEngine.bite(); this.hud.bite(true); this.hud.setActions('bite'); Haptics.bite(); w.splashes.burst(this.bobPos.x, w.waterLevel, this.bobPos.z, 12, 1.6); }
+          else { this.state = 'bite'; this.biteT = 0; AudioEngine.bite(); this.hud.bite(true); this.hud.setActions('bite'); Haptics.bite(); w.splashes.burst(this.bobPos.x, w.waterLevel, this.bobPos.z, 12, 1.6); if (Perks.tool('tool_finder')) this.hud.toast(this.fish.item ? '📡 探測器：不是魚，好像是什麼東西…' : `📡 探測器：${this.fish.name}（${RARITY[this.fish.rarity].name}）`, this.fish.rarity >= 2 ? 'gold' : 'ok'); }
         }
         if (this.state === 'nibble') {
           this.nibbleT += dt;
@@ -540,6 +549,7 @@ export class FishingSystem {
         if (Save.data.baits[b.id] <= 0) { delete Save.data.baits[b.id]; Save.data.gear.bait = 'bait_worm'; this.hud.toast(`${b.name} 用完了，換回蚯蚓`, 'warn'); }
       }
       Haptics.stop(); Haptics.catch(fish.rarity);
+      if (Perks.tool('tool_tacklebox') && Math.random() < 0.15) { const pool = BAITS.filter((x) => !x.infinite && x.id !== 'bait_king'); const nb = pool[Math.floor(Math.random() * pool.length)]; Save.data.baits[nb.id] = (Save.data.baits[nb.id] || 0) + 3; setTimeout(() => this.hud.toast(`🧰 釣具箱裡多了 3 份「${nb.name}」`, 'ok'), 2600); }
       if (fish.item) { this.game.onItem(fish.item, () => this._reset()); return; }
       // 起魚：慢動作＋大水花
       const lp = this.player.worldPos(_a);

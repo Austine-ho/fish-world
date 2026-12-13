@@ -14,6 +14,7 @@ function defaults() {
     gear: { rod: 'rod_bamboo', reel: 'reel_basic', line: 'line_mono', bobber: 'bob_std', bait: 'bait_worm' },
     owned: ['rod_bamboo', 'reel_basic', 'line_mono', 'bob_std', 'bait_worm'],
     baits: { bait_worm: Infinity },
+    buffs: {},
     maps: ['01'],
     dex: {},          // fishId -> { count, maxLen, maxWeight, firstDate, firstMap }
     cooler: [],       // 漁獲箱：尚未出售的魚

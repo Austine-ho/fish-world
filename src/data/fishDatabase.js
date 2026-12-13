@@ -165,6 +165,7 @@ export function pickFish({ mapId, hour, weather, depth, spotTag, perfect, bait, 
       if (bait.uncommon && f.rarity === 1) w *= bait.uncommon;
       if (bait.legend && f.rarity === 4) w *= bait.legend;
       if (bait.sea && f.sea) w *= bait.sea;
+      if (bait.fresh && !f.sea) w *= bait.fresh;
       if (bait.night && tc === 'night' && f.rarity >= 1) w *= bait.night;
     }
     if (f.wary && line) w *= 1 - f.wary * (1 - (line.stealth || 0)) * 0.6;
