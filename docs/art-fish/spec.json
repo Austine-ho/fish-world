@@ -1,0 +1,502 @@
+{
+ "title": "光影垂釣 魚類圖鑑",
+ "zip_name": "fish-dex",
+ "app": "a realistic 3D fishing game; these images are encyclopedia (fish dex) illustrations and are also wrapped onto 3D fish bodies as skin textures",
+ "note_zh": "檔名固定（程式用魚 id 讀圖），交件後由 Claude 去白底、裁邊，做成圖鑑圖示與 3D 魚身貼圖。",
+ "refs": [],
+ "formats": [
+  "`fish/*.jpg` — horizontal 2:1, **1536×768**, JPEG quality ~85, each ≤ 350 KB, **plain pure white background (#FFFFFF)**"
+ ],
+ "extra_rules": [
+  "EVERY fish faces RIGHT (head on the right, tail on the left), in an exact flat side (lateral) view, body perfectly horizontal and level, not tilted, not curved, mouth closed.",
+  "The whole fish including every fin and the full tail must be inside the frame, with about 6% white margin; the body length fills ~88% of the image width.",
+  "No ground shadow, no water, no rocks, no props, no hands, no hooks, no labels or rulers.",
+  "Real species must be scientifically accurate (correct fin count, shape and color pattern); fantasy species should still look like believable real animals."
+ ],
+ "tokens": {
+  "STYLE": "Photorealistic, ultra-detailed natural-history studio photograph style, like a high-end field-guide plate: crisp individual scales, wet glossy skin with soft specular highlights, translucent fins with visible fin rays, realistic eye with catchlight, soft even studio lighting. No text, no letters, no numbers, no watermark.",
+  "FISH": "Single fish, facing right, exact side view, level, centered, plain pure white background (#FFFFFF), no shadow. [STYLE]"
+ },
+ "groups": [
+  {
+   "title": "地圖 01",
+   "items": [
+    {
+     "file": "fish/zacco.jpg",
+     "use": "溪哥（地圖 01）",
+     "prompt": "Pale chub (Zacco platypus), breeding male: olive-green back, iridescent blue-green vertical bars on silvery sides, pink-orange flush on belly, very long pink-red anal fin. [FISH]"
+    },
+    {
+     "file": "fish/kuhua.jpg",
+     "use": "苦花（地圖 01）",
+     "prompt": "Taiwan shovel-jaw carp (Onychostoma barbatulum): dark olive-grey back, silvery-grey sides with large regular scales, brownish fins, blunt snout with flat lower jaw. [FISH]"
+    },
+    {
+     "file": "fish/rainbow.jpg",
+     "use": "虹鱒（地圖 01）",
+     "prompt": "Rainbow trout (Oncorhynchus mykiss): olive back, broad pink-magenta lateral band, many small black spots on back, sides, dorsal fin and tail. [FISH]"
+    },
+    {
+     "file": "fish/brown.jpg",
+     "use": "褐鱒（地圖 01）",
+     "prompt": "Brown trout (Salmo trutta): golden-brown body, large black spots and red spots with pale halos on the sides, buttery yellow belly. [FISH]"
+    },
+    {
+     "file": "fish/shibin.jpg",
+     "use": "臺灣石𩼧（地圖 01）",
+     "prompt": "Taiwan stone barbel / Acrossocheilus paradoxus: olive-gold body with 6 bold black vertical bars, orange-brown fins. [FISH]"
+    },
+    {
+     "file": "fish/ayu.jpg",
+     "use": "香魚（地圖 01）",
+     "prompt": "Ayu sweetfish (Plecoglossus altivelis): slim olive-green back, silvery body, yellow-orange spot behind the gill, yellowish fins with small adipose fin. [FISH]"
+    },
+    {
+     "file": "fish/loach.jpg",
+     "use": "臺灣間爬岩鰍（地圖 01）",
+     "prompt": "Taiwan hillstream loach (Formosania lacustre): flattened body, broad round pectoral and pelvic fins forming a sucker, brown marbled pattern, seen from the side with fins spread. [FISH]"
+    },
+    {
+     "file": "fish/spinibarbus.jpg",
+     "use": "何氏棘魞（地圖 01）",
+     "prompt": "Spinibarbus hollandi: large barbel, dark green-grey back, big silvery scales with dark edges, reddish-brown fins, small barbels at mouth. [FISH]"
+    },
+    {
+     "file": "fish/catfish01.jpg",
+     "use": "鯰魚（地圖 01）",
+     "prompt": "Amur catfish (Silurus asotus): long scaleless dark olive-brown mottled body, broad flat head, long whisker barbels, very long anal fin, tiny dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/eel01.jpg",
+     "use": "日本鰻鱺（地圖 01）",
+     "prompt": "Japanese eel (Anguilla japonica): long snake-like body, dark olive-grey back, pale yellowish belly, continuous low dorsal-tail-anal fin, small pectoral fin. [FISH]"
+    },
+    {
+     "file": "fish/formosana.jpg",
+     "use": "櫻花鉤吻鮭（地圖 01）",
+     "prompt": "Formosan landlocked salmon (Oncorhynchus masou formosanus): olive back, row of large dark oval parr marks along the side, pinkish-red lateral blush, black spots on back. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 02",
+   "items": [
+    {
+     "file": "fish/minnow.jpg",
+     "use": "歐亞鱥（地圖 02）",
+     "prompt": "Eurasian minnow (Phoxinus phoxinus), breeding colors: dark green-gold back, dark blotchy bars, red belly. [FISH]"
+    },
+    {
+     "file": "fish/whitefish.jpg",
+     "use": "高山白鮭（地圖 02）",
+     "prompt": "Lake whitefish (Coregonus clupeaformis): silvery-white body, light blue-grey back, small head with small mouth, adipose fin. [FISH]"
+    },
+    {
+     "file": "fish/char.jpg",
+     "use": "北極紅點鮭（地圖 02）",
+     "prompt": "Arctic char (Salvelinus alpinus) in spawning colors: dark blue-green back, pale pink spots, bright red-orange belly, red fins with white leading edges. [FISH]"
+    },
+    {
+     "file": "fish/laketrout.jpg",
+     "use": "湖鱒（地圖 02）",
+     "prompt": "Lake trout (Salvelinus namaycush): dark grey-green body covered in pale cream worm-like spots, deeply forked tail. [FISH]"
+    },
+    {
+     "file": "fish/taimen.jpg",
+     "use": "哲羅鮭（地圖 02）",
+     "prompt": "Siberian taimen (Hucho taimen): huge salmonid, copper-brown back, reddish tail and fins, many small black X-shaped spots. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 03",
+   "items": [
+    {
+     "file": "fish/clown.jpg",
+     "use": "小丑魚（地圖 03）",
+     "prompt": "Clownfish (Amphiprion ocellaris): bright orange body with three white bands outlined in thin black, rounded orange fins with black edges. [FISH]"
+    },
+    {
+     "file": "fish/bluetang.jpg",
+     "use": "藍倒吊（地圖 03）",
+     "prompt": "Blue tang (Paracanthurus hepatus): royal blue oval body, black palette-shaped marking, bright yellow tail. [FISH]"
+    },
+    {
+     "file": "fish/parrot.jpg",
+     "use": "鸚哥魚（地圖 03）",
+     "prompt": "Parrotfish (Scarus species): teal-green body with pink-edged scales, beak-like fused teeth, colorful pink and blue fins. [FISH]"
+    },
+    {
+     "file": "fish/gt.jpg",
+     "use": "浪人鰺（地圖 03）",
+     "prompt": "Giant trevally (Caranx ignobilis): massive steep-headed silver-grey jack, dark fins, scutes along the tail. [FISH]"
+    },
+    {
+     "file": "fish/napoleon.jpg",
+     "use": "蘇眉魚（地圖 03）",
+     "prompt": "Humphead wrasse (Cheilinus undulatus): green-blue body, prominent bulging forehead hump, thick lips, intricate wavy lines on face. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 04",
+   "items": [
+    {
+     "file": "fish/cavefish.jpg",
+     "use": "盲眼洞穴魚（地圖 04）",
+     "prompt": "Blind cave tetra (Astyanax mexicanus cave form): pale pinkish translucent body, no eyes (skin over eye sockets), small rounded fins. [FISH]"
+    },
+    {
+     "file": "fish/ghostlamp.jpg",
+     "use": "幽靈燈魚（地圖 04）",
+     "prompt": "Fantasy deep-cave lanternfish: dark teal translucent body with glowing cyan bioluminescent stripe and photophores along the side, glowing fins. [FISH]"
+    },
+    {
+     "file": "fish/stalakoi.jpg",
+     "use": "鐘乳石鯉（地圖 04）",
+     "prompt": "Fantasy stalactite carp: pale stone-grey carp with marbled limestone-like texture on the scales, pale fins. [FISH]"
+    },
+    {
+     "file": "fish/cavecat.jpg",
+     "use": "巨型洞穴鯰（地圖 04）",
+     "prompt": "Fantasy giant cave catfish: dark slate-grey catfish, small pale eyes, very long whiskers, ghostly pale fins. [FISH]"
+    },
+    {
+     "file": "fish/abysswhite.jpg",
+     "use": "深淵白龍魚（地圖 04）",
+     "prompt": "Fantasy abyssal white dragon fish: long pearl-white arowana-like serpentine body with large shimmering scales, soft blue glow, flowing fins. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 05",
+   "items": [
+    {
+     "file": "fish/neonsardine.jpg",
+     "use": "霓虹沙丁（地圖 05）",
+     "prompt": "Fantasy neon sardine: sardine shape, dark blue back, silver belly, glowing hot-pink neon stripe along the side. [FISH]"
+    },
+    {
+     "file": "fish/blackbream.jpg",
+     "use": "港口黑鯛（地圖 05）",
+     "prompt": "Blackhead seabream (Acanthopagrus schlegelii): deep-bodied dark grey-black bream with faint vertical bars, black fins. [FISH]"
+    },
+    {
+     "file": "fish/hairtail.jpg",
+     "use": "深海帶魚（地圖 05）",
+     "prompt": "Largehead hairtail (Trichiurus lepturus): very long ribbon-like shining silver body tapering to a thin point, fang-like teeth, long low dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/cyberbass.jpg",
+     "use": "機械改裝鱸魚（地圖 05）",
+     "prompt": "Fantasy cyber-modded bass: largemouth bass shape with gunmetal-grey scales, a few subtle metal plates and glowing cyan seams along the body. [FISH]"
+    },
+    {
+     "file": "fish/voltgeel.jpg",
+     "use": "變異電鰻（地圖 05）",
+     "prompt": "Fantasy mutant electric eel: dark navy eel body with glowing yellow electric patterns along the sides. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 06",
+   "items": [
+    {
+     "file": "fish/pupfish.jpg",
+     "use": "沙漠鱂魚（地圖 06）",
+     "prompt": "Desert pupfish (Cyprinodon macularius) breeding male: bright iridescent blue deep body, darker bars, black-tipped tail. [FISH]"
+    },
+    {
+     "file": "fish/tilapia.jpg",
+     "use": "綠洲吳郭魚（地圖 06）",
+     "prompt": "Tilapia (Oreochromis): deep body, grey-green with faint vertical bars, reddish-tinged fins. [FISH]"
+    },
+    {
+     "file": "fish/lungfish.jpg",
+     "use": "沙漠肺魚（地圖 06）",
+     "prompt": "African lungfish (Protopterus annectens): long eel-like brown body covered in dark spots, thread-like whip pectoral and pelvic fins. [FISH]"
+    },
+    {
+     "file": "fish/nileperch.jpg",
+     "use": "尼羅河尖吻鱸（地圖 06）",
+     "prompt": "Nile perch (Lates niloticus): large silvery-grey perch, concave head profile, big rounded tail, two dorsal fins. [FISH]"
+    },
+    {
+     "file": "fish/tigerfish.jpg",
+     "use": "巨型虎魚（地圖 06）",
+     "prompt": "Goliath tigerfish (Hydrocynus goliath): silver body with dark horizontal stripes, huge exposed fangs, red-tipped fins and tail. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 07",
+   "items": [
+    {
+     "file": "fish/mackerel.jpg",
+     "use": "白腹鯖（地圖 07）",
+     "prompt": "Chub mackerel (Scomber japonicus): streamlined, blue-green back with black wavy tiger lines, silvery-white belly, small finlets. [FISH]"
+    },
+    {
+     "file": "fish/mahi.jpg",
+     "use": "鬼頭刀（地圖 07）",
+     "prompt": "Mahi-mahi / dolphinfish (Coryphaena hippurus) bull: blunt high forehead, iridescent green-blue back, golden-yellow sides with blue spots, long dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/swordfish.jpg",
+     "use": "劍旗魚（地圖 07）",
+     "prompt": "Swordfish (Xiphias gladius): long flat sword bill, dark purple-black back, bronze-silver sides, tall crescent dorsal fin, lunate tail. [FISH]"
+    },
+    {
+     "file": "fish/bluefin.jpg",
+     "use": "藍鰭黑鮪魚（地圖 07）",
+     "prompt": "Pacific bluefin tuna (Thunnus orientalis): torpedo body, dark navy back, silver belly, yellow finlets, lunate tail. [FISH]"
+    },
+    {
+     "file": "fish/greatwhite.jpg",
+     "use": "大白鯊（地圖 07）",
+     "prompt": "Great white shark (Carcharodon carcharias): grey back, sharp white belly line, conical snout, black eye, tall triangular dorsal fin. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 08",
+   "items": [
+    {
+     "file": "fish/mudskipper.jpg",
+     "use": "彈塗魚（地圖 08）",
+     "prompt": "Mudskipper (Periophthalmus): brown spotted goby with bulging eyes on top of the head, muscular pectoral fins, blue-spotted tall dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/archer.jpg",
+     "use": "射水魚（地圖 08）",
+     "prompt": "Banded archerfish (Toxotes jaculatrix): silvery-white deep body with 4-5 black wedge-shaped bars, large eyes, pointed snout. [FISH]"
+    },
+    {
+     "file": "fish/elcat.jpg",
+     "use": "電鯰（地圖 08）",
+     "prompt": "Electric catfish (Malapterurus electricus): plump sausage-shaped tan body with scattered dark blotches, whisker barbels, no dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/gar.jpg",
+     "use": "鱷雀鱔（地圖 08）",
+     "prompt": "Alligator gar (Atractosteus spatula): long armored body with diamond ganoid scales, wide crocodile-like snout full of teeth, dark spots on fins. [FISH]"
+    },
+    {
+     "file": "fish/arapaima.jpg",
+     "use": "巨骨舌魚（地圖 08）",
+     "prompt": "Arapaima (Arapaima gigas): huge long body, olive-grey front with large scales, scales edged in bright red toward the tail. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 09",
+   "items": [
+    {
+     "file": "fish/sewertilapia.jpg",
+     "use": "下水道吳郭魚（地圖 09）",
+     "prompt": "Grimy urban tilapia: dull grey-olive deep-bodied tilapia with murky faded bars, slightly ragged fins. [FISH]"
+    },
+    {
+     "file": "fish/wastecarp.jpg",
+     "use": "廢土變異鯉（地圖 09）",
+     "prompt": "Fantasy wasteland mutant carp: common carp with mismatched mottled olive and rust-yellow scales, a few oversized armored scales. [FISH]"
+    },
+    {
+     "file": "fish/rustsnake.jpg",
+     "use": "鏽鱗雷龍魚（地圖 09）",
+     "prompt": "Fantasy rust-scale snakehead: long snakehead fish with rust-orange and dark brown blotches, scales looking like weathered metal. [FISH]"
+    },
+    {
+     "file": "fish/ironsturgeon.jpg",
+     "use": "鐵甲鱘（地圖 09）",
+     "prompt": "Fantasy ironclad sturgeon: sturgeon with gunmetal grey body and rows of large bony scutes like iron armor plates. [FISH]"
+    },
+    {
+     "file": "fish/citycat.jpg",
+     "use": "城市巨鯰（地圖 09）",
+     "prompt": "Fantasy metro giant catfish: huge dark charcoal catfish with a broad flat head, long barbels, grey marbled skin. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 10",
+   "items": [
+    {
+     "file": "fish/heatcrucian.jpg",
+     "use": "耐高溫火山鯽（地圖 10）",
+     "prompt": "Fantasy thermal crucian carp: deep-bodied crucian with gold-ochre scales tinged with heat-orange edges. [FISH]"
+    },
+    {
+     "file": "fish/sulfurgoby.jpg",
+     "use": "硫磺蝦虎（地圖 10）",
+     "prompt": "Fantasy sulfur goby: goby with sulfur-yellow body and dark brown spots, big head, fused pelvic fins. [FISH]"
+    },
+    {
+     "file": "fish/obsidianeel.jpg",
+     "use": "黑曜石鰻（地圖 10）",
+     "prompt": "Fantasy obsidian eel: glossy jet-black eel with volcanic-glass reflections and subtle dark purple sheen. [FISH]"
+    },
+    {
+     "file": "fish/lavalotus.jpg",
+     "use": "熔岩紅蓮魚（地圖 10）",
+     "prompt": "Fantasy lava lotus fish: deep-bodied fish, dark crimson body with cracks of glowing orange like cooling lava, flowing lotus-petal fins in orange-red. [FISH]"
+    },
+    {
+     "file": "fish/phoenix.jpg",
+     "use": "火山口鳳凰魚（地圖 10）",
+     "prompt": "Fantasy crater phoenix fish: slender fish with blazing red-orange to gold gradient scales and long flame-like flowing fins and tail. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 11",
+   "items": [
+    {
+     "file": "fish/arcticcod.jpg",
+     "use": "極地鱈魚（地圖 11）",
+     "prompt": "Arctic cod (Boreogadus saida) / Atlantic cod look: brown-olive spotted back, pale belly, chin barbel, three dorsal fins. [FISH]"
+    },
+    {
+     "file": "fish/sculpin.jpg",
+     "use": "北極杜父魚（地圖 11）",
+     "prompt": "Arctic sculpin (Myoxocephalus): big spiny head, mottled brown and tan camouflage, large fan-like pectoral fins. [FISH]"
+    },
+    {
+     "file": "fish/grayling.jpg",
+     "use": "北極茴魚（地圖 11）",
+     "prompt": "Arctic grayling (Thymallus arcticus): silver-grey body with small black spots, huge sail-like dorsal fin with purple and turquoise spots. [FISH]"
+    },
+    {
+     "file": "fish/kingcrab.jpg",
+     "use": "帝王蟹（地圖 11）",
+     "prompt": "Red king crab (Paralithodes camtschaticus): spiny red-orange shell, long spiky legs, seen from the side. [FISH]"
+    },
+    {
+     "file": "fish/sleepershark.jpg",
+     "use": "格陵蘭睡鯊（地圖 11）",
+     "prompt": "Greenland shark (Somniosus microcephalus): heavy slow grey-brown shark, small dorsal fins, rounded snout, small pale eye. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 12",
+   "items": [
+    {
+     "file": "fish/damsel.jpg",
+     "use": "雀鯛（地圖 12）",
+     "prompt": "Damselfish (yellowtail blue damsel, Chrysiptera parasema): bright electric blue body with yellow tail and belly. [FISH]"
+    },
+    {
+     "file": "fish/snapper.jpg",
+     "use": "紅寶石鯛（地圖 12）",
+     "prompt": "Ruby red snapper (Lutjanus): bright ruby-red body, pinkish belly, red fins. [FISH]"
+    },
+    {
+     "file": "fish/grouper.jpg",
+     "use": "石斑魚（地圖 12）",
+     "prompt": "Grouper (Epinephelus): brown body covered in dark blotches and spots, large mouth, rounded tail. [FISH]"
+    },
+    {
+     "file": "fish/barracuda.jpg",
+     "use": "大梭魚（地圖 12）",
+     "prompt": "Great barracuda (Sphyraena barracuda): long silver body with dark diagonal bars, underslung jaw with fangs, forked tail. [FISH]"
+    },
+    {
+     "file": "fish/manta.jpg",
+     "use": "魔鬼魚（鬼蝠魟）（地圖 12）",
+     "prompt": "Manta ray (Mobula birostris) seen from above-side three-quarter view: black diamond-shaped wings, cephalic horns, white underside visible at the edges. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 13",
+   "items": [
+    {
+     "file": "fish/carp.jpg",
+     "use": "鯉魚（地圖 13）",
+     "prompt": "Common carp (Cyprinus carpio): golden-bronze body with large scales, barbels, reddish-orange lower fins. [FISH]"
+    },
+    {
+     "file": "fish/grasscarp.jpg",
+     "use": "草魚（地圖 13）",
+     "prompt": "Grass carp (Ctenopharyngodon idella): long olive-brown back, silvery-gold sides, large dark-edged scales. [FISH]"
+    },
+    {
+     "file": "fish/mandarin.jpg",
+     "use": "鱖魚（桂魚）（地圖 13）",
+     "prompt": "Mandarin fish (Siniperca chuatsi): yellow-olive body with irregular dark brown blotches and stripes, big mouth, spiny dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/rouge.jpg",
+     "use": "胭脂魚（地圖 13）",
+     "prompt": "Chinese high-fin banded shark (Myxocyprinus asiaticus) adult: rouge red body with a pinkish band and high sail-like dorsal fin. [FISH]"
+    },
+    {
+     "file": "fish/csturgeon.jpg",
+     "use": "中華鱘（地圖 13）",
+     "prompt": "Chinese sturgeon (Acipenser sinensis): long grey-blue body, pointed snout, five rows of white bony scutes, shark-like tail. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 14",
+   "items": [
+    {
+     "file": "fish/amberjack.jpg",
+     "use": "紅甘（地圖 14）",
+     "prompt": "Greater amberjack (Seriola dumerili): bronze-violet back, silver belly, yellow-amber lateral stripe, dark diagonal eye band. [FISH]"
+    },
+    {
+     "file": "fish/yellowfin.jpg",
+     "use": "黃鰭鮪（地圖 14）",
+     "prompt": "Yellowfin tuna (Thunnus albacares): dark blue back, golden lateral stripe, very long bright yellow second dorsal and anal fins, yellow finlets. [FISH]"
+    },
+    {
+     "file": "fish/sailfish.jpg",
+     "use": "旗魚（地圖 14）",
+     "prompt": "Sailfish (Istiophorus platypterus): huge blue sail-like dorsal fin with dark spots, long bill, dark blue back with light blue vertical stripes, silver belly. [FISH]"
+    },
+    {
+     "file": "fish/sunfish.jpg",
+     "use": "翻車魚（地圖 14）",
+     "prompt": "Ocean sunfish (Mola mola): huge flattened disc-shaped grey body, tall dorsal and anal fins, no real tail (clavus). [FISH]"
+    },
+    {
+     "file": "fish/oarfish.jpg",
+     "use": "皇帶魚（地震魚）（地圖 14）",
+     "prompt": "Giant oarfish (Regalecus glesne): very long silver ribbon body with dark streaks, bright red crest and continuous red dorsal fin along the whole back. [FISH]"
+    }
+   ]
+  },
+  {
+   "title": "地圖 15",
+   "items": [
+    {
+     "file": "fish/stardust.jpg",
+     "use": "星塵飛魚（地圖 15）",
+     "prompt": "Fantasy stardust flying fish: flying fish shape with huge wing-like pectoral fins spread, deep blue body speckled with golden star-like sparkles. [FISH]"
+    },
+    {
+     "file": "fish/prism.jpg",
+     "use": "虹霓鰭魚（地圖 15）",
+     "prompt": "Fantasy prism finfish: deep-bodied fish with iridescent purple-pink body and translucent rainbow prism fins. [FISH]"
+    },
+    {
+     "file": "fish/crystalkoi.jpg",
+     "use": "晶羽鯉（地圖 15）",
+     "prompt": "Fantasy crystal-plume koi: koi made of pale icy-blue translucent crystal with long feather-like flowing fins. [FISH]"
+    },
+    {
+     "file": "fish/moonkoi.jpg",
+     "use": "月光錦鯉（地圖 15）",
+     "prompt": "Moonlight koi: pearl-white butterfly koi with a few red patches, very long flowing veil fins with soft moonlit glow. [FISH]"
+    },
+    {
+     "file": "fish/cloudwhale.jpg",
+     "use": "雲鯨幼體（地圖 15）",
+     "prompt": "Fantasy cloud whale calf: small baby whale with soft periwinkle-blue body, white belly, faint star sparkles on its skin. [FISH]"
+    }
+   ]
+  }
+ ]
+}

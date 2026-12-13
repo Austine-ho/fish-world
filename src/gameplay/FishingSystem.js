@@ -1,0 +1,576 @@
+// 四階段釣魚：蓄力拋竿（拋物線＋落點＋氣泡圈 Perfect Cast）→ 誘魚（收線／抽竿、水下魚影）→ 揚竿判定 → 張力搏魚
+import * as THREE from 'three';
+import { AudioEngine } from '../core/AudioEngine.js';
+import { Save } from '../core/SaveManager.js';
+import { createFish } from '../world/FishEntity.js';
+import { createHotspotMesh } from '../world/Effects.js';
+import { pickFish, rollSize, RARITY, fishOfMap, timeClass } from '../data/fishDatabase.js';
+import { Quests } from './Quests.js';
+import { Haptics } from '../core/Haptics.js';
+
+// 撈到的雜物／寶物（取代魚，張力戰很輕鬆）
+const ITEMS = [
+  { id: 'item_bottle', name: '漂流瓶', icon: '🍾', coins: 80, w: 4, tips: ['櫻花鉤吻鮭只在起霧的清晨出現，而且會躲在深潭附近。', '下雨的深夜，鰻魚會離開石縫四處遊蕩。', '瀑布下的白色水花區，香魚和爬岩鰍最多。', '看到魚跳出水面時，趕快往那裡拋竿！', '黃昏時深潭的鯰魚會開始覓食。'] },
+  { id: 'item_boot', name: '舊雨靴', icon: '🥾', coins: 5, w: 5, desc: '不知道是誰掉的，裡面住著一隻小蝦。' },
+  { id: 'item_lure', name: '前人遺失的路亞', icon: '🪝', coins: 150, w: 2, desc: '一顆保存得還不錯的手工木頭路亞，可以賣個好價錢。' },
+  { id: 'item_chest', name: '生鏽的小鐵盒', icon: '🧰', coins: 600, w: 0.6, desc: '打開一看，裡面是一疊用油紙包好的舊硬幣！' },
+];
+function pickItem() { const t = ITEMS.reduce((a, b) => a + b.w, 0); let r = Math.random() * t; for (const it of ITEMS) { r -= it.w; if (r <= 0) return it; } return ITEMS[0]; }
+function itemAsFish(it) { return { id: it.id, item: it, name: it.name, en: '', rarity: 0, len: [20, 30], wt: [0.3, 1], power: 1.2, surge: 0.05, jump: 0, wary: 0, price: it.coins, look: null }; }
+import { gear } from '../data/shopItems.js';
+import { TensionGame } from './TensionGame.js';
+
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+export class FishingSystem {
+  constructor(game) {
+    this.game = game;
+    this.state = 'idle';
+    this.power = 0;
+    this.t = 0;
+    this.hotspots = [];
+  }
+
+  get world() { return this.game.world; }
+  get player() { return this.game.player; }
+  get hud() { return this.game.hud; }
+
+  setup() {
+    const scene = this.world.scene;
+    const bob = gear(Save.data.gear.bobber);
+    // 浮標
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: bob.color, emissive: bob.color, emissiveIntensity: bob.glow, roughness: 0.3 }));
+    const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 5), new THREE.MeshStandardMaterial({ color: bob.color, emissive: bob.color, emissiveIntensity: bob.glow + 0.5 }));
+    stick.position.y = 0.13;
+    g.add(top, bottom, stick);
+    g.visible = false;
+    g.userData.noReflect = false;
+    scene.add(g);
+    this.bobber = g;
+    // 釣線
+    const N = 28;
+    this.lineGeo = new THREE.BufferGeometry();
+    this.lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    this.line = new THREE.Line(this.lineGeo, new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.75 }));
+    this.line.frustumCulled = false; this.line.visible = false; this.line.renderOrder = 26;
+    scene.add(this.line);
+    // 拋物線預覽與落點
+    this.arcGeo = new THREE.BufferGeometry();
+    this.arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(32 * 3), 3));
+    this.arc = new THREE.Line(this.arcGeo, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.3, gapSize: 0.2, transparent: true, opacity: 0.8, depthTest: false }));
+    this.arc.frustumCulled = false; this.arc.visible = false; this.arc.renderOrder = 40;
+    scene.add(this.arc);
+    const mg = new THREE.RingGeometry(0.5, 0.65, 32); mg.rotateX(-Math.PI / 2);
+    this.marker = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x8aff9a, transparent: true, opacity: 0.85, depthTest: false }));
+    this.marker.renderOrder = 41; this.marker.visible = false;
+    scene.add(this.marker);
+    // 氣泡圈
+    this.hotspots = [];
+    const n = this.world.map.water.castSnap ? 1 : 3;
+    for (let i = 0; i < n; i++) { const h = createHotspotMesh(); scene.add(h); this.hotspots.push({ mesh: h, x: 0, z: 0, t: 0 }); this._moveHotspot(this.hotspots[i]); }
+    this.shadowFish = null;
+    this.jumps = []; this.jumpTimer = 12 + Math.random() * 10;
+    this.state = 'idle';
+    this.hud.setStatus(this.game.input.isTouch ? '按住「拋竿」蓄力，放開拋出' : '按住 左鍵／空白鍵 蓄力拋竿');
+    this.hud.setActions('cast');
+  }
+
+  dispose() {
+    this._removeShadow();
+    (this.jumps || []).forEach((j) => { j.f.group.parent?.remove(j.f.group); j.f.dispose(); });
+    this.jumps = [];
+    this.hud.zone(null);
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null);
+  }
+
+  // ---------- 工具 ----------
+  rod() { return gear(Save.data.gear.rod); }
+  reel() { return gear(Save.data.gear.reel); }
+  lineGear() { return gear(Save.data.gear.line); }
+  bobberGear() { return gear(Save.data.gear.bobber); }
+  bait() { return gear(Save.data.gear.bait); }
+
+  _isWater(x, z) {
+    const map = this.world.map;
+    if (map.water.cloud) return this.world.terrainHeight(x, z) < map.water.level - 1;
+    return this.world.waterDepth(x, z) > 0.6;
+  }
+
+  _moveHotspot(h) {
+    const p = this.player.worldPos(new THREE.Vector3());
+    const fwd = this.player.forward(new THREE.Vector3());
+    const snap = this.world.map.water.castSnap;
+    for (let k = 0; k < 60; k++) {
+      let x, z;
+      if (snap) { x = snap.x; z = snap.z; }
+      else {
+        const a = Math.atan2(fwd.x, fwd.z) + (Math.random() - 0.5) * 2.4;
+        const r = 7 + Math.random() * Math.max(6, this.rod().cast - 6);
+        x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r;
+      }
+      if (this._isWater(x, z)) { h.x = x; h.z = z; break; }
+    }
+    h.t = 35 + Math.random() * 30;
+    h.mesh.position.set(h.x, this.world.waterLevel + 0.04, h.z);
+    h.mesh.scale.setScalar(snap ? 0.5 : 1);
+  }
+
+  // 落點水域說明：水域名稱＋此時此地可能出現的魚（沒釣過的顯示問號）
+  _zoneInfo(x, z) {
+    const w = this.world;
+    const tag = this._spotTag(x, z);
+    const depth = w.waterDepth(x, z);
+    const spot = (w.map.spots || []).find((s) => s.tag === tag && Math.hypot(x - s.x, z - s.z) < s.r);
+    const name = spot?.name || (depth < 3.5 ? '淺灘' : '深水區');
+    const tc = timeClass(w.time);
+    const fish = fishOfMap(w.map.id).filter((f) => {
+      if (f.time && !f.time.includes(tc)) return false;
+      if (f.weather && !f.weather.includes(w.weather)) return false;
+      if (f.zone === 'any') return true;
+      if (f.zone === 'shallow') return depth < 3.5;
+      if (f.zone === 'deep') return depth > 4.5;
+      return f.zone === tag;
+    }).sort((a, b) => a.rarity - b.rarity);
+    const dex = this.game.save.dex;
+    const names = fish.slice(0, 5).map((f) => (dex[f.id] ? f.name : '？？')).join('、');
+    const jump = this._jumpAt(x, z) ? '　<b style="color:#7ad8ff">🎯 跳魚點</b>' : '';
+    return `📍 ${name}${jump}<small>${names}</small>`;
+  }
+
+  _jumpAt(x, z) { return (this.jumps || []).find((j) => j.life > 0 && Math.hypot(j.x - x, j.z - z) < 4.5); }
+
+  // 魚跳出水面：提示附近有大魚，在 4.5 公尺內拋竿可提高稀有度與尺寸
+  _spawnJump() {
+    const w = this.world;
+    if (w.map.water.castSnap || w.map.water.cloud) return;
+    const p = this.player.worldPos(new THREE.Vector3());
+    const fwd = this.player.forward(new THREE.Vector3());
+    for (let k = 0; k < 40; k++) {
+      const a = Math.atan2(fwd.x, fwd.z) + (Math.random() - 0.5) * (k < 25 ? 2.2 : 6.28);
+      const r = 8 + Math.random() * Math.max(6, this.rod().cast - 6);
+      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (!this._isWater(x, z) || w.waterDepth(x, z) < 1.2) continue;
+      const pool = fishOfMap(w.map.id).filter((f) => !f.protected && f.look && f.look.shape !== 'crab' && f.look.shape !== 'ray');
+      const better = pool.filter((f) => f.rarity >= 1);
+      const fishData = better.length ? better[Math.floor(Math.random() * better.length)] : pool[0];
+      if (!fishData) return;
+      const f = createFish(fishData, {});
+      f.group.scale.setScalar(Math.min(0.9, (fishData.len[0] + fishData.len[1]) / 200));
+      f.setSwim(18, 0.12);
+      w.scene.add(f.group);
+      this.jumps.push({ f, x, z, yaw: Math.random() * Math.PI * 2, t: 0, life: 18, h: 0.6 + Math.random() * 0.6 });
+      w.splashes.burst(x, w.waterLevel, z, 16, 2.2);
+      AudioEngine.splash(0.5);
+      return;
+    }
+  }
+
+  _spotTag(x, z) {
+    for (const s of this.world.map.spots || []) if (Math.hypot(x - s.x, z - s.z) < s.r) return s.tag;
+    return this.world.map.defaultZone || null;
+  }
+
+  // ---------- 輸入 ----------
+  primaryDown() {
+    if (this.state === 'idle') { this.state = 'charging'; this.power = 0; this.player.frozen = true; AudioEngine.click(); }
+    else if (this.state === 'bite') this.hook();
+  }
+  primaryUp() {
+    if (this.state === 'charging') this.cast();
+  }
+  secondaryDown() {
+    if (this.state === 'bite' || this.state === 'nibble') this.hook();
+    else if (this.state === 'waiting') this.twitch();
+  }
+  direction(dir) { if (this.state === 'fighting' && this.tg) this.tg.press(dir); }
+  cancel() {
+    if (['waiting', 'nibble', 'bite', 'flying', 'charging'].includes(this.state)) this._reset('收線完成');
+  }
+
+  // ---------- 拋竿 ----------
+  _computeLanding() {
+    const p = this.player.worldPos(_a);
+    const fwd = this.player.forward(_b);
+    const rod = this.rod();
+    const snap = this.world.map.water.castSnap;
+    const dist = 2.5 + this.power * (rod.cast - 2.5);
+    let x = p.x + fwd.x * dist, z = p.z + fwd.z * dist;
+    let valid = this._isWater(x, z);
+    if (snap) { const d = Math.hypot(snap.x - p.x, snap.z - p.z); valid = d < 9; x = snap.x + (Math.random() - 0.5) * 0.4; z = snap.z + (Math.random() - 0.5) * 0.4; }
+    return { x, z, dist, valid };
+  }
+
+  _arcPoints(from, to, height, n = 32) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      pts.push(new THREE.Vector3(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + Math.sin(Math.PI * t) * height, from.z + (to.z - from.z) * t));
+    }
+    return pts;
+  }
+
+  cast() {
+    const land = this._computeLanding();
+    this.arc.visible = false; this.marker.visible = false; this.hud.power(null); this.hud.zone(null);
+    if (!land.valid) {
+      this.state = 'idle'; this.player.frozen = false;
+      this.hud.toast('那裡不是水面，換個方向試試', 'warn');
+      return;
+    }
+    const tip = this.player.rodTipWorld(new THREE.Vector3());
+    const to = new THREE.Vector3(land.x, this.world.waterLevel, land.z);
+    this.flight = { from: tip.clone(), to, t: 0, dur: 0.45 + land.dist / 38, h: Math.max(1.5, land.dist * 0.28), dist: land.dist };
+    this.state = 'flying';
+    this.bobber.visible = true; this.line.visible = true;
+    AudioEngine.cast(this.power);
+    Save.data.stats.casts++;
+    this.player.shake = 0.03;
+  }
+
+  _landed() {
+    const { to } = this.flight;
+    const w = this.world;
+    w.splashes.burst(to.x, to.y, to.z, 18, 2.2);
+    w.ripples.spawn(to.x, to.y, to.z, 3, 1.4, 0.8);
+    AudioEngine.splash(0.6);
+    // Perfect Cast
+    this.perfect = this.hotspots.some((h) => Math.hypot(h.x - to.x, h.z - to.z) < 2.4 * h.mesh.scale.x);
+    if (this.perfect) { this.hud.toast('✨ Perfect Cast！稀有魚上鉤率提升', 'gold'); Save.data.stats.perfectCasts++; }
+    if (this.perfect) for (const q of Quests.onPerfect(w.map)) this.hud.toast(`📜 委託完成：${q.text}　🪙+${q.reward}`, 'gold');
+    const jump = this._jumpAt(to.x, to.z);
+    this.jumpBonus = !!jump;
+    if (jump) { jump.life = 0; this.hud.toast('🎯 正中跳魚點！大魚上鉤率提升', 'gold'); }
+    this.bobPos = to.clone();
+    const depth = w.map.water.cloud ? 20 : w.waterDepth(to.x, to.z);
+    const baitG = this.bait();
+    this.lastSpot = this._spotTag(to.x, to.z);
+    this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...baitG.effect, rare: (baitG.effect.rare || 1) * 1.8, uncommon: (baitG.effect.uncommon || 1) * 1.4 } : baitG.effect, line: this.lineGear() });
+    if (!this.jumpBonus && !this.perfect && Math.random() < 0.07) this.fish = itemAsFish(pickItem());
+    const wait = baitG.effect.wait ?? 1;
+    this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
+    this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
+    this.state = 'waiting';
+    this.player.frozen = true;
+    this.hud.setStatus(this.game.input.isTouch ? '等待咬鉤…「抽竿」誘魚、按住「收線」拖動浮標' : '等待咬鉤…右鍵／F 抽竿誘魚，按住左鍵收線');
+    this.hud.setActions('wait');
+    this._spawnShadow();
+  }
+
+  _spawnShadow() {
+    this._removeShadow();
+    if (this.fish?.item) return;
+    const f = createFish(this.fish, { dark: false });
+    const len = (this.fish.len[0] + this.fish.len[1]) / 200;
+    f.group.scale.setScalar(Math.min(len, 3.5));
+    f.setSwim(5, 0.07);
+    this.world.scene.add(f.group);
+    const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 3;
+    this.shadow = { f, start: new THREE.Vector3(this.bobPos.x + Math.cos(a) * r, this.world.waterLevel - 1.2, this.bobPos.z + Math.sin(a) * r), visible: false };
+    f.group.position.copy(this.shadow.start);
+    f.group.visible = false;
+    this.shadowFish = f;
+  }
+  _removeShadow() {
+    if (this.shadowFish) { this.shadowFish.group.parent?.remove(this.shadowFish.group); this.shadowFish.dispose(); this.shadowFish = null; }
+  }
+
+  twitch() {
+    const now = this.waitT;
+    const gap = now - this.lastTwitch;
+    this.lastTwitch = now;
+    const p = this.player.worldPos(_a);
+    const dir = _b.copy(p).sub(this.bobPos).setY(0).normalize();
+    this.bobPos.addScaledVector(dir, 0.35);
+    this.world.ripples.spawn(this.bobPos.x, this.world.waterLevel, this.bobPos.z, 1.4, 0.8, 0.5);
+    AudioEngine.plop();
+    this.twitchKick = 0.25;
+    if (gap < 0.45) {
+      if (Math.random() < 0.3) { this.biteAt = this.waitT + 4 + Math.random() * 3; this.hud.toast('動作太急，魚被嚇跑了…', 'warn'); this._spawnShadow(); }
+    } else if (gap > 0.7) {
+      this.biteAt = Math.max(this.waitT + 0.8, this.biteAt - 0.9);
+    }
+  }
+
+  hook() {
+    if (this.state === 'nibble') {
+      this.hud.toast('太早了！只是試探性輕咬', 'warn');
+      AudioEngine.escape();
+      this.biteAt = this.waitT + 3 + Math.random() * 3;
+      this.state = 'waiting'; this.hud.bite(false);
+      this._spawnShadow();
+      return;
+    }
+    if (this.state !== 'bite') return;
+    const bob = this.bobberGear();
+    const perfectWin = 0.32 + bob.window * 0.6;
+    const perfectHook = this.biteT <= perfectWin;
+    AudioEngine.hookSet(perfectHook);
+    Haptics.hook(perfectHook);
+    this.hud.bite(false);
+    this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
+    this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0));
+    const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
+    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook });
+    // 刺魚瞬間：慢動作＋鏡頭衝擊＋水花＋大字
+    this.game.slowmo(0.3, 0.45);
+    this.game.punch(perfectHook ? 12 : 8);
+    this.world.splashes.burst(this.bobPos.x, this.world.waterLevel, this.bobPos.z, perfectHook ? 46 : 30, perfectHook ? 4 : 3);
+    this.hud.hit(this.fish.item ? 'HIT?' : perfectHook ? 'PERFECT HIT!' : 'HIT!', perfectHook);
+    this.player.shake = Math.max(this.player.shake, 0.06);
+    this.fstat = { sweet: 0, total: 0, perfectHook, jumpOk: 0, jumpFail: 0 };
+    this.state = 'fighting';
+    this.player.lookLocked = false;
+    if (this.player.avatar) this.player.avatar.pose = 'fight';
+    this.hud.setStatus(this.game.input.isTouch ? '按住「收線」拉近，張力過高時放開！' : '按住左鍵／空白鍵收線，張力變紅就放開！');
+    this.hud.setActions('fight');
+    // 以咬鉤點為起點的掙扎方向
+    this.fightDir = _b.copy(this.bobPos).sub(this.player.worldPos(_a)).setY(0).normalize().clone();
+    if (this.shadowFish) { this.shadowFish.group.visible = true; this.shadowFish.setSwim(14, 0.12); }
+  }
+
+  _reset(msg) {
+    this.state = 'idle'; this.hud.zone(null); Haptics.stop(); this.game.fovZoom = 0;
+    this.bobber.visible = false; this.line.visible = false; this.arc.visible = false; this.marker.visible = false;
+    this.player.frozen = false; this.player.lookLocked = false;
+    if (this.player.avatar) this.player.avatar.pose = 'idle';
+    this.player.rod.userData.bend(0, 0);
+    this._removeShadow();
+    this.tg = null;
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null);
+    AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
+    this.hud.setActions('cast');
+    this.hud.setStatus(msg || (this.game.input.isTouch ? '按住「拋竿」蓄力，放開拋出' : '按住 左鍵／空白鍵 蓄力拋竿'));
+  }
+
+  // ---------- 每影格 ----------
+  update(dt, input) {
+    this.t += dt;
+    const w = this.world;
+    // 氣泡圈移動
+    for (const h of this.hotspots) { h.t -= dt; if (h.t <= 0) this._moveHotspot(h); }
+    // 跳魚事件
+    this.jumpTimer -= dt;
+    if (this.jumpTimer <= 0) { this.jumpTimer = 22 + Math.random() * 25; this._spawnJump(); }
+    for (let i = this.jumps.length - 1; i >= 0; i--) {
+      const j = this.jumps[i];
+      j.t += dt; j.life -= dt;
+      const k = j.t / 0.95;
+      const g = j.f.group;
+      if (k < 1) {
+        g.visible = true;
+        g.position.set(j.x + Math.cos(j.yaw) * (k - 0.5) * 1.4, w.waterLevel - 0.25 + Math.sin(Math.PI * k) * j.h, j.z - Math.sin(j.yaw) * (k - 0.5) * 1.4);
+        g.rotation.set(0, j.yaw, (0.5 - k) * 1.8);
+        if (k + dt / 0.95 >= 1) { w.splashes.burst(g.position.x, w.waterLevel, g.position.z, 22, 2.5); AudioEngine.splash(0.7); }
+      } else g.visible = false;
+      if (j.life > 0 && Math.random() < dt * 0.9) w.ripples.spawn(j.x + (Math.random() - 0.5), w.waterLevel, j.z + (Math.random() - 0.5), 1.6, 0.9, 0.5);
+      if (j.life <= 0 && k >= 1) { g.parent?.remove(g); j.f.dispose(); this.jumps.splice(i, 1); }
+    }
+    const tip = this.player.rodTipWorld(new THREE.Vector3());
+
+    switch (this.state) {
+      case 'charging': {
+        this.power = Math.min(1, this.power + dt * 0.85);
+        const pw = this.power >= 1 ? 0.92 + Math.sin(this.t * 10) * 0.08 : this.power;
+        this.power = Math.min(1, Math.max(this.power, pw));
+        this.hud.power(this.power);
+        const land = this._computeLanding();
+        const to = new THREE.Vector3(land.x, w.waterLevel, land.z);
+        const pts = this._arcPoints(tip, to, Math.max(1.5, land.dist * 0.28));
+        this.arcGeo.setFromPoints(pts); this.arc.computeLineDistances(); this.arc.visible = true;
+        const inHot = this.hotspots.some((h) => Math.hypot(h.x - land.x, h.z - land.z) < 2.4 * h.mesh.scale.x);
+        this.marker.material.color.setHex(!land.valid ? 0xff5a5a : inHot ? 0xffd04a : 0x8aff9a);
+        this.marker.position.set(land.x, w.waterLevel + 0.06, land.z);
+        this.marker.scale.setScalar(1 + Math.sin(this.t * 8) * 0.08);
+        this.marker.visible = true;
+        if (land.valid) { this._zt = (this._zt || 0) - dt; if (this._zt <= 0) { this._zt = 0.2; this.hud.zone(this._zoneInfo(land.x, land.z)); } } else this.hud.zone('🚫 這裡不是水面');
+        this.player.rod.userData.bend(-this.power * 0.5, 0);
+        break;
+      }
+      case 'flying': {
+        const f = this.flight;
+        f.t += dt / f.dur;
+        const t = Math.min(1, f.t);
+        const p = new THREE.Vector3().lerpVectors(f.from, f.to, t); p.y += Math.sin(Math.PI * t) * f.h;
+        this.bobber.position.copy(p);
+        this._drawLine(tip, p, 0.05);
+        this.player.rod.userData.bend(Math.max(0, 0.4 - t), 0);
+        if (f.t >= 1) this._landed();
+        break;
+      }
+      case 'waiting': case 'nibble': case 'bite': {
+        this.waitT += dt;
+        // 收線拖動
+        const reeling = input.primary && this.state === 'waiting';
+        if (reeling) {
+          const p = this.player.worldPos(_a);
+          const dir = _b.copy(p).sub(this.bobPos).setY(0);
+          const d = dir.length();
+          dir.normalize();
+          const sp = 1.3 * this.reel().speed;
+          const nx = this.bobPos.x + dir.x * sp * dt, nz = this.bobPos.z + dir.z * sp * dt;
+          if (d < 2.2 || !this._isWater(nx, nz)) { this._reset('收線完成'); return; }
+          this.bobPos.x = nx; this.bobPos.z = nz;
+          this.biteAt -= dt * 0.25;
+          AudioEngine.setReel(0.6);
+          if (Math.random() < dt * 3) w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 0.8, 0.6, 0.35);
+        } else AudioEngine.setReel(0);
+        let dip = 0;
+        this.twitchKick = Math.max(0, (this.twitchKick || 0) - dt);
+        dip -= this.twitchKick * 0.3;
+        // 魚影接近
+        if (this.shadow && this.shadowFish) {
+          const prog = THREE.MathUtils.clamp((this.waitT - this.biteAt * 0.3) / (this.biteAt * 0.6), 0, 1);
+          const sf = this.shadowFish.group;
+          sf.visible = prog > 0;
+          const target = new THREE.Vector3(this.bobPos.x, w.waterLevel - 0.6, this.bobPos.z);
+          const pos = new THREE.Vector3().lerpVectors(this.shadow.start, target, THREE.MathUtils.smoothstep(prog, 0, 1));
+          pos.x += Math.sin(this.waitT * 0.8) * (1 - prog) * 1.5;
+          const prev = sf.position.clone();
+          sf.position.copy(pos);
+          const mv = pos.clone().sub(prev);
+          if (mv.lengthSq() > 1e-6) sf.rotation.y = Math.atan2(-mv.z, mv.x);
+          if (this.bobberGear().sonar && prog > 0) this.hud.sonar({ dist: pos.distanceTo(target), rarity: this.fish.rarity });
+        }
+        if (this.state === 'waiting' && this.waitT >= this.biteAt) {
+          if (this.nibbles > 0) { this.state = 'nibble'; this.nibbleT = 0; }
+          else { this.state = 'bite'; this.biteT = 0; AudioEngine.bite(); this.hud.bite(true); this.hud.setActions('bite'); Haptics.bite(); w.splashes.burst(this.bobPos.x, w.waterLevel, this.bobPos.z, 12, 1.6); }
+        }
+        if (this.state === 'nibble') {
+          this.nibbleT += dt;
+          dip -= Math.max(0, Math.sin(this.nibbleT * Math.PI / 0.35)) * 0.06;
+          if (this.nibbleT > 0.8) { this.nibbles--; this.state = 'waiting'; this.biteAt = this.waitT + 0.6 + Math.random() * 1.2; }
+          if (this.nibbleT < dt * 1.5) { AudioEngine.nibble(); Haptics.nibble(); w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 0.8, 0.5, 0.4); }
+        }
+        if (this.state === 'bite') {
+          this.biteT += dt;
+          dip -= 0.3;
+          const win = 0.8 + this.bobberGear().window;
+          if (this.biteT > win) {
+            this.hud.bite(false);
+            this.hud.toast('慢了一步…魚吐鉤跑掉了', 'warn');
+            AudioEngine.escape();
+            this.state = 'waiting'; this.hud.setActions('wait');
+            this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this.bait().effect, line: this.lineGear() });
+            this.biteAt = this.waitT + 3 + Math.random() * 4; this.nibbles = Math.floor(Math.random() * 2);
+            this._spawnShadow();
+          }
+        }
+        const wy = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t) + 0.02 + Math.sin(this.t * 2.1) * 0.01 + dip;
+        this.bobber.position.set(this.bobPos.x, wy, this.bobPos.z);
+        this.bobber.rotation.z = Math.sin(this.t * 1.7) * 0.1;
+        this._drawLine(tip, this.bobber.position, 0.35);
+        this.player.rod.userData.bend(this.state === 'bite' ? 0.35 : 0.04, 0);
+        break;
+      }
+      case 'fighting': {
+        const tg = this.tg;
+        tg.update(dt, input.primary);
+        for (const e of tg.events) this._onFightEvent(e);
+        tg.events.length = 0;
+        AudioEngine.setReel(input.primary ? 0.5 + this.reel().speed * 0.3 : 0);
+        AudioEngine.setTensionHum(tg.tension);
+        // 評價統計：張力停在綠色甜蜜區（45%～85%）的時間比例
+        this.fstat.total += dt; if (tg.tension >= 0.45 && tg.tension <= 0.85) this.fstat.sweet += dt;
+        this.game.fovZoom = 3 + Math.min(1, tg.tension) * 5 + (tg.surge > 0 ? 3 : 0);
+        this.hud.tension({ tension: tg.tension, stamina: tg.stamina, distance: tg.distance, surge: tg.surge > 0, warn: tg.surgeWarn > 0, max: tg.maxDistance });
+        // 魚的位置
+        const p = this.player.worldPos(_a);
+        const side = new THREE.Vector3(-this.fightDir.z, 0, this.fightDir.x);
+        const fp = p.clone().addScaledVector(this.fightDir, Math.max(1.2, tg.distance)).addScaledVector(side, tg.lateral * Math.min(1, tg.distance / 6));
+        if (!this._isWater(fp.x, fp.z) && !w.map.water.castSnap) fp.copy(this.bobPos);
+        // 拉近時魚浮上水面翻滾拍水
+        const near = THREE.MathUtils.clamp(1 - (tg.distance - 2) / 5, 0, 1);
+        let fy = w.waterLevel - 0.35 + near * 0.27;
+        if (this.shadowFish && near > 0) {
+          this.shadowFish.group.rotation.z = Math.sin(this.t * (9 + tg.pull * 6)) * 0.45 * near;
+          if (Math.random() < dt * (3 + tg.pull * 6) * near) w.splashes.burst(fp.x, w.waterLevel, fp.z, 6 + Math.round(near * 8), 1.4 + near);
+        }
+        if (this.jumpAnim > 0) { this.jumpAnim -= dt; const k = 1 - this.jumpAnim / 1.0; fy = w.waterLevel + Math.sin(Math.PI * k) * (1.2 + this.fish.rarity * 0.3); if (this.shadowFish) this.shadowFish.group.rotation.z = Math.sin(this.t * 14) * 0.5; if (this.jumpAnim <= 0) { w.splashes.burst(fp.x, w.waterLevel, fp.z, 30, 3); AudioEngine.splash(1.2); } }
+        this.bobPos.copy(fp);
+        if (this.shadowFish) {
+          const sf = this.shadowFish.group;
+          const prev = sf.position.clone();
+          sf.position.set(fp.x, fy, fp.z);
+          const mv = sf.position.clone().sub(prev);
+          if (mv.lengthSq() > 1e-5) sf.rotation.y = Math.atan2(-mv.z, mv.x) + Math.PI;
+        }
+        this.bobber.position.set(fp.x, w.waterLevel + 0.02, fp.z);
+        this.bobber.visible = tg.distance > 1.5;
+        if (Math.random() < dt * (2 + tg.pull * 4)) w.ripples.spawn(fp.x, w.waterLevel, fp.z, 1.2 + tg.pull, 0.7, 0.6);
+        if (tg.surge > 0 && Math.random() < dt * 10) w.splashes.burst(fp.x, w.waterLevel, fp.z, 4, 2);
+        this._drawLine(tip, new THREE.Vector3(fp.x, Math.max(fy, w.waterLevel - 0.2), fp.z), 0.02 * (1 - tg.tension));
+        this.line.material.color.setHSL(0.33 - Math.min(1, tg.tension) * 0.33, 0.6, 0.85);
+        // 實體拉魚感：持續震動＋竿尖隨魚的拉扯抖動
+        Haptics.fight(dt, { tension: tg.tension, pull: tg.pull, surge: tg.surge > 0, reeling: input.primary });
+        const shud = (Math.sin(this.t * 31) * 0.6 + Math.sin(this.t * 47) * 0.4) * (0.02 + tg.tension * 0.05 + (tg.surge > 0 ? 0.08 : 0));
+        this.player.rod.userData.bend(0.25 + tg.tension * 0.9 + shud, THREE.MathUtils.clamp(tg.lateral * 0.15 + shud * 0.6, -0.6, 0.6));
+        this.player.shake = Math.max(this.player.shake, tg.tension > 0.85 ? 0.025 : tg.surge > 0 ? 0.015 : 0);
+        if (tg.result) this._fightEnd(tg.result);
+        break;
+      }
+    }
+  }
+
+  _onFightEvent(e) {
+    const h = this.hud;
+    switch (e.type) {
+      case 'surgeWarn': h.toast('⚠ 大魚要暴衝了！準備放線！', 'danger'); AudioEngine.surgeWarn(); Haptics.surgeWarn(); break;
+      case 'surge': Haptics.surge(); this.game.punch(5); this.player.shake = Math.max(this.player.shake, 0.05); break;
+      case 'jump': h.qte(e.dir); this.jumpAnim = 1.0; AudioEngine.jump(); Haptics.jump(); this.game.slowmo(0.45, 0.9); this.game.punch(7); if (this.shadowFish) { const g = this.shadowFish.group.position; this.world.splashes.burst(g.x, this.world.waterLevel, g.z, 40, 3.5); } break;
+      case 'jumpOk': h.qte(null); h.toast('漂亮！壓竿成功', 'ok'); this.fstat.jumpOk++; break;
+      case 'jumpFail': this.fstat.jumpFail++; h.qte(null); h.toast(e.escape ? '洗鰓甩鉤…' : '壓竿失敗！魚恢復了體力', 'warn'); break;
+    }
+  }
+
+  _fightEnd(result) {
+    AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
+    this.hud.tension(null); this.hud.qte(null);
+    if (result === 'caught') {
+      const fish = this.fish, size = this.size;
+      this.bobber.visible = false; this.line.visible = false;
+      this._removeShadow();
+      this.state = 'catch';
+      this.player.rod.userData.bend(0, 0);
+      // 消耗魚餌
+      const b = this.bait();
+      if (!b.infinite) {
+        Save.data.baits[b.id] = (Save.data.baits[b.id] || 0) - 1;
+        if (Save.data.baits[b.id] <= 0) { delete Save.data.baits[b.id]; Save.data.gear.bait = 'bait_worm'; this.hud.toast(`${b.name} 用完了，換回蚯蚓`, 'warn'); }
+      }
+      Haptics.stop(); Haptics.catch(fish.rarity);
+      if (fish.item) { this.game.onItem(fish.item, () => this._reset()); return; }
+      // 起魚：慢動作＋大水花
+      const lp = this.player.worldPos(_a);
+      this.world.splashes.burst(this.bobPos.x, this.world.waterLevel, this.bobPos.z, 50, 4);
+      this.game.slowmo(0.35, 0.5); this.game.punch(10); this.game.fovZoom = 0;
+      const st = this.fstat || { sweet: 0, total: 1 };
+      const ratio = st.sweet / Math.max(0.1, st.total) + (st.perfectHook ? 0.08 : 0) + st.jumpOk * 0.05 - st.jumpFail * 0.12;
+      const grade = ratio >= 0.72 ? 'S' : ratio >= 0.52 ? 'A' : ratio >= 0.32 ? 'B' : 'C';
+      this.game.onCatch(fish, size, () => this._reset(), { spotTag: this.lastSpot, grade });
+      AudioEngine.fanfare(fish.rarity);
+      AudioEngine.splash(1.4);
+    } else {
+      Haptics.stop(); if (result !== 'snap') Haptics.escape(); this.game.fovZoom = 0;
+      if (result === 'snap') { AudioEngine.snap(); this.hud.toast('啪！釣線斷了…張力太高', 'danger'); Haptics.snap(); }
+      else { AudioEngine.escape(); this.hud.toast(this.tg.slackTime > 2 ? '線太鬆，魚脫鉤了…' : '魚跑掉了…', 'warn'); }
+      const r = RARITY[this.fish.rarity];
+      if (this.game.streak >= 2) setTimeout(() => this.hud.toast('連續釣獲中斷了…', 'warn'), 2400);
+      this.game.streak = 0; this.hud.streak(0);
+      if (!this.fish.item) setTimeout(() => this.hud.toast(`剛才的是 ${r.name} 級的魚…`, 'info'), 1200);
+      this._reset();
+    }
+  }
+
+  _drawLine(a, b, sag) {
+    const pos = this.lineGeo.attributes.position;
+    const n = pos.count;
+    const d = a.distanceTo(b);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      pos.setXYZ(i, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - Math.sin(Math.PI * t) * sag * d * 0.15, a.z + (b.z - a.z) * t);
+    }
+    pos.needsUpdate = true;
+  }
+}

@@ -1,0 +1,499 @@
+// 遊戲主循環與狀態機：Lobby / Play / Catch / Photo
+import * as THREE from 'three';
+import './ui/ui.css';
+import { Quality, isTouch } from './core/Quality.js';
+import { Save, TEST_MODE } from './core/SaveManager.js';
+import { Renderer } from './core/Renderer.js';
+import { Input } from './core/Input.js';
+import { AudioEngine } from './core/AudioEngine.js';
+import { PlayerController } from './core/PlayerController.js';
+import { World } from './world/World.js';
+import { MAP_BY_ID, PLAYABLE_MAPS } from './world/MapRegistry.js';
+import { buildAvatar, buildRod } from './world/AvatarBuilder.js';
+import { loadAvatarAssets } from './world/HumanAvatar.js';
+import { loadNature } from './world/Nature.js';
+import { loadSkins } from './world/FishSkins.js';
+import { createFish } from './world/FishEntity.js';
+import { FishingSystem } from './gameplay/FishingSystem.js';
+import { Quests } from './gameplay/Quests.js';
+import { HUD } from './ui/HUD.js';
+import { LobbyUI } from './ui/LobbyUI.js';
+import { openMapSelect } from './ui/MapSelectUI.js';
+import { openDex, dexProgress } from './ui/EncyclopediaUI.js';
+import { openShop } from './ui/ShopUI.js';
+import { PhotoModeUI } from './ui/PhotoModeUI.js';
+import { h, root, panel, fmt, fmtLen, fmtWeight, icon } from './ui/dom.js';
+import { RARITY, SIZE_NAMES, salePrice, fishOfMap, FISH } from './data/fishDatabase.js';
+import { gear, RODS, REELS, LINES, BOBBERS, BAITS } from './data/shopItems.js';
+
+const TIMES = [6.5, 12, 18.2, 23];
+
+class Game {
+  constructor() {
+    this.save = Save.load();
+    if (TEST_MODE) this._seedTestAccount();
+    Quality.set(this.save.settings.quality || Quality.auto());
+    this.canvas = document.getElementById('game');
+    this.renderer = new Renderer(this.canvas);
+    this.input = Input;
+    Input.init(this.canvas);
+    Input.sensitivity = this.save.settings.sensitivity;
+    AudioEngine.volume = this.save.settings.volume;
+    AudioEngine.musicVolume = this.save.settings.music;
+    this.world = new World(this.renderer);
+    this.hud = new HUD(this);
+    this.lobby = new LobbyUI(this);
+    this.photo = new PhotoModeUI(this);
+    this.fishing = new FishingSystem(this);
+    this.player = null;
+    this.mode = 'lobby';
+    this._last = performance.now();
+    this.t = 0;
+    this._bindInput();
+    // 首次互動解鎖音訊
+    const unlock = () => { AudioEngine.unlock(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
+    window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+    this.renderer.onResize = () => this._checkOrientation();
+  }
+
+  async start() {
+    await Promise.all([loadAvatarAssets(), loadNature()]);
+    await this.enterLobby();
+    this._loop();
+  }
+
+  // ---------- 載入畫面 ----------
+  async _loading(on, text) {
+    const el = document.getElementById('loading');
+    if (text) el.querySelector('.loading-text').textContent = text;
+    el.classList.toggle('show', on);
+    if (on) await new Promise((r) => setTimeout(r, 60));
+  }
+  _frames(n = 2) { return new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }); }
+
+  // ---------- 大廳 ----------
+  async enterLobby() {
+    await this._loading(true, '正在點亮湖畔木屋…');
+    this._leavePlay();
+    this.mode = 'lobby';
+    Input.enabled = false; Input.unlockPointer();
+    this.world.load(MAP_BY_ID.lobby);
+    this.rebuildLobbyAvatar();
+    this.lobbyFocus = new THREE.Vector3(0, 1.3, -8.6);
+    this.lobbyZoom = 0;
+    this.lobby.mount();
+    AudioEngine.startMusic();
+    this.renderer.renderer.compile(this.world.scene, this.world.camera);
+    await this._frames(2);
+    await this._loading(false);
+  }
+
+  rebuildLobbyAvatar() {
+    if (this.lobbyAvatar) this.lobbyAvatar.group.parent?.remove(this.lobbyAvatar.group);
+    const a = buildAvatar(this.save.avatar);
+    a.attachRod(buildRod(gear(this.save.gear.rod).tier));
+    a.group.position.set(0, 0.6, -8.6);
+    a.group.rotation.y = 0.35;
+    this.world.scene.add(a.group);
+    this.lobbyAvatar = a;
+  }
+  lobbyCam(on) { this.lobbyZoom = on ? 1 : 0; }
+
+  openMapSelect() { openMapSelect(this); }
+  async openDex(id) { await loadSkins([]); openDex(this, id); }
+  openShop(tab) { return openShop(this, tab); }
+
+  // ---------- 釣場 ----------
+  // 全螢幕＋鎖定橫向（需在使用者點擊時呼叫；iPhone Safari 不支援，改提示加入主畫面）
+  enterFullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      try {
+        const p = req.call(el, { navigationUI: 'hide' });
+        if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+      } catch (e) { /* 忽略 */ }
+    } else if (isTouch && !window.navigator.standalone && !this._fsHinted) {
+      this._fsHinted = true;
+      setTimeout(() => this.toast('iPhone 請按「分享 → 加入主畫面」，從主畫面開啟即可全螢幕遊玩', 'info'), 1500);
+    }
+  }
+  toggleFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else this.enterFullscreen();
+  }
+
+  async startMap(id) {
+    this.streak = 0;
+    this.enterFullscreen();
+    const map = MAP_BY_ID[id];
+    await this._loading(true, `前往「${map.name}」…`);
+    await loadSkins(fishOfMap(id).map((f) => f.id));
+    this.lobby.unmount(); document.querySelectorAll(".panel-wrap").forEach((e) => e.remove());
+    AudioEngine.stopMusic();
+    this._leavePlay();
+    this.world.load(map);
+    this.player = new PlayerController(this.world, this.world.camera);
+    this.player.view = this.save.settings.view || 'fp';
+    this.player.spawn(map, this.save.avatar, gear(this.save.gear.rod).tier);
+    this.hud.mount(map);
+    this.fishing.setup();
+    this._buildScenic(map);
+    this.mode = 'play';
+    Input.enabled = true;
+    this.world.camera.fov = isTouch && innerHeight > innerWidth ? 78 : 65;
+    this.baseFov = this.world.camera.fov; this.fovZoom = 0; this.fovKick = 0; this._slowT = 0;
+    this.world.camera.updateProjectionMatrix();
+    this.player.update(0.016);
+    this.world.update(0.016, this.t, this.player.worldPos());
+    this.renderer.renderer.compile(this.world.scene, this.world.camera);
+    await this._frames(3);
+    await this._loading(false);
+    this.hud.toast(map.name, 'info');
+    if (!isTouch) setTimeout(() => this.hud.toast('點擊畫面鎖定滑鼠視角・WASD 走動', 'info'), 1500);
+    this._checkOrientation();
+  }
+
+  _leavePlay() {
+    if (this.photo.el) this.photo.close();
+    if (this.catchUI) this._closeCatch(false);
+    this.fishing.dispose();
+    this.hud.unmount();
+    this.player?.dispose();
+    this.player = null;
+    this.scenic = [];
+    this.pauseWrap?.remove();
+  }
+
+  _buildScenic(map) {
+    this.scenic = [];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(255,207,122,0.9)'; g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2a1408'; g.font = 'bold 60px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📷', 64, 68);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    for (const s of map.scenic || []) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9 }));
+      const frame = this.player.frame;
+      const gy = frame ? (this.world.platformAt(s.x, s.z, frame)?.y ?? 1.5) : (this.world.groundAt(s.x, s.z) ?? this.world.terrainHeight(s.x, s.z));
+      sp.position.set(s.x, gy + 2.3, s.z); sp.scale.setScalar(0.55);
+      sp.userData.noReflect = true;
+      (frame || this.world.scene).add(sp);
+      const done = this.save.scenic.includes(`${map.id}:${s.name}`);
+      if (done) sp.material.opacity = 0.3;
+      this.scenic.push({ spot: s, sprite: sp, y: gy });
+    }
+  }
+
+  // ---------- 輸入 ----------
+  _bindInput() {
+    Input.on('primaryDown', () => this.onPrimaryDown());
+    Input.on('primaryUp', () => this.onPrimaryUp());
+    Input.on('secondaryDown', () => this.onSecondaryDown());
+    Input.on('dir', (d) => this.mode === 'play' && this.fishing.direction(d));
+    Input.on('swipe', (d) => this.mode === 'play' && this.fishing.direction(d));
+    Input.on('toggleView', () => this.toggleView());
+    Input.on('photo', () => (this.mode === 'photo' ? this.photo.close() : this.openPhoto()));
+    Input.on('menu', () => (this.mode === 'photo' ? this.photo.close() : this.openPause()));
+    Input.on('time', () => this.cycleTime());
+    Input.on('weather', () => this.cycleWeather());
+    Input.on('wheel', (s) => { if (this.mode === 'play' && this.player) this.player.setView(s > 0 ? 'tp' : 'fp'); });
+  }
+  onPrimaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.primaryDown(); }
+  onPrimaryUp() { if (this.mode === 'play') this.fishing.primaryUp(); }
+  onSecondaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.secondaryDown(); }
+
+  toggleView() {
+    if (this.mode !== 'play' || !this.player) return;
+    this.player.setView(this.player.view === 'fp' ? 'tp' : 'fp');
+    this.save.settings.view = this.player.view; Save.save();
+  }
+  cycleTime() {
+    if (!this.world.map || this.mode === 'lobby') return;
+    const i = TIMES.findIndex((t) => t > this.world.time + 0.2);
+    this.world.setTime(TIMES[i < 0 ? 0 : i]);
+    this.hud.update();
+    this.hud.toast(['🌅 清晨', '☀️ 正午', '🌇 黃昏', '🌙 深夜'][i < 0 ? 0 : i], 'info');
+  }
+  cycleWeather() {
+    if (this.mode === 'lobby') return;
+    const ws = this.world.map.weathers;
+    const i = (ws.indexOf(this.world.weather) + 1) % ws.length;
+    this.world.setWeather(ws[i]);
+    this.hud.update();
+  }
+  openPhoto(atSpot = false) {
+    if (this.mode !== 'play') return;
+    Input.unlockPointer();
+    this.photo.open(atSpot ? this.nearSpot : null);
+  }
+  toast(msg, type) {
+    if (this.hud.el) this.hud.toast(msg, type);
+    else {
+      let box = document.querySelector('.lobby-toasts');
+      if (!box) { box = h('div', { class: 'toasts lobby-toasts' }); root().append(box); }
+      const t = h('div', { class: `toast ${type || 'info'}` }, msg); box.append(t); setTimeout(() => t.remove(), 3200);
+    }
+  }
+
+  openPause() {
+    if (this.mode !== 'play') return;
+    if (this.pauseWrap?.isConnected) { this.pauseWrap.remove(); return; }
+    Input.unlockPointer();
+    const { wrap, body } = panel({ title: '暫停選單', onClose: () => wrap.remove() });
+    wrap.querySelector('.panel').style.width = 'min(440px, 100%)';
+    const b = (ic, label, fn, cls = '') => h('button', { class: 'menu-item ' + cls, style: { width: '100%' }, onclick: fn }, h('span', { html: icon(ic) }), h('span', {}, label));
+    body.append(
+      b('play', '繼續釣魚', () => wrap.remove(), 'main'),
+      b('box', `漁獲箱（${this.save.cooler.length}）・就地出售`, () => { wrap.remove(); this.openShop('sell'); }),
+      b('book', '漁獲圖鑑', () => { wrap.remove(); this.openDex(); }),
+      b('shop', '更換釣具與魚餌', () => { wrap.remove(); this.openShop('rod'); }),
+      b('gear', '設定', () => { wrap.remove(); this.lobby.openSettings(true); }),
+      b('back', '返回大廳', () => { wrap.remove(); this.enterLobby(); }));
+    root().append(wrap);
+    this.pauseWrap = wrap;
+  }
+
+  onGearChanged() {
+    if (this.mode === 'lobby') this.rebuildLobbyAvatar();
+    if (this.player && this.mode === 'play') {
+      // 重建手上的釣竿
+      const tier = gear(this.save.gear.rod).tier;
+      this.world.camera.remove(this.player.fpRod);
+      this.player.fpRod = buildRod(tier); this.world.camera.add(this.player.fpRod);
+      this.player.fpRod.position.set(0.4, -0.5, -0.55); this.player.fpRod.rotation.set(-0.95, 0.22, -0.16); this.player.fpRod.scale.setScalar(0.85);
+      this.player.tpRod = buildRod(tier); this.player.avatar.attachRod(this.player.tpRod);
+      this.player.setView(this.player.view);
+      if (this.fishing.state === 'idle') { const st = this.fishing.state; this.fishing.dispose(); this.world.scene.remove(this.fishing.bobber, this.fishing.line, this.fishing.arc, this.fishing.marker); this.fishing.hotspots.forEach((h2) => this.world.scene.remove(h2.mesh)); this.fishing.setup(); void st; }
+    }
+  }
+
+  // 測試帳號：15 張地圖全開、大量金幣、全部裝備與魚餌（每次進入都補齊）
+  _seedTestAccount() {
+    const d = this.save;
+    const tag = document.createElement('div');
+    tag.textContent = '測試帳號・全地圖解鎖';
+    Object.assign(tag.style, { position: 'fixed', left: '50%', top: 'calc(4px + env(safe-area-inset-top))', transform: 'translateX(-50%)', zIndex: 9999, font: '600 10px system-ui', color: '#ffcf7a', background: 'rgba(0,0,0,.45)', padding: '2px 8px', borderRadius: '6px', pointerEvents: 'none', opacity: 0.8 });
+    document.body.append(tag);
+    if (!d.playerName) d.playerName = '測試員';
+    d.maps = PLAYABLE_MAPS.map((m) => m.id);
+    d.coins = Math.max(d.coins, 999999);
+    for (const it of [...RODS, ...REELS, ...LINES, ...BOBBERS]) if (!d.owned.includes(it.id)) d.owned.push(it.id);
+    for (const b of BAITS) { if (b.infinite) { if (!d.owned.includes(b.id)) d.owned.push(b.id); } else d.baits[b.id] = Math.max(d.baits[b.id] || 0, 99); }
+    Save.save();
+  }
+
+  // 切換畫質：大廳只即時套用渲染設定（解析度、陰影、Bloom），不重建場景；
+  // 遊戲中則關閉面板、顯示載入畫面後重建地圖（植被密度等要重建才會生效）。連點會被忽略。
+  async applyQuality(level) {
+    if (this._applyingQ || Quality.level === level) return;
+    this._applyingQ = true;
+    try {
+      Quality.set(level);
+      this.renderer.applyQuality();
+      if (this.mode !== 'lobby' && this.world.map) {
+        document.querySelectorAll('.panel-wrap').forEach((w) => w.remove());
+        await this.startMap(this.world.map.id);
+      } else this.toast(`畫質已切換為「${Quality.label(level)}」，進入地圖後完整生效`, 'info');
+    } finally { this._applyingQ = false; }
+  }
+
+  _checkOrientation() {
+    const hint = document.querySelector('.rotate-hint');
+    const need = isTouch && this.mode === 'play' && innerHeight > innerWidth * 1.15 && !this._rotDismissed;
+    if (need && !hint) {
+      root().append(h('div', { class: 'rotate-hint' }, h('div', { style: { fontSize: '48px' } }, '📱↻'), h('div', {}, '橫向持握手機可以看到更寬廣的水境'), h('button', { class: 'btn', onclick: (e) => { this._rotDismissed = true; e.target.closest('.rotate-hint').remove(); } }, '直接以直向遊玩')));
+    } else if (!need && hint) hint.remove();
+  }
+
+  // ---------- 釣獲 ----------
+  slowmo(scale, dur) { this._slowS = scale; this._slowT = dur; }
+  punch(k) { this.fovKick = Math.max(this.fovKick || 0, k); }
+
+  // 撈到雜物／寶物
+  onItem(item, done) {
+    this.mode = 'catch';
+    this.player.frozen = true;
+    Save.addCoins(item.coins); AudioEngine.coin();
+    const msg = item.tips ? `紙條上寫著：「${item.tips[Math.floor(Math.random() * item.tips.length)]}」` : item.desc;
+    const ui = h('div', { class: 'catch glass' },
+      h('div', { class: 'rarity', style: { color: '#ffd27a' } }, '◆ 意外收穫'),
+      h('div', { style: { fontSize: '54px', textAlign: 'center', margin: '4px 0' } }, item.icon),
+      h('h2', {}, item.name),
+      h('p', {}, msg),
+      h('div', { class: 'stat-grid' }, h('div', { class: 'stat' }, '獲得', h('b', { class: 'coin' }, `🪙 ${fmt(item.coins)}`))),
+      h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { ui.remove(); this.catchUI = null; this.player.frozen = false; this.mode = 'play'; this.hud.update(); done(); } }, '收下')));
+    root().append(ui);
+    this.catchUI = ui;
+    this.hud.update();
+  }
+
+  onCatch(fish, size, done, info = {}) {
+    const d = this.save;
+    const now = Date.now();
+    const rec = d.dex[fish.id];
+    const first = !rec;
+    const newRecord = !first && (size.len > rec.maxLen || size.weight > rec.maxWeight);
+    let price = salePrice(fish, size);
+    if (newRecord) price = Math.round(price * 1.25);
+    // 搏魚評價加成
+    const GRADE = { S: 1.3, A: 1.15, B: 1, C: 1 };
+    if (info.grade) price = Math.round(price * GRADE[info.grade]);
+    // 連續釣獲加成
+    this.streak = (this.streak || 0) + 1;
+    if (this.streak >= 2) price = Math.round(price * (1 + Math.min(0.5, (this.streak - 1) * 0.1)));
+    this.hud.streak(this.streak);
+    // 每日委託
+    for (const q of Quests.onCatch(this.world.map, fish, size, { spotTag: info.spotTag, hour: this.world.time })) {
+      setTimeout(() => { this.hud.toast(`📜 委託完成：${q.text}　🪙+${q.reward}`, 'gold'); AudioEngine.coin(); }, 600);
+    }
+    d.dex[fish.id] = { count: (rec?.count || 0) + 1, maxLen: Math.max(rec?.maxLen || 0, size.len), maxWeight: Math.max(rec?.maxWeight || 0, size.weight), firstDate: rec?.firstDate || now, firstMap: rec?.firstMap || this.world.map.id };
+    d.stats.catches++;
+    Save.save();
+    this.mode = 'catch';
+    this.player.frozen = true;
+    // 第一人稱展示漁獲
+    const disp = new THREE.Group();
+    const f = createFish(fish, { preview: true });
+    const lenM = size.len / 100;
+    const s = Math.min(Math.max(lenM, 0.35), 1.5);
+    f.group.scale.setScalar(s);
+    f.setSwim(16, 0.1);
+    disp.add(f.group);
+    const skin = new THREE.MeshStandardMaterial({ color: '#c08a6a', roughness: 0.7 });
+    for (const sx of [-1, 1]) { const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.07, 4, 8), skin); hand.rotation.z = Math.PI / 2; hand.scale.setScalar(Math.max(0.6, s)); hand.position.set(sx * s * 0.2, -0.05 * s, 0.03); disp.add(hand); }
+    const fill = new THREE.PointLight(0xfff0dd, 0.8, 3, 2); fill.position.set(-0.4, 0.4, 0.6); disp.add(fill);
+    disp.position.set(-0.28, -0.1, -0.9 - s * 0.5);
+    disp.rotation.set(0.1, 0.25, 0);
+    this.world.camera.add(disp);
+    this.player.fpRod.visible = false;
+    this.catchDisp = { disp, f, t: 0 };
+    // 介面
+    const r = RARITY[fish.rarity];
+    const tags = [];
+    if (first) tags.push(h('span', { style: { background: '#7ad8ff', color: '#06182a' } }, '🆕 首次釣獲'));
+    if (newRecord) tags.push(h('span', { style: { background: '#ff5a8a', color: '#fff' } }, 'NEW RECORD'));
+    tags.push(h('span', { style: { background: 'rgba(255,255,255,.15)' } }, SIZE_NAMES[size.sizeClass]));
+    if (fish.protected) tags.push(h('span', { style: { background: '#6fe39a', color: '#111' } }, '保育類・須放流'));
+    const keep = () => { d.cooler.push({ id: fish.id, len: size.len, weight: size.weight, size: size.sizeClass, price, date: now, map: this.world.map.id }); Save.save(); this.toast(`已放入漁獲箱（${d.cooler.length}）`, 'ok'); finish(); };
+    const release = () => {
+      const reward = fish.protected ? Math.round(price * 0.35) : Math.round(price * 0.08);
+      Save.addCoins(reward); AudioEngine.coin();
+      this.world.splashes.burst(this.player.worldPos().x, this.world.waterLevel, this.player.worldPos().z, 20, 2);
+      this.toast(fish.protected ? `感謝守護生態！保育獎勵 🪙 ${reward}` : `放生成功 🪙 +${reward}`, 'ok'); finish();
+    };
+    const finish = () => { this._closeCatch(true); this._checkMilestones(fish); done(); };
+    this._catchDone = done;
+    // 稀有度光芒＋評價章
+    const burst = h('div', { class: `catch-burst r${fish.rarity}`, style: { '--rc': r.color } });
+    root().append(burst);
+    setTimeout(() => burst.remove(), fish.rarity >= 2 ? 4200 : 2200);
+    const ui = h('div', { class: 'catch glass' },
+      info.grade && h('div', { class: `grade-stamp g${info.grade}`, title: '搏魚評價' }, info.grade, h('small', {}, info.grade === 'S' ? '收購 +30%' : info.grade === 'A' ? '收購 +15%' : '張力控制')),
+      h('div', { class: 'rarity', style: { color: r.color } }, `◆ ${r.name.toUpperCase()}`),
+      h('h2', {}, fish.name), h('div', { class: 'en' }, fish.en),
+      h('div', { class: 'tags' }, ...tags),
+      h('div', { class: 'stat-grid' },
+        h('div', { class: 'stat' }, '體長', h('b', {}, fmtLen(size.len))),
+        h('div', { class: 'stat' }, '重量', h('b', {}, fmtWeight(size.weight))),
+        h('div', { class: 'stat' }, '收購價', h('b', { class: 'coin' }, `🪙 ${fmt(price)}`)),
+        h('div', { class: 'stat' }, '累積釣獲', h('b', {}, `${d.dex[fish.id].count} 條`))),
+      h('p', {}, fish.desc),
+      h('div', { class: 'acts' },
+        fish.protected ? null : h('button', { class: 'btn primary', onclick: keep }, '放入漁獲箱'),
+        h('button', { class: fish.protected ? 'btn primary' : 'btn', onclick: release }, fish.protected ? '拍照後放流' : '放生')));
+    if (d.cooler.length >= 40 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
+    root().append(ui);
+    this.catchUI = ui;
+    this.hud.setStatus('');
+    Input.unlockPointer();
+  }
+
+  _closeCatch(resume) {
+    if (this.catchDisp) { this.world.camera.remove(this.catchDisp.disp); this.catchDisp.f.dispose(); this.catchDisp = null; }
+    this.catchUI?.remove(); this.catchUI = null;
+    if (this.player) { this.player.setView(this.player.view); this.player.frozen = false; }
+    if (resume) this.mode = 'play';
+    this.hud.update();
+  }
+
+  _checkMilestones(fish) {
+    const d = this.save;
+    const mapId = fish.map;
+    const key = `map:${mapId}`;
+    const list = fishOfMap(mapId);
+    if (!d.milestones.includes(key) && list.every((f) => d.dex[f.id])) {
+      d.milestones.push(key);
+      const m = MAP_BY_ID[mapId];
+      const title = `${m.name}・釣聖`;
+      d.titles.push(title);
+      d.baits.bait_king = (d.baits.bait_king || 0) + 2;
+      const bonus = 500 + PLAYABLE_MAPS.indexOf(m) * 400;
+      Save.addCoins(bonus);
+      setTimeout(() => this.toast(`🏆 圖鑑完成「${m.name}」！稱號「${title}」＋魚王秘製餌×2＋🪙${fmt(bonus)}`, 'gold'), 600);
+    }
+    const all = dexProgress();
+    if (all.got === all.total && !d.milestones.includes('all')) { d.milestones.push('all'); d.titles.push('無盡水境之主'); Save.addCoins(50000); setTimeout(() => this.toast('👑 全圖鑑制霸！稱號「無盡水境之主」', 'gold'), 1800); }
+    Save.save();
+  }
+
+  // ---------- 主循環 ----------
+  _loop() {
+    requestAnimationFrame(() => this._loop());
+    const now = performance.now(); const raw = Math.min(0.05, (now - this._last) / 1000); this._last = now;
+    // 子彈時間（刺魚、跳躍、起魚的慢動作）
+    let dt = raw;
+    if (this._slowT > 0) { this._slowT -= raw; dt = raw * this._slowS; }
+    this.t += dt;
+    // 鏡頭 FOV：搏魚時拉近、事件時衝擊
+    if (this.baseFov && this.world.camera && this.mode !== 'lobby') {
+      const cam = this.world.camera;
+      this.fovKick = (this.fovKick || 0) * Math.exp(-raw * 5);
+      const target = this.baseFov - (this.fovZoom || 0) - this.fovKick;
+      if (Math.abs(cam.fov - target) > 0.01) { cam.fov += (target - cam.fov) * Math.min(1, raw * 6); cam.updateProjectionMatrix(); }
+    }
+    const w = this.world;
+    if (!w.scene) return;
+    if (this.mode === 'lobby') {
+      const z = this.lobbyZoom || 0;
+      this._lz = (this._lz || 0) + (z - (this._lz || 0)) * Math.min(1, dt * 3);
+      const a = Math.sin(this.t * 0.07) * 0.55 + 0.25 - this._lz * 0.25;
+      const R = 6.2 - this._lz * 3.4;
+      const f = this.lobbyFocus.clone().add(new THREE.Vector3(this._lz * 0.55, -this._lz * 0.25, 0));
+      w.camera.position.set(f.x + Math.sin(a) * R, f.y + 0.9 - this._lz * 0.6, f.z + Math.cos(a) * R);
+      w.camera.lookAt(f.x - this._lz * 0.0, f.y - 0.2 + this._lz * 0.15, f.z - 2 * (1 - this._lz));
+      this.lobbyAvatar?.update(dt, this.t);
+      w.update(dt, this.t, this.lobbyFocus);
+    } else if (this.player) {
+      if (this.mode === 'play' || this.mode === 'photo') this.player.update(dt);
+      if (this.mode === 'play') this.fishing.update(dt, Input);
+      else if (this.fishing.state !== 'idle' && this.mode !== 'catch') this.fishing.update(dt, { primary: false });
+      w.update(dt, this.t, this.player.worldPos());
+      // 打卡點
+      let near = null;
+      for (const s of this.scenic) {
+        s.sprite.position.y = s.y + 2.3 + Math.sin(this.t * 2 + s.spot.x) * 0.12;
+        const dd = Math.hypot(this.player.pos.x - s.spot.x, this.player.pos.z - s.spot.z);
+        const done = this.save.scenic.includes(`${w.map.id}:${s.spot.name}`);
+        // 走近時淡出，避免浮空圖示擋住視線
+        s.sprite.material.opacity = (done ? 0.3 : 0.9) * THREE.MathUtils.smoothstep(dd, 2.5, 7);
+        if (this.mode === 'play' && dd < 3.2 && !done) near = s.spot;
+      }
+      const idle = this.fishing.state === 'idle';
+      if (near !== this.nearSpot || idle !== this._idleSpot) { this.nearSpot = near; this._idleSpot = idle; this.hud.scenic(near); }
+      if (this.catchDisp) {
+        const c = this.catchDisp; c.t += dt;
+        c.disp.rotation.y = 0.25 + Math.sin(c.t * 1.3) * 0.25;
+        c.disp.position.y = -0.1 + Math.sin(c.t * 2) * 0.01;
+        c.f.inner.rotation.x = Math.sin(c.t * 9) * 0.06;
+      }
+      if ((this._hudT = (this._hudT || 0) + dt) > 1) { this._hudT = 0; this.hud.update(); }
+    }
+    this.renderer.render();
+  }
+}
+
+const game = new Game();
+window.__game = game;
+game.start().catch((e) => { console.error(e); document.querySelector('.loading-text').textContent = '載入失敗：' + e.message; });

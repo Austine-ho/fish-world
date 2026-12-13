@@ -1,0 +1,10 @@
+{
+  "name": "光影垂釣：無盡水境",
+  "short_name": "光影垂釣",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1420",
+  "theme_color": "#0b1420",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
