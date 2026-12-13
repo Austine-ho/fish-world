@@ -178,6 +178,8 @@ class AudioEngineClass {
   splash(size = 1) { this._noiseBurst(0.35 * size + 0.15, 'lowpass', 2500, 300, 0.25 * Math.min(1.5, size)); this._tone(200, 0.2, 'sine', 0.06 * size, this.sfxGain, 0, 90); }
   plop() { this._tone(420, 0.12, 'sine', 0.12, this.sfxGain, 0, 160); }
   nibble() { this._tone(300, 0.08, 'sine', 0.08, this.sfxGain, 0, 220); }
+  bell() { this._tone(2093, 0.5, 'sine', 0.09); this._tone(2637, 0.4, 'sine', 0.05, this.sfxGain, 0.04); }
+  sizzle(k = 1) { this._noiseBurst(0.18, 'bandpass', 3800, 6500, 0.05 * k); }
   bite() { this._noiseBurst(0.3, 'lowpass', 1800, 200, 0.3); this._tone(140, 0.25, 'triangle', 0.18, this.sfxGain, 0, 60); }
   hookSet(perfect) { this._noiseBurst(0.18, 'bandpass', 3000, 900, 0.25); if (perfect) { this._tone(1046, 0.25, 'triangle', 0.1); this._tone(1568, 0.35, 'triangle', 0.08, this.sfxGain, 0.08); } }
   snap() { this._tone(2600, 0.06, 'square', 0.12); this._noiseBurst(0.25, 'highpass', 4000, 1500, 0.2); }

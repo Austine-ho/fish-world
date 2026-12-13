@@ -8,6 +8,7 @@ import { pickFish, rollSize, RARITY, fishOfMap, timeClass } from '../data/fishDa
 import { Quests } from './Quests.js';
 import { Perks } from './Perks.js';
 import { BAITS } from '../data/shopItems.js';
+import { buildBobber, BOB_H, MARK_SINK } from '../world/Bobbers.js';
 import { Haptics } from '../core/Haptics.js';
 
 // 撈到的雜物／寶物（取代魚，張力戰很輕鬆）
@@ -33,6 +34,16 @@ export class FishingSystem {
     this.hotspots = [];
   }
 
+  // 換浮標時只換模型，不中斷目前的釣魚狀態
+  rebuildBobber() {
+    if (!this.bobber) return;
+    const old = this.bobber, nb = buildBobber(gear(Save.data.gear.bobber));
+    nb.position.copy(old.position); nb.visible = old.visible;
+    old.parent?.add(nb); old.parent?.remove(old);
+    old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    this.bobber = nb;
+  }
+
   get world() { return this.game.world; }
   get player() { return this.game.player; }
   get hud() { return this.game.hud; }
@@ -40,17 +51,12 @@ export class FishingSystem {
   setup() {
     const scene = this.world.scene;
     const bob = gear(Save.data.gear.bobber);
-    // 浮標
-    const g = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: bob.color, emissive: bob.color, emissiveIntensity: bob.glow, roughness: 0.3 }));
-    const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 5), new THREE.MeshStandardMaterial({ color: bob.color, emissive: bob.color, emissiveIntensity: bob.glow + 0.5 }));
-    stick.position.y = 0.13;
-    g.add(top, bottom, stick);
+    // 浮標（每種浮標外型不同，見 world/Bobbers.js）
+    const g = buildBobber(bob);
     g.visible = false;
-    g.userData.noReflect = false;
     scene.add(g);
     this.bobber = g;
+    this.sink = 0;
     // 釣線
     const N = 28;
     this.lineGeo = new THREE.BufferGeometry();
@@ -84,7 +90,7 @@ export class FishingSystem {
     (this.jumps || []).forEach((j) => { j.f.group.parent?.remove(j.f.group); j.f.dispose(); });
     this.jumps = [];
     this.hud.zone(null);
-    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null);
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null); this.hud.pip(false); this.act = null; this.sink = 0;
   }
 
   // ---------- 工具 ----------
@@ -175,20 +181,22 @@ export class FishingSystem {
   }
 
   // ---------- 輸入 ----------
+  // 等待中：主鍵「點一下」抽竿誘魚、「按住」收線；副鍵（揚竿）自己判斷時機刺魚
   primaryDown() {
     if (this.state === 'idle') { this.state = 'charging'; this.power = 0; this.player.frozen = true; AudioEngine.click(); }
-    else if (this.state === 'bite') this.hook();
+    else if (this.state === 'waiting') this._pressAt = this.waitT;
   }
   primaryUp() {
     if (this.state === 'charging') this.cast();
+    else if (this.state === 'waiting' && this._pressAt != null && this.waitT - this._pressAt < 0.22) this.twitch();
+    this._pressAt = null;
   }
   secondaryDown() {
-    if (this.state === 'bite' || this.state === 'nibble') this.hook();
-    else if (this.state === 'waiting') this.twitch();
+    if (this.state === 'waiting') this.strike();
   }
   direction(dir) { if (this.state === 'fighting' && this.tg) this.tg.press(dir); }
   cancel() {
-    if (['waiting', 'nibble', 'bite', 'flying', 'charging'].includes(this.state)) this._reset('收線完成');
+    if (['waiting', 'flying', 'charging'].includes(this.state)) this._reset('收線完成');
   }
 
   // ---------- 拋竿 ----------
@@ -252,6 +260,7 @@ export class FishingSystem {
     if (ended.length) setTimeout(() => this.hud.toast(`${ended.join('、')} 的效果結束了`, 'warn'), 1500);
     const eff = { ...baitG.effect };
     if (buff.rare) eff.rare = (eff.rare || 1) * buff.rare;
+    if (Perks.tool('tool_umbrella') && w.weather !== 'clear') eff.rare = (eff.rare || 1) * 1.25;
     this.lastSpot = this._spotTag(to.x, to.z);
     this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...eff, rare: (eff.rare || 1) * 1.8, uncommon: (eff.uncommon || 1) * 1.4 } : eff, line: this.lineGear() });
     const itemP = (0.07 + (eff.treasure || 0) + (buff.treasure || 0)) * (Perks.has('luck') ? 2 : 1);
@@ -260,9 +269,11 @@ export class FishingSystem {
     const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1);
     this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
     this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
-    this.state = 'waiting';
+    this.state = 'waiting'; this.act = null; this.sink = 0;
+    this._finder();
+    this.hud.pip(true);
     this.player.frozen = true;
-    this.hud.setStatus(this.game.input.isTouch ? '等待咬鉤…「抽竿」誘魚、按住「收線」拖動浮標' : '等待咬鉤…右鍵／F 抽竿誘魚，按住左鍵收線');
+    this.hud.setStatus(this.game.input.isTouch ? '盯著浮標特寫：沉過黃線就按「揚竿」！點「收線」抽竿誘魚、按住收線' : '盯著浮標特寫：沉過黃線就按 右鍵／F 揚竿！左鍵點一下抽竿、按住收線');
     this.hud.setActions('wait');
     this._spawnShadow();
   }
@@ -302,22 +313,48 @@ export class FishingSystem {
     }
   }
 
-  hook() {
-    if (this.state === 'nibble') {
-      this.hud.toast('太早了！只是試探性輕咬', 'warn');
-      AudioEngine.escape();
-      this.biteAt = this.waitT + 3 + Math.random() * 3;
-      this.state = 'waiting'; this.hud.bite(false);
+  // 揚竿：成功率取決於按下當下浮標沉入水中的深度（沉過黃色標示線才有機會，越深越容易）
+  strike() {
+    const a = this.act, sk = this.sink;
+    this.player.rod.userData.bend(0.5, 0);
+    AudioEngine.plop();
+    if (!a || sk < MARK_SINK * 0.7) {
+      this.hud.toast(a ? '太早了！浮標還沒沉到黃線，魚被嚇到了…' : '揚竿落空，什麼都沒有', 'warn');
+      if (a) { this.act = null; this.nibbles = Math.max(this.nibbles, 1); }
+      this.biteAt = Math.max(this.biteAt, this.waitT) + 2 + Math.random() * 3;
       this._spawnShadow();
       return;
     }
-    if (this.state !== 'bite') return;
     const bob = this.bobberGear();
-    const perfectWin = 0.32 + bob.window * 0.6;
-    const perfectHook = this.biteT <= perfectWin;
+    const k = THREE.MathUtils.clamp((sk - MARK_SINK * 0.7) / (1 - MARK_SINK * 0.7), 0, 1);
+    const p = Math.min(0.98, (a.type === 'bite' ? 0.22 + 0.78 * Math.pow(k, 1.1) : 0.08) + bob.window * 1.2);
+    if (Math.random() < p) { this.hook(a.type === 'bite' && sk >= 0.85); return; }
+    this.hud.toast('揚竿落空！魚吐鉤了…', 'warn');
+    AudioEngine.escape();
+    this.act = null;
+    this._refish(Math.random() < 0.55);
+  }
+
+  // 魚放掉餌之後：leave=true 換一條魚，否則同一條魚過一會兒回來
+  _refish(leave) {
+    const w = this.world;
+    if (leave) {
+      this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this.bait().effect, line: this.lineGear() });
+      this._finder();
+    }
+    this.biteAt = this.waitT + (leave ? 3 + Math.random() * 4 : 1.5 + Math.random() * 2);
+    this.nibbles = Math.floor(Math.random() * 3);
+    if (leave) this._spawnShadow();
+  }
+
+  _finder() {
+    if (Perks.tool('tool_finder')) this.hud.toast(this.fish.item ? '📡 探測器：附近有東西，好像不是魚…' : `📡 探測器：附近有 ${this.fish.name}（${RARITY[this.fish.rarity].name}）`, this.fish.rarity >= 2 ? 'gold' : 'ok');
+  }
+
+  hook(perfectHook = false) {
+    this.act = null; this.hud.pip(false);
     AudioEngine.hookSet(perfectHook);
     Haptics.hook(perfectHook);
-    this.hud.bite(false);
     this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
     this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0));
     const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
@@ -347,7 +384,7 @@ export class FishingSystem {
     this.player.rod.userData.bend(0, 0);
     this._removeShadow();
     this.tg = null;
-    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null);
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null); this.hud.pip(false); this.act = null; this.sink = 0;
     AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
     this.hud.setActions('cast');
     this.hud.setStatus(msg || (this.game.input.isTouch ? '按住「拋竿」蓄力，放開拋出' : '按住 左鍵／空白鍵 蓄力拋竿'));
@@ -408,10 +445,10 @@ export class FishingSystem {
         if (f.t >= 1) this._landed();
         break;
       }
-      case 'waiting': case 'nibble': case 'bite': {
+      case 'waiting': {
         this.waitT += dt;
         // 收線拖動
-        const reeling = input.primary && this.state === 'waiting';
+        const reeling = input.primary && this._pressAt != null && this.waitT - this._pressAt >= 0.22;
         if (reeling) {
           const p = this.player.worldPos(_a);
           const dir = _b.copy(p).sub(this.bobPos).setY(0);
@@ -442,35 +479,40 @@ export class FishingSystem {
           if (mv.lengthSq() > 1e-6) sf.rotation.y = Math.atan2(-mv.z, mv.x);
           if (this.bobberGear().sonar && prog > 0) this.hud.sonar({ dist: pos.distanceTo(target), rarity: this.fish.rarity });
         }
-        if (this.state === 'waiting' && this.waitT >= this.biteAt) {
-          if (this.nibbles > 0) { this.state = 'nibble'; this.nibbleT = 0; }
-          else { this.state = 'bite'; this.biteT = 0; AudioEngine.bite(); this.hud.bite(true); this.hud.setActions('bite'); Haptics.bite(); w.splashes.burst(this.bobPos.x, w.waterLevel, this.bobPos.z, 12, 1.6); if (Perks.tool('tool_finder')) this.hud.toast(this.fish.item ? '📡 探測器：不是魚，好像是什麼東西…' : `📡 探測器：${this.fish.name}（${RARITY[this.fish.rarity].name}）`, this.fish.rarity >= 2 ? 'gold' : 'ok'); }
-        }
-        if (this.state === 'nibble') {
-          this.nibbleT += dt;
-          dip -= Math.max(0, Math.sin(this.nibbleT * Math.PI / 0.35)) * 0.06;
-          if (this.nibbleT > 0.8) { this.nibbles--; this.state = 'waiting'; this.biteAt = this.waitT + 0.6 + Math.random() * 1.2; }
-          if (this.nibbleT < dt * 1.5) { AudioEngine.nibble(); Haptics.nibble(); w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 0.8, 0.5, 0.4); }
-        }
-        if (this.state === 'bite') {
-          this.biteT += dt;
-          dip -= 0.3;
-          const win = 0.8 + this.bobberGear().window;
-          if (this.biteT > win) {
-            this.hud.bite(false);
-            this.hud.toast('慢了一步…魚吐鉤跑掉了', 'warn');
-            AudioEngine.escape();
-            this.state = 'waiting'; this.hud.setActions('wait');
-            this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this.bait().effect, line: this.lineGear() });
-            this.biteAt = this.waitT + 3 + Math.random() * 4; this.nibbles = Math.floor(Math.random() * 2);
-            this._spawnShadow();
+        // 魚的動作：輕咬（浮標小沉）→ 真正吃餌（浮標沉過黃線並停留一下）→ 放掉
+        if (!this.act && this.waitT >= this.biteAt) {
+          const bob = this.bobberGear();
+          if (this.nibbles > 0) { this.nibbles--; this.act = { type: 'nibble', t: 0, dur: 0.3 + Math.random() * 0.35, depth: 0.12 + Math.random() * 0.22 }; AudioEngine.nibble(); Haptics.nibble(); }
+          else {
+            const strong = THREE.MathUtils.clamp(this.fish.power / 10, 0, 1);
+            this.act = { type: 'bite', t: 0, depth: 0.62 + Math.random() * 0.25 + strong * 0.15, hold: (1.0 + Math.random() * 0.9 + bob.window * 2.5) * (1 - (this.fish.wary || 0) * 0.3), tug: Math.random() * 6 };
+            w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 1.0, 0.7, 0.45);
+            if (Perks.tool('tool_bell')) setTimeout(() => AudioEngine.bell?.(), 150);
           }
         }
-        const wy = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t) + 0.02 + Math.sin(this.t * 2.1) * 0.01 + dip;
+        let target = 0;
+        const a = this.act;
+        if (a) {
+          a.t += dt;
+          if (a.type === 'nibble') {
+            target = Math.max(0, Math.sin(a.t * Math.PI / a.dur)) * a.depth;
+            if (a.t >= a.dur) { this.act = null; this.biteAt = this.waitT + 0.5 + Math.random() * 1.4; }
+          } else {
+            const rel = a.t - a.hold;
+            const tug = Math.max(0, Math.sin((a.t + a.tug) * 7.5)) * 0.12;
+            target = rel < 0 ? Math.min(1.15, a.depth * Math.min(1, a.t / 0.18) + tug) : Math.max(0, a.depth * (1 - rel / 0.35));
+            if (a.t < dt * 1.5) w.splashes.burst(this.bobPos.x, w.waterLevel, this.bobPos.z, 5, 0.8);
+            if (rel >= 0.35) { this.act = null; this._refish(Math.random() < 0.45); }
+          }
+        }
+        this.sink += (target - this.sink) * Math.min(1, dt * (target > this.sink ? 22 : 9));
+        const wy = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t) + Math.sin(this.t * 2.1) * 0.006 + dip * 0.4 - this.sink * BOB_H;
+        this.waterY = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t);
         this.bobber.position.set(this.bobPos.x, wy, this.bobPos.z);
         this.bobber.rotation.z = Math.sin(this.t * 1.7) * 0.1;
         this._drawLine(tip, this.bobber.position, 0.35);
-        this.player.rod.userData.bend(this.state === 'bite' ? 0.35 : 0.04, 0);
+        this.player.rod.userData.bend(0.04 + this.sink * 0.12, 0);
+        for (const o of this.bobber.userData.spin) o.rotation.y += dt * 1.5;
         break;
       }
       case 'fighting': {

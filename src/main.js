@@ -25,7 +25,7 @@ import { openShop } from './ui/ShopUI.js';
 import { PhotoModeUI } from './ui/PhotoModeUI.js';
 import { h, root, panel, fmt, fmtLen, fmtWeight, icon } from './ui/dom.js';
 import { RARITY, SIZE_NAMES, salePrice, fishOfMap, FISH } from './data/fishDatabase.js';
-import { gear, RODS, REELS, LINES, BOBBERS, BAITS } from './data/shopItems.js';
+import { gear, RODS, REELS, LINES, BOBBERS, BAITS, COOK_ITEMS } from './data/shopItems.js';
 
 const TIMES = [6.5, 12, 18.2, 23];
 
@@ -101,6 +101,7 @@ class Game {
   lobbyCam(on) { this.lobbyZoom = on ? 1 : 0; }
 
   openMapSelect() { openMapSelect(this); }
+  async openCooking() { Input.unlockPointer?.(); const { openCooking } = await import('./ui/CookingUI.js'); openCooking(this); }
   async openDex(id) { await loadSkins([]); openDex(this, id); }
   openShop(tab) { return openShop(this, tab); }
 
@@ -249,6 +250,7 @@ class Game {
       b('play', '繼續釣魚', () => wrap.remove(), 'main'),
       b('box', `漁獲箱（${this.save.cooler.length}）・就地出售`, () => { wrap.remove(); this.openShop('sell'); }),
       b('book', '漁獲圖鑑', () => { wrap.remove(); this.openDex(); }),
+      b('fire', '營火烤魚', () => { wrap.remove(); this.openCooking(); }),
       b('shop', '更換釣具與魚餌', () => { wrap.remove(); this.openShop('rod'); }),
       b('gear', '設定', () => { wrap.remove(); this.lobby.openSettings(true); }),
       b('back', '返回大廳', () => { wrap.remove(); this.enterLobby(); }));
@@ -266,6 +268,7 @@ class Game {
       this.player.fpRod.position.set(0.4, -0.5, -0.55); this.player.fpRod.rotation.set(-0.95, 0.22, -0.16); this.player.fpRod.scale.setScalar(0.85);
       this.player.tpRod = buildRod(tier); this.player.avatar.attachRod(this.player.tpRod);
       this.player.setView(this.player.view);
+      this.fishing.rebuildBobber();
       if (this.fishing.state === 'idle') { const st = this.fishing.state; this.fishing.dispose(); this.world.scene.remove(this.fishing.bobber, this.fishing.line, this.fishing.arc, this.fishing.marker); this.fishing.hotspots.forEach((h2) => this.world.scene.remove(h2.mesh)); this.fishing.setup(); void st; }
     }
   }
@@ -281,6 +284,7 @@ class Game {
     d.maps = PLAYABLE_MAPS.map((m) => m.id);
     d.coins = Math.max(d.coins, 999999);
     for (const it of [...RODS, ...REELS, ...LINES, ...BOBBERS]) if (!d.owned.includes(it.id)) d.owned.push(it.id);
+    d.cook ||= {}; for (const c of COOK_ITEMS) { if (c.permanent) { if (!d.owned.includes(c.id)) d.owned.push(c.id); } else if (!c.infinite) d.cook[c.id] = Math.max(d.cook[c.id] || 0, 20); }
     for (const b of BAITS) { if (b.infinite) { if (!d.owned.includes(b.id)) d.owned.push(b.id); } else d.baits[b.id] = Math.max(d.baits[b.id] || 0, 99); }
     Save.save();
   }
@@ -364,8 +368,6 @@ class Game {
     f.group.scale.setScalar(s);
     f.setSwim(16, 0.1);
     disp.add(f.group);
-    const skin = new THREE.MeshStandardMaterial({ color: '#c08a6a', roughness: 0.7 });
-    for (const sx of [-1, 1]) { const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.07, 4, 8), skin); hand.rotation.z = Math.PI / 2; hand.scale.setScalar(Math.max(0.6, s)); hand.position.set(sx * s * 0.2, -0.05 * s, 0.03); disp.add(hand); }
     const fill = new THREE.PointLight(0xfff0dd, 0.8, 3, 2); fill.position.set(-0.4, 0.4, 0.6); disp.add(fill);
     disp.position.set(0, (innerHeight < 560 ? 0.21 : 0.17) + s * 0.06, -0.72 - s * 0.6);
     disp.rotation.set(0.08, 0, 0);
@@ -407,7 +409,7 @@ class Game {
       h('div', { class: 'acts' },
         fish.protected ? null : h('button', { class: 'btn primary', onclick: keep }, '放入漁獲箱'),
         h('button', { class: fish.protected ? 'btn primary' : 'btn', onclick: release }, fish.protected ? '拍照後放流' : '放生')));
-    if (d.cooler.length >= 40 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
+    if (d.cooler.length >= (Perks.tool('tool_cooler') ? 80 : 40) - 2 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
     root().append(ui);
     this.catchUI = ui;
     document.body.classList.add('catching');
@@ -497,6 +499,14 @@ class Game {
       if ((this._hudT = (this._hudT || 0) + dt) > 1) { this._hudT = 0; this.hud.update(); }
     }
     this.renderer.render();
+    if (this.hud?.pipOn && this.fishing?.bobber && this.fishing.bobPos && this.mode === 'play') {
+      const f = this.fishing, cam = (this._pipCam ||= new THREE.PerspectiveCamera(24, 1, 0.02, 400));
+      const p = this.player.worldPos(new THREE.Vector3()), b = f.bobPos, wy = f.waterY ?? this.world.waterLevel;
+      const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 1;
+      cam.position.set(b.x + dx / d * 1.05, wy + 0.2, b.z + dz / d * 1.05);
+      cam.lookAt(b.x, wy + 0.07, b.z);
+      this.renderer.renderPip(cam, this.hud.pipRect());
+    }
   }
 }
 

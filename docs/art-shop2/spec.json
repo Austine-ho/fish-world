@@ -1,0 +1,183 @@
+{
+ "title": "光影垂釣 商店圖示（第二批）與烤魚小遊戲",
+ "zip_name": "shop-icons-2",
+ "app": "a realistic 3D fishing game; item icons in the tackle shop plus art for a campfire fish-grilling mini-game",
+ "note_zh": "檔名固定。shop/ 去白底；cook/cook_bg 為滿版背景。",
+ "refs": [],
+ "formats": [
+  "`shop/*.jpg` — square 1:1, **1024×1024**, JPEG ~85, **plain pure white background (#FFFFFF)**",
+  "`cook/cook_bg.jpg` — **1536×864** landscape, full-bleed scene",
+  "`cook/cook_plate.jpg` — 1024×1024, white background"
+ ],
+ "extra_rules": [
+  "Same icon style as the first batch: single item, centered, filling about 80% of the canvas, consistent 3/4 view; long items placed diagonally.",
+  "No hands, no people, no labels, no logos, no brand names, no readable text anywhere.",
+  "White or very light objects get a subtle dark outline so they separate from the white background."
+ ],
+ "tokens": {
+  "STYLE": "Polished semi-realistic game item icon, high detail, soft studio lighting with gentle rim light, slightly saturated colors. No text, no letters, no numbers, no watermark.",
+  "ICON": "Single item, centered, plain pure white background (#FFFFFF), no shadow. [STYLE]"
+ },
+ "groups": [
+  {
+   "title": "商店圖示",
+   "items": [
+    {
+     "file": "shop/rod_telescopic.jpg",
+     "use": "rod_telescopic",
+     "prompt": "A collapsible telescopic travel fishing rod shown partly extended, silver and teal segments, compact grip. [ICON]"
+    },
+    {
+     "file": "shop/rod_ice.jpg",
+     "use": "rod_ice",
+     "prompt": "A short stubby ice-fishing rod, white and icy-blue blank, small built-in spool reel, frosty details. [ICON]"
+    },
+    {
+     "file": "shop/rod_dragon.jpg",
+     "use": "rod_dragon",
+     "prompt": "A legendary fishing rod carved from pale ivory dragon bone with vertebra-like segments, small red gems and gold wraps. [ICON]"
+    },
+    {
+     "file": "shop/reel_fly.jpg",
+     "use": "reel_fly",
+     "prompt": "A classic vintage fly-fishing reel with polished wood side plates and brass frame, round shape. [ICON]"
+    },
+    {
+     "file": "shop/reel_crystal.jpg",
+     "use": "reel_crystal",
+     "prompt": "A transparent crystal spinning reel with tiny glowing stars swirling inside, silver accents. [ICON]"
+    },
+    {
+     "file": "shop/line_neon.jpg",
+     "use": "line_neon",
+     "prompt": "A spool of glowing neon cyan fishing line on a dark spool, softly luminous. [ICON]"
+    },
+    {
+     "file": "shop/line_silk.jpg",
+     "use": "line_silk",
+     "prompt": "A spool of shimmering pearl-white silk thread fishing line on an elegant jade spool. [ICON]"
+    },
+    {
+     "file": "shop/bob_bamboo.jpg",
+     "use": "bob_bamboo",
+     "prompt": "A handmade bamboo fishing float with segmented bamboo nodes and a thin painted tip. [ICON]"
+    },
+    {
+     "file": "shop/bob_koi.jpg",
+     "use": "bob_koi",
+     "prompt": "A fishing bobber shaped like a red and white koi fish, glossy, cute. [ICON]"
+    },
+    {
+     "file": "shop/bob_star.jpg",
+     "use": "bob_star",
+     "prompt": "A glowing yellow five-pointed star shaped fishing bobber with sparkles. [ICON]"
+    },
+    {
+     "file": "shop/bait_bread.jpg",
+     "use": "bait_bread",
+     "prompt": "Small balls of soft white bread dough for fishing bait, a few pieces. [ICON]"
+    },
+    {
+     "file": "shop/bait_cheese.jpg",
+     "use": "bait_cheese",
+     "prompt": "A few cubes of yellow cheese bait. [ICON]"
+    },
+    {
+     "file": "shop/bait_firefly.jpg",
+     "use": "bait_firefly",
+     "prompt": "A small glass bait jar with glowing fireflies inside, warm yellow light. [ICON]"
+    },
+    {
+     "file": "shop/bait_crab.jpg",
+     "use": "bait_crab",
+     "prompt": "Two small live green-brown shore crabs. [ICON]"
+    },
+    {
+     "file": "shop/bait_spinner.jpg",
+     "use": "bait_spinner",
+     "prompt": "A shiny rotating spinner fishing lure with a silver blade and red bead body, treble hook. [ICON]"
+    },
+    {
+     "file": "shop/tool_lamp.jpg",
+     "use": "tool_lamp",
+     "prompt": "A fishing attractor lamp, green LED underwater light with a cable, glowing. [ICON]"
+    },
+    {
+     "file": "shop/tool_map.jpg",
+     "use": "tool_map",
+     "prompt": "An old rolled-open treasure map parchment with a red X and dotted path (no readable words). [ICON]"
+    },
+    {
+     "file": "shop/tool_bell.jpg",
+     "use": "tool_bell",
+     "prompt": "A pair of small brass fishing rod bells on a clip. [ICON]"
+    },
+    {
+     "file": "shop/tool_umbrella.jpg",
+     "use": "tool_umbrella",
+     "prompt": "A large green fishing umbrella shelter, opened, with a ground spike. [ICON]"
+    },
+    {
+     "file": "shop/tool_cooler.jpg",
+     "use": "tool_cooler",
+     "prompt": "A large blue and white fishing cooler box with handle, lid slightly open showing ice. [ICON]"
+    },
+    {
+     "file": "shop/cook_salt.jpg",
+     "use": "cook_salt",
+     "prompt": "A small wooden bowl of coarse sea salt crystals. [ICON]"
+    },
+    {
+     "file": "shop/cook_lemon.jpg",
+     "use": "cook_lemon",
+     "prompt": "A fresh lemon with one lemon half and a wedge. [ICON]"
+    },
+    {
+     "file": "shop/cook_soy.jpg",
+     "use": "cook_soy",
+     "prompt": "A small glass bottle of dark soy sauce with a small dish (no label text). [ICON]"
+    },
+    {
+     "file": "shop/cook_herb.jpg",
+     "use": "cook_herb",
+     "prompt": "A bundle of fresh green rosemary sprigs tied with string. [ICON]"
+    },
+    {
+     "file": "shop/cook_chili.jpg",
+     "use": "cook_chili",
+     "prompt": "A small bowl of red chili powder with two dried red chilies. [ICON]"
+    },
+    {
+     "file": "shop/cook_bbq.jpg",
+     "use": "cook_bbq",
+     "prompt": "A jar of glossy dark barbecue sauce with a basting brush (no label text). [ICON]"
+    },
+    {
+     "file": "shop/cook_grill.jpg",
+     "use": "cook_grill",
+     "prompt": "A square cast-iron grill grate with handles, heavy black iron. [ICON]"
+    },
+    {
+     "file": "shop/cook_fan.jpg",
+     "use": "cook_fan",
+     "prompt": "A traditional woven bamboo hand fan, round. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "烤魚小遊戲",
+   "items": [
+    {
+     "file": "cook/cook_bg.jpg",
+     "use": "烤魚小遊戲背景",
+     "prompt": "Cozy night camping scene for a cooking mini-game: a campfire with glowing embers and logs at the bottom center, an empty iron grill grate placed over the fire, warm orange firelight, dark pine forest and starry sky behind, a lake faintly visible. View from slightly above, the grill occupies the lower middle. No people, no fish on the grill, no text. 16:9 landscape, 1536x864, full-bleed painterly-realistic game art, rich colors."
+    },
+    {
+     "file": "cook/cook_plate.jpg",
+     "use": "上菜盤子",
+     "prompt": "An empty rustic wooden serving plank plate with a green banana leaf and a lemon wedge on the side, top-down 3/4 view, centered. Plain pure white background (#FFFFFF), no shadow. [STYLE]"
+    }
+   ]
+  }
+ ]
+}

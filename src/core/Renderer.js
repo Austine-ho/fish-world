@@ -146,9 +146,10 @@ export class Renderer {
     u.uLift.value.set(...(g.lift || [0, 0, 0]));
     u.uVignette.value = g.vignette ?? 0.35;
     u.uHaze.value = g.haze ?? 0;
-    this.bloom.strength = (g.bloom ?? 0.35) * 0.75;
-    this.bloom.threshold = g.bloomThreshold ?? 0.85;
-    this.bloom.radius = g.bloomRadius ?? 0.55;
+    // 光暈只給真正的光源（燈、太陽、霓虹）；門檻太低會讓白沙、天空整片泛白，看起來像起霧
+    this.bloom.strength = (g.bloom ?? 0.35) * 0.6;
+    this.bloom.threshold = g.bloomThreshold != null ? g.bloomThreshold + 0.3 : 1.25;
+    this.bloom.radius = Math.min(g.bloomRadius ?? 0.35, 0.4);
     this.renderer.toneMappingExposure = g.exposure ?? 1.0;
   }
 
@@ -225,6 +226,40 @@ export class Renderer {
     this.camera.updateMatrixWorld();
     this._renderReflection();
     this.composer.render();
+  }
+
+  // 子畫面（浮標特寫）：先畫到離屏貼圖，再用圓形遮罩貼到畫布指定位置（CSS 像素、左上為原點）
+  renderPip(cam, rect) {
+    if (!this.scene || !rect || rect.width < 8) return;
+    const r = this.renderer, sky = this.scene.userData.sky, w = this.water;
+    const dpr = r.getPixelRatio(), S = Math.round(rect.width * dpr);
+    if (!this.pipRT || this.pipRT.width !== S) {
+      this.pipRT?.dispose();
+      this.pipRT = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 });
+      if (!this.pipQuad) {
+        const c = document.createElement('canvas'); c.width = c.height = 128;
+        const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 60, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000');
+        g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = gr; g.beginPath(); g.arc(64, 64, 64, 0, Math.PI * 2); g.fill();
+        this.pipQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ alphaMap: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
+        this.pipQuad.frustumCulled = false;
+        this.pipScene = new THREE.Scene(); this.pipScene.add(this.pipQuad);
+        this.pipOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      }
+      this.pipQuad.material.map = this.pipRT.texture; this.pipQuad.material.needsUpdate = true;
+    }
+    if (sky) sky.position.copy(cam.position);
+    cam.aspect = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const useRefl = w?.uniforms.uUseRefl.value; if (w) w.uniforms.uUseRefl.value = 0;
+    r.setRenderTarget(this.pipRT); r.clear(); r.render(this.scene, cam);
+    r.setRenderTarget(null);
+    if (w) w.uniforms.uUseRefl.value = useRefl;
+    if (sky) sky.position.setFromMatrixPosition(this.camera.matrixWorld);
+    const H = this.canvas.clientHeight, x = rect.left, y = H - rect.top - rect.height;
+    const ac = r.autoClear; r.autoClear = false;
+    r.setViewport(x, y, rect.width, rect.height);
+    r.render(this.pipScene, this.pipOrtho);
+    r.setViewport(0, 0, this.canvas.clientWidth, H);
+    r.autoClear = ac;
   }
 
   // 截圖：回傳 dataURL（在同一影格內 render 再讀取）

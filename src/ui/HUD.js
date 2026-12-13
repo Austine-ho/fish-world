@@ -69,6 +69,9 @@ export class HUD {
     this.qteR = h('button', { onclick: () => g.fishing.direction('right') }, '▶');
     this.qteEl = h('div', { class: 'qte hidden' }, h('div', { class: 'lab' }, '魚躍出水面！壓低竿頭'), this.qteL, this.qteR);
     el.append(this.qteEl);
+    // 浮標特寫圓窗：3D 畫面由 main.js 每影格畫進這個區域
+    this.pipEl = h('div', { class: 'pip hidden' }, h('div', { class: 'pip-lens' }), h('div', { class: 'pip-cap' }, '浮標特寫・沉過', h('b', {}, '黃線'), '就揚竿'));
+    el.append(this.pipEl);
     this.sonarEl = h('div', { class: 'sonar glass hidden' }, h('div', {}, '聲納感應'), h('div', { class: 'ring' }, h('i')), h('div', { class: 'sv' }, ''));
     el.append(this.sonarEl);
     this.scenicBtn = h('button', { class: 'btn primary scenic-btn hidden', onclick: () => g.openPhoto(true) }, '📷 絕美取景點：拍攝明信片');
@@ -150,9 +153,12 @@ export class HUD {
     setTimeout(() => t.remove(), 3200);
   }
 
+  pip(on) { this.pipEl?.classList.toggle('hidden', !on); this.pipOn = !!on; }
+  pipRect() { const l = this.pipEl?.querySelector('.pip-lens'); return l ? l.getBoundingClientRect() : null; }
+
   setActions(mode) {
     if (!this.mainBtn) return;
-    const labels = { cast: ['拋竿', '—'], wait: ['收線', '抽竿'], bite: ['揚竿!', '揚竿!'], fight: ['收線', '—'] };
+    const labels = { cast: ['拋竿', '—'], wait: ['收線', '揚竿'], fight: ['收線', '—'] };
     const [m, s] = labels[mode] || labels.cast;
     this.mainBtn.textContent = m; this.secBtn.textContent = s;
     this.secBtn.style.opacity = s === '—' ? 0.35 : 1;

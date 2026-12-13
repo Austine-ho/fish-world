@@ -16,6 +16,7 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 const P = {
+  fire: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-6 0-9z"/><path d="M5 22h14"/>',
   fish: '<path d="M6.5 12c3-5 9-6 13 0-4 6-10 5-13 0z"/><path d="M6.5 12 2 8v8z"/><circle cx="16" cy="11" r=".8"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',

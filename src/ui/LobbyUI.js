@@ -25,6 +25,7 @@ export class LobbyUI {
       item('map', '出發釣魚', '選擇 15 大光影水境', () => this.game.openMapSelect(), true),
       item('book', '漁獲圖鑑', `已收集 ${Object.keys(d.dex).length} 種`, () => this.game.openDex()),
       item('shop', '釣具商店', `漁獲箱 ${d.cooler.length} 條待售`, () => this.game.openShop()),
+      item('fire', '營火烤魚', `把漁獲烤成美味料理`, () => this.game.openCooking()),
       item('shirt', '角色衣櫥', '外觀自訂', () => this.openWardrobe()),
       item('camera', '攝影相簿', `${d.photos.length} 張明信片`, () => this.openAlbum()),
       item('gear', '設定', '畫質／音量／存檔', () => this.openSettings())));

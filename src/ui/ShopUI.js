@@ -1,7 +1,7 @@
 // 釣具商店與漁獲收購站：出售／水族箱、釣竿、捲線器、釣線、浮標、魚餌、地圖通行證
 import { h, panel, root, fmt, fmtLen, fmtWeight, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
-import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, PERK_NAMES } from '../data/shopItems.js';
+import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, COOK_ITEMS, PERK_NAMES } from '../data/shopItems.js';
 
 const icon = (id) => h('div', { class: 'shop-icon' }, h('img', { src: `${import.meta.env.BASE_URL}shop/${id}.webp`, alt: '', loading: 'lazy', onerror: (e) => { e.target.style.display = 'none'; } }));
 import { FISH_BY_ID, RARITY, SIZE_NAMES } from '../data/fishDatabase.js';
@@ -9,7 +9,7 @@ import { AudioEngine } from '../core/AudioEngine.js';
 
 export function openShop(game, tab = 'sell') {
   const d = Save.data;
-  const tabs = [['sell', '漁獲收購站'], ['aqua', '水族箱'], ['rod', '釣竿'], ['reel', '捲線器'], ['line', '釣線'], ['bobber', '浮標'], ['bait', '魚餌'], ['tool', '道具']];
+  const tabs = [['sell', '漁獲收購站'], ['aqua', '水族箱'], ['rod', '釣竿'], ['reel', '捲線器'], ['line', '釣線'], ['bobber', '浮標'], ['bait', '魚餌'], ['tool', '道具'], ['cook', '料理']];
   let cur = tab;
   const { wrap, body, head } = panel({ title: '釣具商店', onClose: () => { wrap.remove(); game.lobby?.refreshProfile(); game.hud?.update(); }, tabs, activeTab: tab, onTab: (k) => { cur = k; draw(); }, wide: true });
   const coinTag = h('span', { class: 'coin', style: { fontSize: '18px', marginRight: '10px' } });
@@ -86,6 +86,26 @@ export function openShop(game, tab = 'sell') {
                 have && !eq ? h('button', { class: 'btn small blue', onclick: () => { d.gear.bait = b.id; Save.save(); draw(); } }, '使用') : null,
                 eq ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '使用中') : null,
                 b.price && !(b.infinite && have) ? h('button', { class: 'btn small primary', onclick: () => buy(b, () => { if (b.infinite) d.owned.push(b.id); else d.baits[b.id] = (d.baits[b.id] || 0) + b.pack; }) }, '購買') : null))));
+        });
+        body.append(grid);
+        break;
+      }
+      case 'cook': {
+        d.cook ||= {};
+        body.append(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px', gap: '10px' } },
+          h('span', { class: 'muted', style: { fontSize: '13px' } }, '烤魚小遊戲用的調味料與廚具。調味料讓料理更值錢；廚具永久有效。'),
+          h('button', { class: 'btn small primary', onclick: () => { wrap.remove(); game.openCooking(); } }, '🔥 去烤魚')));
+        const grid = h('div', { class: 'shop-grid' });
+        COOK_ITEMS.forEach((c) => {
+          const owned = c.permanent && d.owned.includes(c.id);
+          const n = c.infinite ? '∞' : d.cook[c.id] || 0;
+          grid.append(h('div', { class: 'shop-item' + (owned ? ' equipped' : '') },
+            icon(c.id), h('h4', {}, c.name, ' ', c.permanent ? null : h('span', { class: 'muted', style: { fontSize: '12px' } }, `持有 ${n}`)),
+            h('div', { class: 'specs' }, c.mult > 1 ? h('span', { class: 'perk' }, `料理價值 +${Math.round((c.mult - 1) * 100)}%`) : null, c.permanent ? h('span', {}, '永久') : null),
+            h('div', { class: 'desc' }, c.desc),
+            h('div', { class: 'row' }, h('span', { class: 'coin' }, c.price ? `🪙 ${fmt(c.price)}${c.pack ? ` / ${c.pack} 份` : ''}` : '免費'),
+              owned ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '已擁有')
+                : c.infinite ? null : h('button', { class: 'btn small primary', onclick: () => buy(c, () => { if (c.permanent) d.owned.push(c.id); else d.cook[c.id] = (d.cook[c.id] || 0) + c.pack; }) }, '購買'))));
         });
         body.append(grid);
         break;

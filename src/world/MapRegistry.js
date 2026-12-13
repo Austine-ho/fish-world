@@ -196,7 +196,7 @@ export const MAPS = [
   {
     id: '08', name: '紅樹林迷霧沼澤', type: '手划平底木舟', price: 4500, vehicle: 'canoe',
     desc: '貼著水面的低矮霧氣籠罩盤根錯節的紅樹林，螢火蟲在墨綠水面上閃爍。',
-    time: 19.3, weather: 'fog', weathers: ['fog', 'clear', 'rain'],
+    time: 19.3, weather: 'clear', weathers: ['clear', 'fog', 'rain'],
     sky: { azimuth: -0.8, clouds: 0.5 },
     fog: { density: 0.012, height: -0.5, falloff: 0.35, color: 0x6a7a6a, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.4, absorb: [1.2, 0.9, 1.3], scatter: [0.025, 0.04, 0.015], detail: 0.25 },
@@ -304,7 +304,7 @@ export const MAPS = [
   {
     id: '13', name: '古風竹筏桂林山水', type: '漂流竹筏', price: 12000, vehicle: 'raft',
     desc: '細雨中的喀斯特峰林層層疊疊，像一幅水墨青綠山水倒映在江面上。',
-    time: 8.2, weather: 'fog', weathers: ['fog', 'rain', 'clear'],
+    time: 8.2, weather: 'clear', weathers: ['clear', 'fog', 'rain'],
     sky: { azimuth: -0.4, clouds: 0.6, horizon: 0xc8d4cc, mix: 0.4 },
     fog: { density: 0.009, height: 2, falloff: 0.045, color: 0xbac8c0, colorMix: 0.6 },
     water: { level: 0, waves: calm, speed: 0.6, absorb: [0.5, 0.18, 0.22], scatter: [0.03, 0.08, 0.06], detail: 0.35, mirror: 0.35, flow: [0, 0.6] },

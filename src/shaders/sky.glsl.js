@@ -170,7 +170,7 @@ export function computeSkyState(hour, map, weather) {
   let fogMul = 1, dark = 1;
   const wx = weather || 'clear';
   if (wx === 'rain' || wx === 'storm') { cloud = Math.max(cloud, 0.92); sunI *= 0.3; fogMul = 1.4; dark = wx === 'storm' ? 0.35 : 0.55; }
-  if (wx === 'fog') { cloud = Math.max(cloud, 0.6); sunI *= 0.6; fogMul = 2.0; dark = 0.88; }
+  if (wx === 'fog') { cloud = Math.max(cloud, 0.6); sunI *= 0.6; fogMul = 1.5; dark = 0.88; }
   if (wx === 'snow') { cloud = Math.max(cloud, 0.85); sunI *= 0.45; fogMul = 1.6; dark = 0.75; }
   if (dark < 1) {
     const grey = (c) => { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.lerp(new THREE.Color(l, l, l * 1.05), 1 - dark); c.multiplyScalar(0.4 + dark * 0.6); };
@@ -192,11 +192,11 @@ export function computeSkyState(hour, map, weather) {
   return {
     hour, sunDir, moonDir, lightDir, lightColor, lightI,
     zenith: zen, horizon: hor, glow, ground, fogColor,
-    fogDensity: (fog.density ?? 0.004) * fogMul, fogHeight: fog.height ?? 0, fogFalloff: fog.falloff ?? 0.12,
+    fogDensity: (fog.density ?? 0.004) * fogMul * 0.6, fogHeight: fog.height ?? 0, fogFalloff: fog.falloff ?? 0.12,
     cloud, night, stars: Math.max(night, sky.alwaysStars ? 1 : 0) * (cloud > 0.85 ? 0.1 : 1),
     milky: sky.milky ? 1 : 0.25, aurora: sky.aurora ? THREE.MathUtils.smoothstep(night, 0.3, 0.9) * 1.2 : 0,
     sunDisk: k.sun.clone().multiplyScalar(sunI > 0.1 ? 1 : 0),
     cloudColor, ambient: Math.max(0.12, (1 - night) * 0.55 * dark + night * 0.12),
-    horizonFog: Math.min(1, (fog.density ?? 0.004) * fogMul * 90),
+    horizonFog: Math.min(1, (fog.density ?? 0.004) * fogMul * 55),
   };
 }
