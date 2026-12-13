@@ -54,7 +54,7 @@ void main(){
   float sd = max(dot(v, uSunDir), 0.0);
   float sunUp = smoothstep(-0.12, 0.02, uSunDir.y);
   // Mie 前向散射輝光 + Rayleigh 地平線
-  col += uGlow * (pow(sd, 5.0) * (1.0 - hy) * 0.9 + pow(sd, 48.0) * 0.6) * sunUp;
+  col += uGlow * (pow(sd, 6.0) * (1.0 - hy) * 0.5 + pow(sd, 64.0) * 0.32) * sunUp;   // 太陽周圍光暈（調弱，避免刺眼）
   // 星空與銀河
   if (uStars > 0.0 && y > -0.02) {
     vec3 sp = v * 260.0; vec3 id = floor(sp); vec3 f = fract(sp) - 0.5;
@@ -83,7 +83,7 @@ void main(){
     col = mix(col, lit, cov * smoothstep(0.0, 0.12, y) * 0.95);
   }
   // 太陽圓盤
-  col += uSunDisk * smoothstep(0.99955, 0.99975, dot(v, uSunDir)) * 30.0 * sunUp;
+  col += uSunDisk * smoothstep(0.99955, 0.99975, dot(v, uSunDir)) * 16.0 * sunUp;
   // 地平線以下
   if (y < 0.0) col = mix(uHorizon, uGround, smoothstep(0.0, -0.2, y));
   // 地平線霧帶

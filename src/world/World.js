@@ -61,8 +61,15 @@ export class World {
   dispose() {
     if (!this.scene) return;
     this.scene.traverse((o) => {
+      if (o.isLight && o.shadow?.map) o.shadow.dispose();   // 陰影貼圖（每張地圖的燈光各一張）
       if (o.geometry) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (!m.userData.keep) m.dispose(); });
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (m.userData.keep) return;
+        // 材質上的貼圖也一起釋放（共用快取貼圖下次用到會自動重新上傳）
+        for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.userData?.keep) t.dispose(); }
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture && !u.value.userData?.keep) u.value.dispose();
+        m.dispose();
+      });
     });
     this.scene = null;
   }

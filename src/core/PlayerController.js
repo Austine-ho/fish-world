@@ -49,7 +49,11 @@ export class PlayerController {
   }
 
   dispose() {
-    if (this.fpRod) this.camera.remove(this.fpRod);
+    if (this.fpRod) {
+      this.camera.remove(this.fpRod);
+      // 第一人稱釣竿的幾何與材質要釋放，不然每換一張地圖就漏一份
+      this.fpRod.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => { if (!m.userData?.keep) m.dispose(); }); });
+    }
     this.fpRod = null;
   }
 

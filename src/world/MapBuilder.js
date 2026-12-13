@@ -260,14 +260,30 @@ export const BUILDERS = {
     plants(ctx, 'fern', 120, { x: 0, z: 6, w: 60, d: 24 }, (x, z, h) => h > 0.45 && clear(x, z), 2.2, 3.6);
     grass(ctx, 500, { x: 0, z: 10, w: 140, d: 30 }, (x, z, h) => h > 0.5 && clear(x, z), 0x56782f);
     grass(ctx, 200, { x: 0, z: -40, w: 140, d: 20 }, (x, z, h) => h > 0.5, 0x56782f);
-    // 瀑布
+    // 瀑布：後方岩壁壓扁往後退、上緣有突出的岩唇，水從岩唇一路落進下方水潭
     const by = ctx.heightAt(22, -33);
-    const rockWall = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(4, 2), 0.25, 1.2, 3), rockMat());
+    const rockWall = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(4, 3), 0.22, 1.1, 3), rockMat());
     rockWall.geometry = colorize(rockWall.geometry, 0x5a5650);
-    rockWall.position.set(22, by + 1.5, -36.5); rockWall.scale.set(2.2, 1.4, 1); rockWall.castShadow = true; ctx.root.add(rockWall);
-    cascade(ctx, { x: 22, y: -0.2, z: -32.6, w: 5, h: 5.5 });
-    const foam = createParticles({ count: 160, area: [6, 2, 3], center: [22, 0.6, -31.5], color: 0xffffff, size: 0.3, mode: 2, speed: 3, additive: false, opacity: 0.6, soft: 0.8 });
+    rockWall.position.set(22, by + 1.2, -38.2); rockWall.scale.set(2.3, 1.55, 0.75); rockWall.castShadow = true; ctx.root.add(rockWall);
+    const top = by + 1.2 + 4 * 1.55 * 0.78;
+    const lip = new THREE.Mesh(displace(new THREE.BoxGeometry(4.6, 0.7, 2.4, 6, 2, 4), 0.12, 2, 5), rockMat());
+    lip.geometry = colorize(lip.geometry, 0x4e4a45);
+    lip.position.set(22, top - 0.25, -34.6); lip.castShadow = true; ctx.root.add(lip);
+    for (const [dx, sc] of [[-3.3, 1.5], [3.4, 1.7]]) {
+      const side = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.6, 2), 0.2, 1.4, 4), rockMat());
+      side.geometry = colorize(side.geometry, 0x57534d);
+      side.position.set(22 + dx, by + 0.6, -33.4); side.scale.set(1, sc, 0.9); side.castShadow = true; ctx.root.add(side);
+    }
+    cascade(ctx, { x: 22, y: -0.3, z: -33.5, w: 3.4, h: top + 0.1 });
+    // 落水處：白色水花圈＋水霧
+    const ring = document.createElement('canvas'); ring.width = ring.height = 128;
+    { const g = ring.getContext('2d'); const rg = g.createRadialGradient(64, 64, 8, 64, 64, 64); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(0.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }
+    const splash = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ring), transparent: true, depthWrite: false, opacity: 0.8 }));
+    splash.rotation.x = -Math.PI / 2; splash.position.set(22, ctx.waterLevel + 0.04, -32.6); splash.scale.set(1.3, 0.8, 1); splash.renderOrder = 17; ctx.root.add(splash);
+    const foam = createParticles({ count: 200, area: [4.5, 1.6, 2.4], center: [22, 0.5, -32.4], color: 0xffffff, size: 0.32, mode: 2, speed: 3, additive: false, opacity: 0.6, soft: 0.8 });
     ctx.scene.add(foam);
+    const mist = createParticles({ count: 60, area: [6, 3, 3], center: [22, 1.6, -32], color: 0xeaf4ff, size: 1.1, mode: 2, speed: 1.2, additive: false, opacity: 0.18, soft: 1 });
+    ctx.scene.add(mist);
     // 地標：營地、委託告示板、深潭倒木、擱淺的划艇
     tentA(ctx, { x: -12, z: 7, rot: 0.5 });
     campfireReal(ctx, { x: -8.5, z: 4 });
@@ -287,7 +303,7 @@ export const BUILDERS = {
     addBirds(ctx, { x: 0, z: -30, y: 26, n: 9, r: 34 });
     addDragonflies(ctx, { x: -4, z: -13, n: 5, r: 6 });
     addDragonflies(ctx, { x: 16, z: -15, n: 4, r: 5 });
-    godRays(ctx, [[-8, -28], [6, -36], [30, -10], [-26, -8], [-16, -44]], { base: 0.18 });
+    godRays(ctx, [[-8, -28], [6, -36], [30, -10], [-26, -8], [-16, -44]], { base: 0.1 });
     ctx.scene.add(createParticles({ count: 300, area: [40, 10, 40], center: [0, 3, -10], color: 0xffe6b0, size: 0.05, mode: 0, speed: 0.3, follow: true }));
     snowField(ctx);
   },

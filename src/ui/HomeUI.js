@@ -86,6 +86,13 @@ export function openHome(game) {
     const gr = g2.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2aa8e0'); gr.addColorStop(0.6, '#0c4a78'); gr.addColorStop(1, '#072640'); g2.fillStyle = gr; g2.fillRect(0, 0, 4, 128);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bgc) })); back.material.map.colorSpace = THREE.SRGBColorSpace;
     back.position.set(0, 0.05 + Hh / 2, -D / 2 + 0.01); tank.add(back);
+    // Gemini 水下背景（依魚缸等級），載入完成前先用漸層
+    new THREE.TextureLoader().load(`${BASE}aqua/aqua_bg_${H.level}.webp`, (tx) => {
+      tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+      const ia = tx.image.width / tx.image.height, pa = W / Hh;
+      if (pa > ia) { tx.repeat.set(1, ia / pa); tx.offset.set(0, (1 - ia / pa) * 0.6); } else { tx.repeat.set(pa / ia, 1); tx.offset.set((1 - pa / ia) / 2, 0); }
+      back.material.map = tx; back.material.color.set(0xdde8ee); back.material.needsUpdate = true;
+    }, undefined, () => {});
     // 底砂
     const sg = new THREE.PlaneGeometry(W - 0.02, D - 0.02, 40, 16); sg.rotateX(-Math.PI / 2);
     const pa = sg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, 0.13 + Math.sin(x * 3.1) * 0.02 + Math.cos(z * 5 + x) * 0.015 - z * 0.08); }
@@ -97,9 +104,9 @@ export function openHome(game) {
     for (let i = 0; i < 5 + H.level * 2; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05 + rnd() * 0.09, 0), rockM); r.position.set((rnd() - 0.5) * (W - 0.3), 0.15, (rnd() - 0.6) * (D - 0.3)); r.scale.y = 0.6; r.rotation.set(rnd() * 3, rnd() * 3, 0); tank.add(r); }
     // 水草（會隨水流擺動）
     const greens = [0x2a9a4a, 0x4ac85a, 0x1a7a3a, 0x7ad84a, 0x3aa86a, 0xa8483a];
-    for (let i = 0; i < 9 + H.level * 4; i++) {
+    for (let i = 0; i < 4 + H.level * 2; i++) {   // 背景圖已有水草，前景少量即可
       const grp = new THREE.Group(); const x = (rnd() - 0.5) * (W - 0.2), z = -D / 2 + 0.08 + rnd() * D * 0.45; grp.position.set(x, 0.13, z);
-      const hgt = (0.3 + rnd() * 0.7) * Hh * (rnd() < 0.3 ? 0.5 : 1); const col = greens[(rnd() * greens.length) | 0];
+      const hgt = (0.25 + rnd() * 0.45) * Hh; const col = greens[(rnd() * greens.length) | 0];
       for (let b = 0; b < 4; b++) { const bl = new THREE.Mesh(blade(0.04 + rnd() * 0.03, hgt * (0.7 + rnd() * 0.3), (rnd() - 0.5) * 0.12), new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, roughness: 0.6 })); bl.rotation.y = b * 0.8; bl.rotation.z = (rnd() - 0.5) * 0.3; grp.add(bl); }
       grp.userData.ph = rnd() * 6; plants.push(grp); tank.add(grp);
     }
@@ -108,7 +115,7 @@ export function openHome(game) {
     ledColorCycle = (H.decorOn || []).includes('decor_lights');
     // 水體＋玻璃
     const water = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, Hh * 0.92, D - 0.02), new THREE.MeshPhysicalMaterial({ color: 0x5ac0e8, transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false }));
-    water.position.y = 0.05 + Hh * 0.46; water.renderOrder = 2; tank.add(water);
+    water.position.y = 0.05 + Hh * 0.46; water.renderOrder = 2; water.name = 'water'; tank.add(water);
     const surf = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.02, D - 0.02), new THREE.MeshPhysicalMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }));
     surf.rotation.x = -Math.PI / 2; surf.position.y = 0.05 + Hh * 0.92; surf.renderOrder = 3; tank.add(surf);
     const glass = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D), new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.08, roughness: 0.02, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }));
@@ -178,25 +185,30 @@ export function openHome(game) {
     const r = cv.getBoundingClientRect(); const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const hit = ray.intersectObjects(fishes.map((x) => x.e.group), true)[0];
-    if (hit) { select(hit.object.userData.fishRec); AudioEngine.click(); }
-    else if (selected) select(null);
+    if (hit) { select(hit.object.userData.fishRec); AudioEngine.click(); return; }
+    // 點到魚缸水面 → 在那裡撒一顆飼料，最近的餓魚會游過去吃
+    const wHit = ray.intersectObject(tank.getObjectByName('water'), false)[0];
+    if (wHit) { const lp = tank.worldToLocal(wHit.point.clone()); const near = fishes.filter((x) => hungry(x.c) && !x.food).sort((a, b) => Math.abs(a.e.group.position.x - lp.x) - Math.abs(b.e.group.position.x - lp.x))[0];
+      if (near) { dropFood(foodSel, [near], lp); return; } if (fishes.length) { game.toast('魚都吃飽了，等一下再餵'); return; } }
+    if (selected) select(null);
   }
 
   // ── 餵食 ──
   const pelletGeo = new THREE.SphereGeometry(0.014, 6, 5);
-  function dropFood(foodId, targets) {
+  function dropFood(foodId, targets, at = null) {
     const it = ITEM[foodId]; const have = H.food[foodId] || 0;
-    const list = targets.filter((x) => hungry(x.c));
-    if (!list.length) { game.toast(targets.length === 1 ? '牠吃飽了，等一下再餵' : '大家都吃飽了，等一下再餵'); return; }
+    const list = targets.filter((x) => hungry(x.c) && !x.food);   // 已經有飼料在等牠的魚不再重複撒
+    if (!list.length) { game.toast(targets.some((x) => x.food) ? '飼料還在往下沉，等牠們吃完' : targets.length === 1 ? '牠吃飽了，等一下再餵' : '大家都吃飽了，等一下再餵'); return; }
     if (have <= 0) { game.toast(`${it.name}用完了，到商店「水族箱」補貨`); return; }
     const n = Math.min(have, list.length);
     H.food[foodId] = have - n;
     const mat = new THREE.MeshStandardMaterial({ color: foodId === 'food_magic' ? 0xd8a0ff : foodId === 'food_premium' ? 0xc8302a : 0xe8a040, emissive: foodId === 'food_magic' ? 0xa050ff : 0x000000, emissiveIntensity: 1.5 });
     list.slice(0, n).forEach((ent, i) => {
-      const p = new THREE.Mesh(pelletGeo, mat); p.position.set(THREE.MathUtils.clamp(ent.e.group.position.x + (Math.random() - 0.5) * 0.3, -dims.W / 2 + 0.15, dims.W / 2 - 0.15), 0.05 + dims.H * 0.92, THREE.MathUtils.clamp(ent.e.group.position.z, -dims.D / 2 + 0.15, dims.D / 2 - 0.15));
+      const p = new THREE.Mesh(pelletGeo, mat); p.position.set(THREE.MathUtils.clamp((at ? at.x : ent.e.group.position.x) + (Math.random() - 0.5) * 0.3, -dims.W / 2 + 0.15, dims.W / 2 - 0.15), 0.05 + dims.H * 0.92, THREE.MathUtils.clamp(at ? at.z : ent.e.group.position.z, -dims.D / 2 + 0.15, dims.D / 2 - 0.15));
       p.userData = { ent, it, delay: i * 0.12 }; tank.add(p); pellets.push(p); ent.food = p;
     });
     AudioEngine.click(); Save.save(); drawBar();
+    if (!H.fedOnce) { H.fedOnce = true; Save.save(); tipEl.remove(); }
   }
   function eat(p) {
     const { ent, it } = p.userData; tank.remove(p); pellets = pellets.filter((x) => x !== p); ent.food = null;
@@ -218,7 +230,10 @@ export function openHome(game) {
   const card = h('div', { class: 'home-card glass' }); card.style.display = 'none';
   const bar = h('div', { class: 'home-bar glass' });
   let drawList = null;
+  // 第一次進來的餵食教學
+  const tipEl = h('div', { class: 'home-tip glass' }, h('b', {}, '怎麼餵魚？'), h('span', {}, '① 下面先選飼料　② 點魚缸的水面撒飼料（或按「全部餵」）　③ 點魚可以看牠長多大、值多少'));
   ui.append(head, card, bar);
+  if (!H.fedOnce) ui.append(tipEl);
   const close = () => { cancelAnimationFrame(raf); removeEventListener('resize', layout); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); fishes.forEach((x) => x.e.dispose()); mo.disconnect(); renderer.dispose(); renderer.forceContextLoss(); wrap.remove(); game.pause3D = false; game.lobby?.mount?.(); };
 
   function drawHead() {

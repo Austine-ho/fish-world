@@ -565,7 +565,7 @@ export function cascade(ctx, { x, y, z, w = 4, h = 6, rot = 0, color = 0xeaf6ff,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: WS.uTime, uColor: { value: new THREE.Color(color) }, uOp: { value: opacity }, uGlow: { value: glow } },
     vertexShader: `varying vec2 vUv; uniform float uTime; void main(){ vUv = uv; vec3 p = position;
-      p.z += pow(uv.y, 4.0) * 0.9 + sin(uv.y * 5.0 + uv.x * 3.0) * 0.08;
+      p.z += pow(uv.y, 6.0) * 0.7 + (1.0 - uv.y) * (1.0 - uv.y) * 0.5 + sin(uv.y * 5.0 + uv.x * 3.0) * 0.05;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
     fragmentShader: /* glsl */`
       uniform float uTime; uniform vec3 uColor; uniform float uOp; uniform float uGlow; varying vec2 vUv;
@@ -574,8 +574,8 @@ export function cascade(ctx, { x, y, z, w = 4, h = 6, rot = 0, color = 0xeaf6ff,
       void main(){
         vec2 uv = vUv;
         float fall = uTime * (1.6 + (1.0 - uv.y) * 1.4);
-        float streak = n(vec2(uv.x * 38.0, uv.y * 1.2 + fall));
-        float fine = n(vec2(uv.x * 95.0, uv.y * 3.0 + fall * 1.6));
+        float streak = n(vec2(uv.x * 22.0, uv.y * 1.2 + fall));
+        float fine = n(vec2(uv.x * 48.0, uv.y * 3.0 + fall * 1.6));
         float clump = n(vec2(uv.x * 7.0, uv.y * 2.0 + fall * 0.8));
         float body = streak * 0.5 + fine * 0.25 + clump * 0.35;
         float en = n(vec2(uv.y * 5.0 + fall * 0.3, 7.0)) * 0.14;

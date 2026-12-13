@@ -55,8 +55,8 @@ float fogAmount(vec3 wp){
 }
 vec3 fogTint(vec3 wp){
   vec3 dir = normalize(wp - cameraPosition);
-  float s = pow(max(dot(dir, uSunDir), 0.0), 20.0);
-  return uFogColor + uSunColor * s * 0.18 * smoothstep(-0.1, 0.1, uSunDir.y);
+  float s = pow(max(dot(dir, uSunDir), 0.0), 28.0);
+  return uFogColor + uSunColor * s * 0.07 * smoothstep(-0.1, 0.1, uSunDir.y);
 }
 vec3 applyFog(vec3 col, vec3 wp){ return mix(col, fogTint(wp), fogAmount(wp)); }
 

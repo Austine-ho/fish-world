@@ -164,7 +164,7 @@ void main(){
     vec2 ruv = ru.xy / ru.w + N.xz * 0.045 * (1.0 - uMirror * 0.7);
     refl = texture2D(tReflect, clamp(ruv, 0.001, 0.999)).rgb;
   } else refl = skyRef;
-  float spec = pow(max(dot(R, uSunDir), 0.0), 600.0) * 60.0 + pow(max(dot(R, uSunDir), 0.0), 60.0) * 1.2;
+  float spec = pow(max(dot(R, uSunDir), 0.0), 600.0) * 36.0 + pow(max(dot(R, uSunDir), 0.0), 90.0) * 0.45;
   spec *= uSpec * smoothstep(-0.05, 0.05, uSunDir.y);
   // ---- 散射 ----
   vec3 scatter = uScatter * uLight;

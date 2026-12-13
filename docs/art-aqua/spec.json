@@ -1,0 +1,39 @@
+{
+ "title": "光影垂釣 水族箱背景",
+ "zip_name": "fish-world-aqua-bg",
+ "app": "a realistic 3D fishing game; backdrop images for the back wall inside a home aquarium",
+ "note_zh": "三種魚缸等級各一張背景，滿版。",
+ "refs": [],
+ "formats": [
+  "`aqua/*.jpg` — **1920×1080** landscape full-bleed"
+ ],
+ "extra_rules": [
+  "No text, letters, numbers, logos or watermark anywhere.",
+  "No fish or animals in the images."
+ ],
+ "tokens": {
+  "STYLE": "Painterly-photoreal underwater game art, cinematic light, high detail, no text."
+ },
+ "groups": [
+  {
+   "title": "水族箱背景",
+   "items": [
+    {
+     "file": "aqua/aqua_bg_1.jpg",
+     "use": "小型魚缸背景（淡水水草缸）",
+     "prompt": "A lush freshwater planted aquarium style landscape (nature aquascape): soft green hills of carpet moss, tall swaying vallisneria and red stem plants in the distance, smooth river stones, clear blue-green water with warm light from above. The view must be the far background seen THROUGH the back glass of a home aquarium: an underwater scene with depth and soft perspective, gentle sun rays (god rays) slanting down from the water surface at the top, floating particles, soft focus in the distance, rich saturated but natural colors. NO fish, NO aquarium glass, NO frame, NO people, NO text. The bottom 15% should be darker and blend toward the sand color, so real 3D sand and plants in front blend in. 16:9, 1920x1080, full-bleed painterly-photoreal game art. [STYLE]"
+    },
+    {
+     "file": "aqua/aqua_bg_2.jpg",
+     "use": "中型水族箱背景（溪流岩石）",
+     "prompt": "A deep clear mountain-lake underwater scene: layered grey-blue rock ledges and boulders fading into blue haze, old sunken tree roots and driftwood draped with moss, ribbons of green water plants, turquoise water with strong sun rays. The view must be the far background seen THROUGH the back glass of a home aquarium: an underwater scene with depth and soft perspective, gentle sun rays (god rays) slanting down from the water surface at the top, floating particles, soft focus in the distance, rich saturated but natural colors. NO fish, NO aquarium glass, NO frame, NO people, NO text. The bottom 15% should be darker and blend toward the sand color, so real 3D sand and plants in front blend in. 16:9, 1920x1080, full-bleed painterly-photoreal game art. [STYLE]"
+    },
+    {
+     "file": "aqua/aqua_bg_3.jpg",
+     "use": "豪華水族箱背景（珊瑚礁）",
+     "prompt": "A spectacular tropical coral reef underwater panorama: colorful branching corals, sea fans and anemones in pink, orange, purple and yellow on rocky reef terraces fading into deep sapphire blue, shimmering caustic light and sun rays from the surface. The view must be the far background seen THROUGH the back glass of a home aquarium: an underwater scene with depth and soft perspective, gentle sun rays (god rays) slanting down from the water surface at the top, floating particles, soft focus in the distance, rich saturated but natural colors. NO fish, NO aquarium glass, NO frame, NO people, NO text. The bottom 15% should be darker and blend toward the sand color, so real 3D sand and plants in front blend in. 16:9, 1920x1080, full-bleed painterly-photoreal game art. [STYLE]"
+    }
+   ]
+  }
+ ]
+}
