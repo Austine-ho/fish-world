@@ -418,7 +418,7 @@ export function cabin(ctx, { x, z, rot = 0, y = null, w = 6, d = 5, h = 3, tone 
 
 export function lantern(ctx, { x, y, z, color = 0xffaa55, light = true, parent = null, scale = 1, intensity = 4, range = 7 }) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 8), stdMat({ color: 0x1a1008, emissive: color, emissiveIntensity: 3, roughness: 0.6 }));
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 8), stdMat({ color: 0x1a1008, emissive: color, emissiveIntensity: 1.6, roughness: 0.6 }));
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 8), stdMat({ color: 0x2a2018 }));
   cap.position.y = 0.25; g.add(body, cap);
   g.position.set(x, y, z); g.scale.setScalar(scale);

@@ -13,6 +13,7 @@ import { placeTrees, isTreeKind } from './RealTrees.js';
 import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
+import { placePalms } from './RealPalm.js';
 
 const TAU = Math.PI * 2;
 const F = () => Quality.foliage;
@@ -27,7 +28,16 @@ function rocks(ctx, n, area, cond, color = 0x77736c, minS = 0.4, maxS = 1.6) {
   return pts;
 }
 // geo 可以是幾何，或寫實樹種名稱（'pine'、'oak'…）；遠景樹 (collide=false) 在非高畫質用便宜的舊樹
-const OLD_TREE = { pine: () => pineGeo(), pineDark: () => pineGeo(false, 0x233d24), pineSnow: () => pineGeo(true, 0x24402e), oak: () => broadleafGeo(0x3a6a2c), ash: () => broadleafGeo(0x3a6a2c), aspen: () => broadleafGeo(0x5a7a2c) };
+const OLD_TREE = { pine: () => pineGeo(), pineDark: () => pineGeo(false, 0x233d24), pineSnow: () => pineGeo(true, 0x24402e), oak: () => broadleafGeo(0x3a6a2c), ash: () => broadleafGeo(0x3a6a2c), aspen: () => broadleafGeo(0x5a7a2c), mangrove: () => broadleafGeo(0x34502a), karstTree: () => broadleafGeo(0x3a6a2c), blossom: () => broadleafGeo(0xc89ad8), dryBush: () => broadleafGeo(0x8a8a5a, 0x5a4130, 0.6), bush: () => broadleafGeo(0x4a6a3a, 0x5a4130, 0.6) };
+// 找淺水處放蒼鷺
+function heronNear(ctx, x0, z0, span = 30) {
+  for (let k = 0; k < 120; k++) { const hx = x0 + (ctx.rnd() - 0.5) * span, hz = z0 + (ctx.rnd() - 0.5) * span; const d = ctx.waterLevel - ctx.heightAt(hx, hz); if (d > 0.1 && d < 0.4) { addHeron(ctx, { x: hx, z: hz }); return; } }
+}
+function palms(ctx, n, area, cond, minS = 0.85, maxS = 1.2) {
+  const pts = placeOnTerrain(ctx, n, area, cond, minS, maxS);
+  placePalms(ctx, pts, scatter);
+  return pts;
+}
 function trees(ctx, geo, n, area, cond, minS, maxS, mat = foliageMaterial(), collide = true) {
   const pts = placeOnTerrain(ctx, n * F(), area, cond, minS, maxS);
   if (isTreeKind(geo)) {
@@ -41,6 +51,7 @@ function trees(ctx, geo, n, area, cond, minS, maxS, mat = foliageMaterial(), col
 // 掃描植物／青苔岩石（模型未載入時不放）
 function plants(ctx, kind, n, area, cond, minS, maxS, opts = {}) {
   const pts = placeOnTerrain(ctx, n * (kind === 'mossRock' ? 1 : F()), area, cond, minS, maxS);
+  if (opts.minY != null) pts.forEach((p) => (p.y = Math.max(p.y, opts.minY)));
   if (kind === 'mossRock') pts.forEach((p) => (p.y -= 0.25 * p.s));
   if (!placeNature(ctx, kind, pts, scatter, opts)) return [];
   if (opts.collide) pts.forEach((p) => { if (p.s > 0.8) ctx.addCollider(p.x, p.z, p.s * 0.7); });
@@ -191,7 +202,7 @@ function canoe(ctx) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), woodMat('#9a7a58')); paddle.add(shaft);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.02), woodMat('#9a7a58')); blade.position.y = -0.9; paddle.add(blade);
   paddle.rotation.set(0.2, 0, 1.3); paddle.position.set(0.25, 0.25, 0.6); g.add(paddle);
-  lantern(ctx, { x: 0, y: 0.45, z: -1.9, parent: g, color: 0xffb060, intensity: 3, range: 6, scale: 0.8 });
+  lantern(ctx, { x: 0, y: 0.45, z: -2.6, parent: g, color: 0xffb060, intensity: 2, range: 6, scale: 0.6 });
   registerVehicle(ctx, g, { length: 4.8, beam: 1.1, draft: -0.12, pitchK: 0.4, rollK: 0.3, drift: true, rects: [{ x: 0, z: 0, y: 0.06, w: 0.6, d: 3.4 }] });
 }
 
@@ -314,6 +325,19 @@ export const BUILDERS = {
     trees(ctx, 'pineSnow', 220, { x: 0, z: -70, w: 300, d: 300 }, (x, z, h) => L(x, z) > 66 && h > 0.6 && h < 40 && !(Math.abs(x) < 8 && z > -8 && z < 10), 0.9, 1.7);
     rocks(ctx, 50, { x: 0, z: -70, w: 150, d: 150 }, (x, z, h) => L(x, z) > 56 && L(x, z) < 72, 0x76747a, 0.4, 1.8);
     grass(ctx, 250, { x: 0, z: 5, w: 80, d: 24 }, (x, z, h) => h > 0.3 && h < 3 && Math.abs(x) > 1.5, 0x6c7448, 0.4);
+    // 第一關同一套：青苔岩石、灌木、蕨類、小松樹、營地與野鳥
+    const open2 = (x, z) => !(Math.abs(x) < 6 && z > -10 && z < 12);
+    plants(ctx, 'mossRock', 40, { x: 0, z: -70, w: 150, d: 150 }, (x, z, h) => L(x, z) > 53 && L(x, z) < 64 && h > -0.9 && h < 1.2 && open2(x, z), 0.6, 1.8, { shadow: true, collide: true });
+    plants(ctx, 'shrub', 160, { x: 0, z: -40, w: 220, d: 140 }, (x, z, h) => L(x, z) > 60 && h > 0.5 && h < 18 && open2(x, z), 2.4, 4.2, { tint: 0x9aa08a });
+    plants(ctx, 'fern', 260, { x: 0, z: -40, w: 200, d: 120 }, (x, z, h) => L(x, z) > 59 && h > 0.4 && h < 14 && open2(x, z), 2.2, 3.6);
+    trees(ctx, 'pineSmall', 40, { x: 0, z: -30, w: 160, d: 80 }, (x, z, h) => L(x, z) > 62 && h > 0.6 && h < 10 && open2(x, z), 0.8, 1.3);
+    tentA(ctx, { x: -11, z: 9, rot: 0.6, color: '#7a5a3a' });
+    campfireReal(ctx, { x: -7.5, z: 7 });
+    logSeat(ctx, { x: -7.2, z: 9, rot: 0.2 });
+    rowboat(ctx, { x: 7, z: -9, rot: 2.5, tilt: 0.08 });
+    addDucks(ctx, { x: 12, z: -30, n: 4, r: 6 });
+    addBirds(ctx, { x: 0, z: -70, y: 40, n: 8, r: 50 });
+    heronNear(ctx, -20, -16, 30);
     // 薄冰
     const iceM = physMat({ map: iceTex(), color: 0xe8f6ff, roughness: 0.15, transmission: 0.2, transparent: true, opacity: 0.82, clearcoat: 1 });
     for (let i = 0; i < 22; i++) {
@@ -328,8 +352,11 @@ export const BUILDERS = {
   },
 
   '03'(ctx) {
-    const pts = [[-5, -3], [4, -6], [8, 3], [-7, 6], [1, 9], [-11, -1]].map(([x, z]) => ({ x, z, y: ctx.heightAt(x, z) - 0.1, s: 0.9 + ctx.rnd() * 0.3, r: ctx.rnd() * TAU, rz: (ctx.rnd() - 0.5) * 0.15 }));
-    scatter(ctx, palmGeo(), foliageMaterial(), pts); pts.forEach((p) => ctx.addCollider(p.x, p.z, 0.35));
+    const pts = [[-5, -3], [4, -6], [8, 3], [-7, 6], [1, 9], [-11, -1], [10, -2], [-3, 11], [6, 9]].map(([x, z]) => ({ x, z, y: ctx.heightAt(x, z) - 0.1, s: 0.85 + ctx.rnd() * 0.3, r: ctx.rnd() * TAU }));
+    placePalms(ctx, pts.filter((p) => !(Math.abs(p.x) < 3 && p.z < -4)), scatter);
+    plants(ctx, 'shrub', 40, { x: 0, z: 2, w: 26, d: 24 }, (x, z, h) => h > 0.6 && !(Math.abs(x) < 4 && z < -3), 2.2, 3.6, { tint: 0xa8c088 });
+    addBirds(ctx, { x: 0, z: -20, y: 22, n: 7, r: 30 });
+    heronNear(ctx, 10, -12, 24);
     const corals = placeOnTerrain(ctx, 160 * F(), { x: 0, z: 0, w: 120, d: 120 }, (x, z, h) => h < -0.8 && h > -3, 0.6, 1.6);
     scatter(ctx, coralGeo(), stdMat({ vertexColors: true, roughness: 0.7 }), corals, { shadow: false });
     rocks(ctx, 12, { x: 0, z: 0, w: 34, d: 34 }, (x, z, h) => h > -0.3 && h < 0.4, 0x8a8478, 0.3, 0.8);
@@ -368,6 +395,7 @@ export const BUILDERS = {
     const sgm = placeOnTerrain(ctx, 40, { x: 0, z: -8, w: 60, d: 60 }, (x, z, h) => h > 0.6 && h < 6 && Math.hypot(x, z - 4) > 4, 0.4, 1.2);
     scatter(ctx, colorize(new THREE.ConeGeometry(0.5, 2.4, 6).translate(0, 1.1, 0), 0x55524c), rockMat(), sgm);
     sgm.forEach((p) => ctx.addCollider(p.x, p.z, 0.5 * p.s));
+    plants(ctx, 'mossRock', 36, { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > -0.6 && h < 5 && Math.hypot(x, z - 6) > 5, 0.6, 1.8, { shadow: true, collide: true, tint: 0x8a9a8a });
     // 螢光苔蘚
     const moss = [];
     for (let i = 0; i < 260 * F(); i++) {
@@ -429,12 +457,17 @@ export const BUILDERS = {
   '06'(ctx) {
     const D = (x, z) => Math.hypot(x, z + 24);
     const palms = placeOnTerrain(ctx, 26, { x: 0, z: -24, w: 70, d: 70 }, (x, z, h) => D(x, z) > 21 && D(x, z) < 34 && h > 0.2 && !(Math.abs(x) < 5 && z > -6), 0.8, 1.3);
-    palms.forEach((p) => (p.rz = (ctx.rnd() - 0.5) * 0.2));
-    scatter(ctx, palmGeo(), foliageMaterial(), palms); palms.forEach((p) => ctx.addCollider(p.x, p.z, 0.35));
-    const reeds = placeOnTerrain(ctx, 120 * F(), { x: 0, z: -24, w: 50, d: 50 }, (x, z, h) => h > -0.4 && h < 0.4, 0.6, 1.2);
-    scatter(ctx, reedGeo(0x8a8a4a), grassMaterial(), reeds, { shadow: false });
+    placePalms(ctx, palms, scatter);
+    // 水邊草叢＋沙地乾灌木（取代一根根直線的蘆葦）
+    grass(ctx, 220, { x: 0, z: -24, w: 64, d: 64 }, (x, z, h) => h > 0.15 && h < 0.9 && D(x, z) < 30 && !(Math.abs(x) < 4 && z > -6), 0x8a8a4a, 0.7);
+    trees(ctx, 'dryBush', 50, { x: 0, z: -24, w: 110, d: 110 }, (x, z, h) => D(x, z) > 22 && h > 0.4 && !(Math.abs(x) < 6 && z > -8), 0.8, 1.5);
+    addBirds(ctx, { x: 0, z: -40, y: 30, n: 6, r: 40 });
+    heronNear(ctx, 0, -24, 40);
     rocks(ctx, 20, { x: 0, z: -24, w: 100, d: 100 }, (x, z, h) => D(x, z) > 22 && h > 0, 0xb08a5a, 0.5, 2.5);
     // 帳篷與燈籠
+    tentA(ctx, { x: 9, z: 7, rot: -0.7, color: '#b89a6a' });
+    campfireReal(ctx, { x: 5.5, z: 5 });
+    logSeat(ctx, { x: 5.6, z: 7, rot: -0.2 });
     const tg = new THREE.Group();
     const roof = new THREE.Mesh(new THREE.PlaneGeometry(5, 4, 4, 4), stdMat({ map: fabricTex('#a8452a', '#d8c090'), side: THREE.DoubleSide, roughness: 1 }));
     roof.rotation.x = -Math.PI / 2 + 0.1; roof.position.y = 2.4; tg.add(roof);
@@ -460,16 +493,16 @@ export const BUILDERS = {
   '08'(ctx) {
     canoe(ctx);
     const away = (x, z) => Math.hypot(x, z) > 9;
-    const mang = placeOnTerrain(ctx, 70 * F() + 10, { x: 0, z: 0, w: 140, d: 140 }, (x, z, h) => away(x, z) && h > -1.8, 0.8, 1.5);
-    mang.forEach((p) => (p.y = Math.max(p.y, -0.6)));
-    scatter(ctx, mangroveGeo(), foliageMaterial(), mang);
-    const reeds = placeOnTerrain(ctx, 200 * F(), { x: 0, z: 0, w: 120, d: 120 }, (x, z, h) => away(x, z) && h > -0.6, 0.7, 1.4);
-    scatter(ctx, reedGeo(0x6a7a3a), grassMaterial(), reeds, { shadow: false });
-    // 水下盤根剪影
-    const roots = [];
-    for (let i = 0; i < 40; i++) { const a = ctx.rnd() * TAU, r = 6 + ctx.rnd() * 18; roots.push({ x: Math.cos(a) * r, y: -0.6, z: Math.sin(a) * r, s: 0.8 + ctx.rnd(), r: ctx.rnd() * TAU, rx: (ctx.rnd() - 0.5) * 0.6 }); }
-    const rg = new THREE.TorusGeometry(1.2, 0.07, 5, 10, Math.PI);
-    scatter(ctx, colorize(rg, 0x2a2218), rockMat(), roots.filter((r) => Math.hypot(r.x, r.z) > 4));
+    // 紅樹林長在淺水裡：樹基固定在水面下一點；林下灌木、蕨類貼著水邊
+    const near = (x, z) => Math.hypot(x, z) > 11;
+    const mangPts = placeOnTerrain(ctx, 90 * F(), { x: 0, z: 0, w: 150, d: 150 }, (x, z, h) => near(x, z) && h > -2.4, 0.8, 1.3);
+    mangPts.forEach((p) => (p.y = -0.5));
+    if (Quality.level === 'low') scatter(ctx, OLD_TREE.mangrove(), foliageMaterial(), mangPts); else placeTrees(ctx, 'mangrove', mangPts, scatter, { shadow: true });
+    plants(ctx, 'shrub', 120, { x: 0, z: 0, w: 140, d: 140 }, (x, z, h) => near(x, z) && h > -1.6, 2.4, 4.2, { tint: 0x7a9068, minY: -0.15 });
+    plants(ctx, 'fern', 200, { x: 0, z: 0, w: 140, d: 140 }, (x, z, h) => near(x, z) && h > -1.4, 2.2, 3.6, { tint: 0x8aa070, minY: -0.05 });
+    plants(ctx, 'mossRock', 24, { x: 0, z: 0, w: 90, d: 90 }, (x, z, h) => near(x, z) && h > -1.2, 0.6, 1.4, { minY: -0.3 });
+    heronNear(ctx, 0, 0, 40);
+    addDragonflies(ctx, { x: 4, z: -10, n: 5, r: 6 });
     ctx.scene.add(createParticles({ count: 420, area: [70, 5, 70], center: [0, 1.6, 0], color: 0xd8ff6a, size: 0.12, mode: 3, speed: 0.6 }));
     ctx.scene.add(createParticles({ count: 120, area: [60, 2, 60], center: [0, 0.6, 0], color: 0xc8d0c8, size: 2.4, mode: 0, speed: 0.1, additive: false, opacity: 0.08, follow: true, soft: 1 }));
   },
@@ -486,7 +519,7 @@ export const BUILDERS = {
     const gm = new THREE.MeshStandardMaterial({ map: graffitiTex(2), roughness: 0.9 });
     const gm2 = new THREE.MeshStandardMaterial({ map: graffitiTex(3), roughness: 0.9 });
     for (const [z, m] of [[-4.85, gm], [4.85, gm2]]) for (let x = -36; x < 36; x += 8) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 1, 0.3), m); wall.position.set(x + 4, 6, z); wall.castShadow = true; ctx.root.add(wall);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, 0.3), m); wall.position.set(x + 4, 5.75, z); wall.castShadow = true; ctx.root.add(wall);
     }
     ctx.addPlatform({ x: 0, z: 0, y: 5.5, w: 78, d: 9.2, rot: 0, anchor: 'center' });
     const tufts = []; for (let i = 0; i < 80 * F(); i++) tufts.push({ x: (ctx.rnd() - 0.5) * 76, y: 5.5, z: (ctx.rnd() > 0.5 ? 1 : -1) * (3.8 + ctx.rnd() * 0.8), s: 0.5 + ctx.rnd() * 0.6 });
@@ -544,13 +577,19 @@ export const BUILDERS = {
   },
 
   '11'(ctx) {
-    tent(ctx, { x: 6, z: 2, rot: -0.6 });
-    campfire(ctx, { x: -3, z: 2.5 });
-    // 冰洞邊緣
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.18, 6, 20), physMat({ color: 0xcfe8f8, roughness: 0.2, transmission: 0.3, clearcoat: 1 }));
-    ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.36, -5); ctx.root.add(ring);
-    const chunks = []; for (let i = 0; i < 10; i++) { const a = ctx.rnd() * TAU; chunks.push({ x: Math.cos(a) * (1.9 + ctx.rnd()), y: 0.45, z: -5 + Math.sin(a) * (1.9 + ctx.rnd()), s: 0.15 + ctx.rnd() * 0.2 }); }
-    scatter(ctx, colorize(new THREE.BoxGeometry(1, 0.6, 1), 0xdff0fa), stdMat({ vertexColors: true, roughness: 0.3 }), chunks);
+    tentA(ctx, { x: 7, z: 3, rot: -0.6, color: '#5a6a7a' });
+    campfireReal(ctx, { x: -3.5, z: 2.5 });
+    logSeat(ctx, { x: -3.4, z: 4.3, rot: 0.1 });
+    // 冰洞邊緣：鑿開的碎冰塊一圈（不規則、霧面，不發光）
+    const iceChunk = displace(new THREE.IcosahedronGeometry(0.5, 1), 0.25, 2.5, 3);
+    const chunks = [];
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU + ctx.rnd() * 0.15, r = 1.45 + ctx.rnd() * 0.35; chunks.push({ x: Math.cos(a) * r, y: 0.3, z: -5 + Math.sin(a) * r, s: 0.35 + ctx.rnd() * 0.3, sy: 0.45, r: ctx.rnd() * TAU }); }
+    for (let i = 0; i < 9; i++) { const a = ctx.rnd() * TAU, r = 2.2 + ctx.rnd() * 1.4; chunks.push({ x: Math.cos(a) * r, y: 0.32, z: -5 + Math.sin(a) * r, s: 0.2 + ctx.rnd() * 0.25, sy: 0.6, r: ctx.rnd() * TAU }); }
+    scatter(ctx, colorize(iceChunk, 0xd6e6f0), stdMat({ vertexColors: true, roughness: 0.55, metalness: 0 }), chunks, { receive: true });
+    // 冰洞內壁：半透明藍冰往下延伸
+    const wallG = new THREE.CylinderGeometry(1.3, 1.15, 3, 28, 1, true); wallG.translate(0, -1.5, 0);
+    const iceWall = new THREE.Mesh(wallG, stdMat({ color: 0x6a94b0, roughness: 0.3, metalness: 0, side: THREE.BackSide, emissive: 0x06182a, emissiveIntensity: 0.3 }));
+    iceWall.position.set(0, 0.38, -5); ctx.root.add(iceWall);
     ctx.addCollider(0, -5, 1.4);
     // 椅子與雪橇
     const chair = new THREE.Group();
@@ -559,11 +598,13 @@ export const BUILDERS = {
     chair.position.set(1.2, 0.35, -2.8); chair.rotation.y = 0.4; ctx.root.add(chair);
     const sled = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 1.8), woodMat('#8a5a3a')); sled.position.set(-4, 0.5, -1); sled.rotation.y = 0.8; ctx.root.add(sled);
     trees(ctx, 'pineSnow', 120, { x: 0, z: 0, w: 400, d: 400 }, (x, z, h) => Math.hypot(x, z) > 60 && h < 30, 1, 1.8, foliageMaterial(), false);
+    trees(ctx, 'pineSnow', 30, { x: 0, z: 20, w: 120, d: 50 }, (x, z, h) => Math.hypot(x, z) > 16 && h < 20, 0.8, 1.3);
+    rocks(ctx, 18, { x: 0, z: 0, w: 80, d: 80 }, (x, z, h) => Math.hypot(x, z) > 12, 0x8a8e96, 0.5, 1.6);
     for (const [x, z] of [[-7, -3], [9, -7]]) { const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2, 5), stdMat({ color: 0x444 })); fl.position.set(x, 1.3, z); ctx.root.add(fl); const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), stdMat({ color: 0xff5a2a, side: THREE.DoubleSide })); flag.position.set(x + 0.3, 2.1, z); ctx.root.add(flag); ctx.animate((t) => (flag.rotation.y = Math.sin(t * 3 + x) * 0.3)); }
-    lantern(ctx, { x: 0.9, y: 0.75, z: -3.6, color: 0xffc070, intensity: 3, range: 5 });
+    lantern(ctx, { x: 2.6, y: 0.55, z: -2.4, color: 0xffc070, intensity: 1.2, range: 4, scale: 0.8 });
     snowField(ctx);
     // 冰洞下的幽光
-    const glow = new THREE.PointLight(0x3a8aff, 6, 6, 1.5); glow.position.set(0, -1.5, -5); ctx.scene.add(glow);
+    const glow = new THREE.PointLight(0x3a8aff, 1.5, 4, 2); glow.position.set(0, -1.5, -5); ctx.scene.add(glow);
   },
 
   '12'(ctx) {
@@ -598,8 +639,8 @@ export const BUILDERS = {
     fishSchool(ctx, { x: -8, z: -4, y: -1.6, r: 3, n: 25, color: 0x6ad8ff, size: 0.2 });
     const corals = placeOnTerrain(ctx, 90 * F(), { x: 0, z: -10, w: 60, d: 50 }, (x, z, h) => h < -1.5, 0.6, 1.4);
     scatter(ctx, coralGeo(), stdMat({ vertexColors: true, roughness: 0.7 }), corals, { shadow: false });
-    const palms = placeOnTerrain(ctx, 10, { x: 60, z: -90, w: 40, d: 40 }, (x, z, h) => h > 0.5, 1, 1.5);
-    scatter(ctx, palmGeo(), foliageMaterial(), palms);
+    palms(ctx, 12, { x: 60, z: -90, w: 40, d: 40 }, (x, z, h) => h > 0.5, 1, 1.4);
+    addBirds(ctx, { x: 20, z: -40, y: 26, n: 6, r: 40 });
   },
 
   '13'(ctx) {
@@ -620,6 +661,13 @@ export const BUILDERS = {
     scatter(ctx, pg, stdMat({ vertexColors: true, roughness: 0.95 }), peaks, { shadow: false });
     const bam = placeOnTerrain(ctx, 60 * F(), { x: 0, z: -100, w: 200, d: 300 }, (x, z, h) => h > 0.4, 0.8, 1.3);
     scatter(ctx, bambooGeo(), foliageMaterial(), bam);
+    trees(ctx, 'karstTree', 90, { x: 0, z: -120, w: 220, d: 340 }, (x, z, h) => h > 0.5 && h < 14, 0.8, 1.4, undefined, false);
+    plants(ctx, 'shrub', 160, { x: 0, z: -120, w: 200, d: 320 }, (x, z, h) => h > 0.3 && h < 10, 2.6, 4.6);
+    plants(ctx, 'fern', 200, { x: 0, z: -120, w: 200, d: 320 }, (x, z, h) => h > 0.2 && h < 8, 2.4, 4);
+    plants(ctx, 'mossRock', 40, { x: 0, z: -120, w: 200, d: 320 }, (x, z, h) => h > -0.8 && h < 0.8, 0.8, 2);
+    addBirds(ctx, { x: 0, z: -80, y: 34, n: 8, r: 50 });
+    addDucks(ctx, { x: 10, z: -40, n: 4, r: 6 });
+    heronNear(ctx, 0, -60, 60);
     // 遠處另一艘竹筏
     const far = new THREE.Group();
     const fr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 5), stdMat({ color: 0x8a9050 })); far.add(fr);
@@ -651,8 +699,11 @@ export const BUILDERS = {
     grass(ctx, 900, { x: 0, z: 0, w: 46, d: 46 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 3.5, 0x4d8a3e, 0.5);
     const flowers = placeOnTerrain(ctx, 140 * F(), { x: 0, z: 0, w: 40, d: 40 }, (x, z, h) => h > -1, 0.6, 1);
     scatter(ctx, colorize(new THREE.IcosahedronGeometry(0.08, 0).translate(0, 0.25, 0), 0xffd0f0), stdMat({ vertexColors: true, emissive: 0xff8ad8, emissiveIntensity: 0.8 }), flowers, { shadow: false });
-    const tree = placeOnTerrain(ctx, 3, { x: -6, z: 6, w: 14, d: 10 }, (x, z, h) => h > -1, 1, 1.3);
-    scatter(ctx, broadleafGeo(0x3a8a6a, 0x5a4a40, 3.5), foliageMaterial(), tree); tree.forEach((p) => ctx.addCollider(p.x, p.z, 0.6));
+    trees(ctx, 'blossom', 3, { x: -6, z: 6, w: 14, d: 10 }, (x, z, h) => h > -1, 0.9, 1.2);
+    trees(ctx, 'oak', 4, { x: 0, z: 10, w: 36, d: 16 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 5, 0.7, 1);
+    plants(ctx, 'fern', 120, { x: 0, z: 0, w: 42, d: 42 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 4 && !(Math.abs(x) < 5 && z < -2), 2, 3.2);
+    plants(ctx, 'shrub', 40, { x: 0, z: 0, w: 42, d: 42 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 4.5 && !(Math.abs(x) < 6 && z < 0), 2.2, 3.8);
+    plants(ctx, 'mossRock', 14, { x: 0, z: 0, w: 42, d: 42 }, (x, z, h) => h > -1 && Math.hypot(x, z) > 14, 0.8, 1.8, { shadow: true });
     // 水晶池
     const py = ctx.heightAt(8, 4) + 0.15;
     const pool = new THREE.Mesh(new THREE.CircleGeometry(3, 32), physMat({ color: 0x5ad8ff, emissive: 0x2a9aff, emissiveIntensity: 1.2, roughness: 0.05, transmission: 0.4, transparent: true, opacity: 0.85 }));

@@ -270,6 +270,14 @@ export const MAPS = [
         h += smooth(150, 320, d) * (n5.ridge(x * 0.005, z * 0.005, 5) * 90);
         return h;
       },
+      meshHeight: (x, z) => {
+        let h = 0.35 + 0.05;
+        h += smooth(6, 30, Math.hypot(x, z)) * Math.max(0, n5.fbm(x * 0.05, z * 0.05, 3)) * 1.2;
+        const d = Math.hypot(x, z);
+        h += smooth(150, 320, d) * (n5.ridge(x * 0.005, z * 0.005, 5) * 90);
+        return h;
+      },
+      hole: { x: 0, z: -5, r: 1.3 },
       palette: 'snow',
     },
     spawn: { x: 0, z: -2, yaw: 0 },

@@ -17,6 +17,10 @@ const KINDS = {
   ash:      { preset: 'Ash Medium',  h: 10, leaf: 0xb0c890, bark: 0xd0c8c0, sss: 0.7, variants: 3 },
   aspen:    { preset: 'Aspen Medium',h: 10, leaf: 0xc8d890, bark: 0xffffff, sss: 0.8, variants: 3 },
   bush:     { preset: 'Bush 1',      h: 1.8, leaf: 0x98b080, bark: 0xa89888, sss: 0.7, variants: 3 },
+  dryBush:  { preset: 'Bush 1',      h: 1.3, leaf: 0xb4a874, bark: 0x9a8a78, sss: 0.5, variants: 2 },
+  mangrove: { preset: 'Oak Medium',  h: 8,  leaf: 0x7c9468, bark: 0x8a7a6a, sss: 0.55, variants: 3 },
+  karstTree:{ preset: 'Ash Medium',  h: 9,  leaf: 0x92ae78, bark: 0xb0a090, sss: 0.65, variants: 3 },
+  blossom:  { preset: 'Aspen Medium',h: 8,  leaf: 0xd8b8e0, bark: 0xd8d0d0, sss: 0.9, variants: 2 },
 };
 
 const cache = {};

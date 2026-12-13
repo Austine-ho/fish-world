@@ -175,7 +175,9 @@ export class World {
     const pos = geo.attributes.position;
     const n = pos.count;
     const colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) pos.setY(i, this.heightFn(pos.getX(i), pos.getZ(i)));
+    // meshHeight：網格用的高度（例如冰洞不挖在網格上，改用 hole 在材質裡切掉，避免粗網格拉出長條三角形）
+    const hf = t.meshHeight || this.heightFn;
+    for (let i = 0; i < n; i++) pos.setY(i, hf(pos.getX(i), pos.getZ(i)));
     geo.computeVertexNormals();
     const nrm = geo.attributes.normal;
     const pal = PALETTES[t.palette] || PALETTES.forest;
@@ -190,6 +192,15 @@ export class World {
     const rough = { concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[t.palette] ?? 0.95;
     const surf = SURFACES[t.palette] || SURFACES.forest;
     const mat = stdMat({ vertexColors: true, roughness: rough, metalness: 0 }, Quality.level === 'low' ? {} : { surface: { ...surf, shore: Quality.level === 'high' ? surf.shore : null } });
+    if (t.hole) {
+      const { x, z, r } = t.hole, prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+      mat.onBeforeCompile = (sh, rd) => {
+        prev?.(sh, rd);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if (distance(vWsPos.xz, vec2(${x.toFixed(2)}, ${z.toFixed(2)})) < ${r.toFixed(2)}) discard;`);
+      };
+      mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + 'hole' + x + z + r;
+    }
     this.terrainMat = mat;
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;

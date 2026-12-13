@@ -436,7 +436,7 @@ body.catching .hud-top-left, body.catching .hud-touch, body.catching .hud-status
 @media (max-width: 600px) { .home-card { left: 12px; right: 12px; width: auto; top: auto; bottom: 74px; } }
 
 /* ── 世界地圖 ── */
-.wmap { position: fixed; inset: 0; z-index: 40; background: #0c1a24; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.wmap { position: fixed; inset: 0; height: 100dvh; z-index: 40; background: #0c1a24; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .wmap-stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
 .wmap-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .wmap-head { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
@@ -466,8 +466,9 @@ body.catching .hud-top-left, body.catching .hud-touch, body.catching .hud-status
 .wi-fishes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 .wi-fishes img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: rgba(255,255,255,.05); border-radius: 6px; }
 .wi-fishes img.unk { filter: brightness(0) opacity(.55); }
-.wi-btns { display: flex; gap: 8px; } .wi-btns .btn { flex: 1; }
-@media (max-height: 520px) { .wmap-info { top: 52px; bottom: 8px; width: 270px; padding: 10px 12px; } .wi-emb { width: 54px; height: 54px; } .wi-desc { margin: 6px 0; } .wi-fish { margin: 8px 0; } }
+.wi-btns { display: flex; gap: 8px; position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: linear-gradient(180deg, rgba(14,26,36,0), rgba(14,26,36,.96) 30%); z-index: 1; } .wi-btns .btn { flex: 1; }
+.wmap-info { z-index: 5; background: rgba(14,26,36,.9); max-height: calc(100dvh - 72px); }
+@media (max-height: 520px) { .wmap-info { top: 52px; bottom: 8px; width: 270px; padding: 10px 12px; } .wi-emb { width: 54px; height: 54px; } .wi-desc { margin: 6px 0; } .wi-fish { margin: 8px 0; } .wi-fishes { grid-template-columns: repeat(6, 1fr); } .wi-btns { bottom: -10px; margin: 0 -12px -10px; padding: 8px 12px 10px; } }
 @media (max-width: 600px) { .wmap-info { left: 10px; right: 10px; width: auto; top: auto; max-height: 60vh; } }
 
 /* Gemini 介面圖示 */
