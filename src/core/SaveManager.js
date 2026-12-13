@@ -19,6 +19,7 @@ function defaults() {
     dex: {},          // fishId -> { count, maxLen, maxWeight, firstDate, firstMap }
     cooler: [],       // 漁獲箱：尚未出售的魚
     aquarium: [],     // 水族箱展示
+    home: { level: 1, food: { food_flakes: 5 }, decor: [], decorOn: [] },  // 我的家：水族箱等級、飼料、裝飾
     photos: [],       // { id, map, spot, date, img }
     scenic: [],       // 已拍攝的打卡點 id
     titles: [],
@@ -42,7 +43,7 @@ export const Save = {
       if (raw) {
         const parsed = JSON.parse(raw);
         const d = defaults();
-        this.data = reviveInfinity({ ...d, ...parsed, avatar: { ...d.avatar, ...parsed.avatar }, gear: { ...d.gear, ...parsed.gear }, settings: { ...d.settings, ...parsed.settings }, stats: { ...d.stats, ...parsed.stats } });
+        this.data = reviveInfinity({ ...d, ...parsed, avatar: { ...d.avatar, ...parsed.avatar }, gear: { ...d.gear, ...parsed.gear }, settings: { ...d.settings, ...parsed.settings }, home: { ...d.home, ...parsed.home }, stats: { ...d.stats, ...parsed.stats } });
       }
     } catch (e) { console.warn('存檔讀取失敗，使用新存檔', e); this.data = defaults(); }
     return this.data;

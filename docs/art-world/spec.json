@@ -1,0 +1,337 @@
+{
+ "title": "光影垂釣 世界地圖、我的家、介面圖示",
+ "zip_name": "fish-world-art-3",
+ "app": "a realistic 3D fishing game; a world map screen, a home aquarium screen, and all UI icons",
+ "note_zh": "檔名固定；ui/、shop/、emblem 去白底；world_map 與 home_room 滿版。",
+ "refs": [],
+ "formats": [
+  "`world/world_map.jpg` and `home/home_room.jpg` — **1920×1080** landscape full-bleed",
+  "`world/emblem_*.jpg`, `ui/*.jpg`, `shop/*.jpg` — square **1024×1024**, **plain pure white background (#FFFFFF)**"
+ ],
+ "extra_rules": [
+  "Icons: one consistent polished semi-realistic game icon style (glossy, soft studio light, gentle rim light), single object centered filling ~80% of the canvas, 3/4 view.",
+  "No hands, no people, no logos, no brand names, no readable text, letters or numbers anywhere in any image.",
+  "White or very light objects get a subtle dark outline so they separate from the white background."
+ ],
+ "tokens": {
+  "STYLE": "Polished semi-realistic game UI icon, high detail, soft studio lighting with gentle rim light, slightly saturated colors. No text, no letters, no numbers, no watermark.",
+  "ICON": "Single item, centered, plain pure white background (#FFFFFF), no shadow. [STYLE]"
+ },
+ "groups": [
+  {
+   "title": "世界地圖",
+   "items": [
+    {
+     "file": "world/world_map.jpg",
+     "use": "出發釣魚的世界地圖",
+     "prompt": "A beautiful hand-painted fantasy world map for a fishing game, top-down view like an illustrated adventure map: one big continent with mountains, forests, rivers and lakes, surrounded by ocean and small islands, soft parchment-and-watercolor style with rich saturated colors and subtle relief shading. It must clearly show these 15 distinct places as small illustrated vignettes at these positions (percent of image width from left, height from top): #01: a misty pine-forest river valley with a small waterfall at about 30% from left, 42% from top; #02: a snowy alpine mirror lake surrounded by snow peaks at about 16% from left, 18% from top; #03: a tiny white-sand coral atoll island with a turquoise lagoon at about 10% from left, 82% from top; #04: a mountain with a glowing turquoise cave entrance at about 42% from left, 26% from top; #05: a small neon-lit harbor town on the west coast at night at about 20% from left, 62% from top; #06: a desert with golden dunes and a palm oasis pond at about 80% from left, 52% from top; #07: stormy open ocean with a fishing trawler and dark clouds at about 90% from left, 74% from top; #08: a misty mangrove swamp delta at about 40% from left, 66% from top; #09: a half-flooded abandoned city with skyscrapers in water at about 58% from left, 70% from top; #10: an active volcano with a yellow-green sulfur lake at about 72% from left, 28% from top; #11: a frozen tundra with aurora and a small tent camp at about 58% from left, 10% from top; #12: overwater wooden villas on stilts in a pink-purple lagoon at about 72% from left, 88% from top; #13: green karst limestone peaks with a winding river (Guilin style) at about 52% from left, 46% from top; #14: a deep-blue ocean trench with a faint sunken shipwreck and a luxury yacht at about 44% from left, 90% from top; #15: a floating sky island above a sea of clouds with a glowing crystal pool at about 88% from left, 14% from top. Leave the area around each place readable (no clutter on top). NO text, NO labels, NO numbers, NO legend, NO compass text. 16:9, 1920x1080, full-bleed."
+    }
+   ]
+  },
+  {
+   "title": "釣點徽章",
+   "items": [
+    {
+     "file": "world/emblem_01.jpg",
+     "use": "地圖 01 釣點徽章",
+     "prompt": "A round circular badge illustration of a misty pine-forest river valley with a small waterfall, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_02.jpg",
+     "use": "地圖 02 釣點徽章",
+     "prompt": "A round circular badge illustration of a snowy alpine mirror lake surrounded by snow peaks, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_03.jpg",
+     "use": "地圖 03 釣點徽章",
+     "prompt": "A round circular badge illustration of a tiny white-sand coral atoll island with a turquoise lagoon, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_04.jpg",
+     "use": "地圖 04 釣點徽章",
+     "prompt": "A round circular badge illustration of a mountain with a glowing turquoise cave entrance, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_05.jpg",
+     "use": "地圖 05 釣點徽章",
+     "prompt": "A round circular badge illustration of a small neon-lit harbor town on the west coast at night, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_06.jpg",
+     "use": "地圖 06 釣點徽章",
+     "prompt": "A round circular badge illustration of a desert with golden dunes and a palm oasis pond, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_07.jpg",
+     "use": "地圖 07 釣點徽章",
+     "prompt": "A round circular badge illustration of stormy open ocean with a fishing trawler and dark clouds, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_08.jpg",
+     "use": "地圖 08 釣點徽章",
+     "prompt": "A round circular badge illustration of a misty mangrove swamp delta, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_09.jpg",
+     "use": "地圖 09 釣點徽章",
+     "prompt": "A round circular badge illustration of a half-flooded abandoned city with skyscrapers in water, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_10.jpg",
+     "use": "地圖 10 釣點徽章",
+     "prompt": "A round circular badge illustration of an active volcano with a yellow-green sulfur lake, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_11.jpg",
+     "use": "地圖 11 釣點徽章",
+     "prompt": "A round circular badge illustration of a frozen tundra with aurora and a small tent camp, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_12.jpg",
+     "use": "地圖 12 釣點徽章",
+     "prompt": "A round circular badge illustration of overwater wooden villas on stilts in a pink-purple lagoon, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_13.jpg",
+     "use": "地圖 13 釣點徽章",
+     "prompt": "A round circular badge illustration of green karst limestone peaks with a winding river (Guilin style), painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_14.jpg",
+     "use": "地圖 14 釣點徽章",
+     "prompt": "A round circular badge illustration of a deep-blue ocean trench with a faint sunken shipwreck and a luxury yacht, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    },
+    {
+     "file": "world/emblem_15.jpg",
+     "use": "地圖 15 釣點徽章",
+     "prompt": "A round circular badge illustration of a floating sky island above a sea of clouds with a glowing crystal pool, painted landscape inside a circle with an ornate thin gold ring frame, vivid colors. Single badge centered, plain pure white background (#FFFFFF), no shadow, no text."
+    }
+   ]
+  },
+  {
+   "title": "我的家",
+   "items": [
+    {
+     "file": "home/home_room.jpg",
+     "use": "我的家客廳背景",
+     "prompt": "A luxurious modern living room interior at golden hour, eye-level view facing a back wall: floor-to-ceiling windows showing a lake and mountains at sunset on both sides, warm wood floor, a cozy sofa and potted plants at the far left and right edges, soft warm lamp light. The CENTER of the image (middle 60% width, lower 75% height) must be an empty clean wall and floor area with nothing in it (a large aquarium will be placed there later). No people, no aquarium, no text. 16:9, 1920x1080, photoreal-painterly game art."
+    }
+   ]
+  },
+  {
+   "title": "介面圖示",
+   "items": [
+    {
+     "file": "ui/icon_map.jpg",
+     "use": "icon_map",
+     "prompt": "a rolled fishing treasure map with a small fishing rod (menu icon for Go Fishing). [ICON]"
+    },
+    {
+     "file": "ui/icon_dex.jpg",
+     "use": "icon_dex",
+     "prompt": "a thick leather field guide book with a fish emblem on the cover (fish encyclopedia). [ICON]"
+    },
+    {
+     "file": "ui/icon_shop.jpg",
+     "use": "icon_shop",
+     "prompt": "a small wooden fishing tackle shop stall with an awning. [ICON]"
+    },
+    {
+     "file": "ui/icon_cook.jpg",
+     "use": "icon_cook",
+     "prompt": "a grilled fish on a skewer over small campfire flames. [ICON]"
+    },
+    {
+     "file": "ui/icon_home.jpg",
+     "use": "icon_home",
+     "prompt": "a cozy little house with a fish-shaped weathervane and warm windows. [ICON]"
+    },
+    {
+     "file": "ui/icon_wardrobe.jpg",
+     "use": "icon_wardrobe",
+     "prompt": "a fishing vest and bucket hat on a hanger. [ICON]"
+    },
+    {
+     "file": "ui/icon_album.jpg",
+     "use": "icon_album",
+     "prompt": "a photo album with a polaroid of a lake landscape. [ICON]"
+    },
+    {
+     "file": "ui/icon_settings.jpg",
+     "use": "icon_settings",
+     "prompt": "a brass gear cog with a small fishing hook. [ICON]"
+    },
+    {
+     "file": "ui/icon_play.jpg",
+     "use": "icon_play",
+     "prompt": "a glossy green round play button. [ICON]"
+    },
+    {
+     "file": "ui/icon_cooler.jpg",
+     "use": "icon_cooler",
+     "prompt": "a fishing cooler box with a fish tail sticking out. [ICON]"
+    },
+    {
+     "file": "ui/icon_back.jpg",
+     "use": "icon_back",
+     "prompt": "a wooden signpost arrow pointing left. [ICON]"
+    },
+    {
+     "file": "ui/icon_coin.jpg",
+     "use": "icon_coin",
+     "prompt": "a shiny gold coin embossed with a fish (game currency). [ICON]"
+    },
+    {
+     "file": "ui/icon_quest.jpg",
+     "use": "icon_quest",
+     "prompt": "a rolled parchment quest scroll with a red wax seal. [ICON]"
+    },
+    {
+     "file": "ui/icon_fullscreen.jpg",
+     "use": "icon_fullscreen",
+     "prompt": "four white corner brackets on a rounded dark-blue glossy button (fullscreen). [ICON]"
+    },
+    {
+     "file": "ui/icon_view.jpg",
+     "use": "icon_view",
+     "prompt": "a stylized eye on a rounded dark-blue glossy button (switch camera view). [ICON]"
+    },
+    {
+     "file": "ui/icon_camera.jpg",
+     "use": "icon_camera",
+     "prompt": "a vintage camera. [ICON]"
+    },
+    {
+     "file": "ui/icon_menu.jpg",
+     "use": "icon_menu",
+     "prompt": "three horizontal bars on a rounded dark-blue glossy button (menu). [ICON]"
+    },
+    {
+     "file": "ui/icon_close.jpg",
+     "use": "icon_close",
+     "prompt": "a white X on a rounded dark-red glossy button (close). [ICON]"
+    },
+    {
+     "file": "ui/icon_download.jpg",
+     "use": "icon_download",
+     "prompt": "a downward arrow into a tray on a rounded dark-blue glossy button. [ICON]"
+    },
+    {
+     "file": "ui/icon_trash.jpg",
+     "use": "icon_trash",
+     "prompt": "a small metal trash bin. [ICON]"
+    },
+    {
+     "file": "ui/icon_lock.jpg",
+     "use": "icon_lock",
+     "prompt": "a golden padlock (locked). [ICON]"
+    },
+    {
+     "file": "ui/icon_star.jpg",
+     "use": "icon_star",
+     "prompt": "a shiny golden star. [ICON]"
+    },
+    {
+     "file": "ui/icon_dawn.jpg",
+     "use": "icon_dawn",
+     "prompt": "a sun rising over a lake horizon with pink sky (dawn). [ICON]"
+    },
+    {
+     "file": "ui/icon_day.jpg",
+     "use": "icon_day",
+     "prompt": "a bright midday sun. [ICON]"
+    },
+    {
+     "file": "ui/icon_dusk.jpg",
+     "use": "icon_dusk",
+     "prompt": "an orange sunset half-sun over water (dusk). [ICON]"
+    },
+    {
+     "file": "ui/icon_night.jpg",
+     "use": "icon_night",
+     "prompt": "a crescent moon with stars (night). [ICON]"
+    },
+    {
+     "file": "ui/icon_clear.jpg",
+     "use": "icon_clear",
+     "prompt": "a sun with a tiny white cloud (clear weather). [ICON]"
+    },
+    {
+     "file": "ui/icon_rain.jpg",
+     "use": "icon_rain",
+     "prompt": "a grey cloud with raindrops. [ICON]"
+    },
+    {
+     "file": "ui/icon_fog.jpg",
+     "use": "icon_fog",
+     "prompt": "a cloud with horizontal fog streaks. [ICON]"
+    },
+    {
+     "file": "ui/icon_snow.jpg",
+     "use": "icon_snow",
+     "prompt": "a cloud with snowflakes. [ICON]"
+    },
+    {
+     "file": "ui/icon_storm.jpg",
+     "use": "icon_storm",
+     "prompt": "a dark storm cloud with a lightning bolt. [ICON]"
+    }
+   ]
+  },
+  {
+   "title": "水族箱商品",
+   "items": [
+    {
+     "file": "shop/food_flakes.jpg",
+     "use": "food_flakes",
+     "prompt": "a small tub of colorful fish food flakes, lid open. [ICON]"
+    },
+    {
+     "file": "shop/food_premium.jpg",
+     "use": "food_premium",
+     "prompt": "a premium jar of red bloodworm fish food. [ICON]"
+    },
+    {
+     "file": "shop/food_magic.jpg",
+     "use": "food_magic",
+     "prompt": "a magical glowing potion bottle of fish growth food with sparkles. [ICON]"
+    },
+    {
+     "file": "shop/decor_coral.jpg",
+     "use": "decor_coral",
+     "prompt": "a colorful aquarium coral reef decoration piece, pink and orange corals. [ICON]"
+    },
+    {
+     "file": "shop/decor_castle.jpg",
+     "use": "decor_castle",
+     "prompt": "an aquarium sunken castle ornament, stone towers. [ICON]"
+    },
+    {
+     "file": "shop/decor_chest.jpg",
+     "use": "decor_chest",
+     "prompt": "an aquarium treasure chest ornament with gold coins and bubbles. [ICON]"
+    },
+    {
+     "file": "shop/decor_driftwood.jpg",
+     "use": "decor_driftwood",
+     "prompt": "a twisted aquarium driftwood branch with green moss. [ICON]"
+    },
+    {
+     "file": "shop/decor_lights.jpg",
+     "use": "decor_lights",
+     "prompt": "an aquarium LED light bar glowing blue and white. [ICON]"
+    },
+    {
+     "file": "shop/aqua_lv2.jpg",
+     "use": "aqua_lv2",
+     "prompt": "a medium glass aquarium tank on a wooden cabinet, with plants and fish. [ICON]"
+    },
+    {
+     "file": "shop/aqua_lv3.jpg",
+     "use": "aqua_lv3",
+     "prompt": "a huge luxurious panoramic glass aquarium with gold trim, corals and colorful fish. [ICON]"
+    }
+   ]
+  }
+ ]
+}

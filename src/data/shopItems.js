@@ -91,6 +91,21 @@ export const COOK_ITEMS = [
 ];
 
 // 吃自己烤的魚獲得的料理加持（存在 buffs 裡，持續 N 次拋竿）
+// 我的家・水族箱用品：飼料（消耗）、裝飾（永久）、水族箱升級（容量）
+export const HOME_ITEMS = [
+  { id: 'food_flakes', kind: 'food', name: '綜合魚飼料', price: 80, pack: 10, grow: 0.03, desc: '每次餵食讓魚長大約 3%。' },
+  { id: 'food_premium', kind: 'food', name: '高級紅蟲', price: 320, pack: 10, grow: 0.07, desc: '營養滿點，每次讓魚長大約 7%。' },
+  { id: 'food_magic', kind: 'food', name: '魔法成長藥水', price: 900, pack: 3, grow: 0.16, desc: '閃閃發光的秘藥，一次長大約 16%，還能突破體型上限。', over: true },
+  { id: 'decor_coral', kind: 'decor', name: '繽紛珊瑚礁', price: 500, desc: '粉橘色的珊瑚叢，水族箱瞬間熱鬧起來。' },
+  { id: 'decor_castle', kind: 'decor', name: '沉沒古堡', price: 900, desc: '長滿苔蘚的石砌城堡，魚會在塔間穿梭。' },
+  { id: 'decor_chest', kind: 'decor', name: '海盜寶箱', price: 1200, desc: '會一開一合吐泡泡的寶箱，滿滿金幣。' },
+  { id: 'decor_driftwood', kind: 'decor', name: '青苔沉木', price: 400, desc: '扭曲的老沉木掛著青苔，自然風造景。' },
+  { id: 'decor_lights', kind: 'decor', name: '幻彩 LED 燈', price: 700, desc: '燈光會緩緩變換顏色，晚上最漂亮。' },
+  { id: 'aqua_lv2', kind: 'tank', level: 2, cap: 12, name: '中型水族箱', price: 3000, desc: '升級成 12 條容量的大缸，附實木底櫃。' },
+  { id: 'aqua_lv3', kind: 'tank', level: 3, cap: 20, name: '豪華全景水族箱', price: 12000, desc: '金邊全景巨缸，容量 20 條，燈光與水流全面升級。' },
+];
+export const TANK_CAP = { 1: 6, 2: 12, 3: 20 };
+
 export const MEALS = [
   { id: 'meal_perfect', name: '完美烤魚加持', buff: { rare: 1.3, wait: 0.85 } },
   { id: 'meal_good', name: '烤魚加持', buff: { rare: 1.15 } },

@@ -101,6 +101,13 @@ class Game {
   lobbyCam(on) { this.lobbyZoom = on ? 1 : 0; }
 
   openMapSelect() { openMapSelect(this); }
+  async openHome() {
+    const { openHome } = await import('./ui/HomeUI.js');
+    if (document.querySelector('.home')) return;
+    this.lobby?.unmount?.();
+    openHome(this);
+  }
+
   async openCooking() { Input.unlockPointer?.(); const { openCooking } = await import('./ui/CookingUI.js'); openCooking(this); }
   async openDex(id) { await loadSkins([]); openDex(this, id); }
   openShop(tab) { return openShop(this, tab); }
@@ -462,7 +469,7 @@ class Game {
       if (Math.abs(cam.fov - target) > 0.01) { cam.fov += (target - cam.fov) * Math.min(1, raw * 6); cam.updateProjectionMatrix(); }
     }
     const w = this.world;
-    if (!w.scene) return;
+    if (!w.scene || this.pause3D) return;
     if (this.mode === 'lobby') {
       const z = this.lobbyZoom || 0;
       this._lz = (this._lz || 0) + (z - (this._lz || 0)) * Math.min(1, dt * 3);

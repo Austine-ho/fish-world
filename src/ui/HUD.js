@@ -1,5 +1,5 @@
 // 遊戲中 HUD：地圖資訊、時間／天氣切換、蓄力條、弧形張力條、耐力條、咬鉤提示、QTE、聲納、觸控按鈕
-import { h, icon, root, fmt } from './dom.js';
+import { h, icon, root, fmt, uiIcon } from './dom.js';
 import { Input } from '../core/Input.js';
 import { Save } from '../core/SaveManager.js';
 import { RARITY } from '../data/fishDatabase.js';
@@ -9,6 +9,7 @@ import { Quests } from '../gameplay/Quests.js';
 const TIME_PRESETS = [[6.5, '清晨'], [12, '正午'], [18.2, '黃昏'], [23, '深夜']];
 
 export class HUD {
+  _set(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
   constructor(game) {
     this.game = game;
     this.el = null;
@@ -130,9 +131,9 @@ export class HUD {
     if (!this.el) return;
     const w = this.game.world;
     const tp = TIME_PRESETS.reduce((a, b) => (Math.abs(b[0] - w.time) < Math.abs(a[0] - w.time) ? b : a));
-    this.timeBtn.innerHTML = `${icon('sun')} ${tp[1]} ${String(Math.floor(w.time)).padStart(2, '0')}:${String(Math.floor((w.time % 1) * 60)).padStart(2, '0')}`;
-    this.wxBtn.innerHTML = `${icon('cloud')} ${WEATHER_NAMES[w.weather] || w.weather}`;
-    this.coinEl.textContent = `🪙 ${fmt(this.game.save.coins)}`;
+    this._set(this.timeBtn, `${uiIcon(w.time < 9 ? 'dawn' : w.time < 16.5 ? 'day' : w.time < 20 ? 'dusk' : 'night')} ${tp[1]} ${String(Math.floor(w.time)).padStart(2, '0')}:${String(Math.floor((w.time % 1) * 60)).padStart(2, '0')}`);
+    this._set(this.wxBtn, `${uiIcon(w.weather === 'clear' ? 'clear' : w.weather)} ${WEATHER_NAMES[w.weather] || w.weather}`);
+    this._set(this.coinEl, `${uiIcon('coin', 'gi-coin')} ${fmt(this.game.save.coins)}`);
   }
 
   // 操作提示：放在底部中央、幾秒後自動淡出；熟練（釣過 5 條）後不再顯示

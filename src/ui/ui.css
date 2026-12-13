@@ -398,3 +398,94 @@ body.catching .hud-top-left, body.catching .hud-touch, body.catching .hud-status
   .cg-btn { min-width: 96px; font-size: 15px; padding: 10px 14px; }
   .cg-plate { height: 110px; } .cg-result .stars { font-size: 26px; }
 }
+
+/* ── 我的家・水族箱 ── */
+.home { position: fixed; inset: 0; z-index: 40; background-size: cover; background-position: center; touch-action: none; }
+.home-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-ui { position: absolute; inset: 0; pointer-events: none; transition: opacity .4s; }
+.home-ui > * { pointer-events: auto; }
+.home-ui.hide { opacity: 0; } .home-ui.hide > * { pointer-events: none; }
+.home-head { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.home-head > * { pointer-events: auto; }
+.home-title { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 14px; font-size: 13px; }
+.home-title b { font-size: 16px; }
+.home-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 16px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+.home-bar::-webkit-scrollbar { display: none; }
+.home-bar .btn { white-space: nowrap; flex: none; }
+.home-foods { display: flex; gap: 4px; flex: none; }
+.home-food { display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.home-food img { width: 26px; height: 26px; object-fit: contain; }
+.home-food.on { border-color: #ffd36a; background: rgba(255,211,106,.18); }
+.home-card { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; width: 260px; padding: 12px 14px; border-radius: 16px; font-size: 13px; }
+.hc-top { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.hc-top img { width: 84px; height: 48px; object-fit: contain; }
+.hc-top h3 { margin: 2px 0; font-size: 17px; }
+.hc-stat { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.hc-stat span { opacity: .7; } .hc-stat b { text-align: right; }
+.hc-btns { display: flex; gap: 6px; margin-top: 8px; } .hc-btns .btn { flex: 1; }
+.home-sheet { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px); display: flex; flex-direction: column; border-radius: 18px; padding: 12px 14px; z-index: 2; }
+.hs-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 16px; }
+.hs-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.hs-sub { font-size: 12px; opacity: .7; margin: 10px 0 4px; }
+.hs-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13px; }
+.hs-row > img { width: 56px; height: 34px; object-fit: contain; flex: none; }
+.hs-row .grow { flex: 1; min-width: 0; }
+.home-float { position: absolute; transform: translate(-50%,-100%); font-weight: 800; color: #9dffb0; text-shadow: 0 2px 6px #000; pointer-events: none; animation: homeFloat 1.6s ease-out forwards; white-space: nowrap; font-size: 15px; z-index: 3; }
+@keyframes homeFloat { from { opacity: 0; margin-top: 0; } 15% { opacity: 1; } to { opacity: 0; margin-top: -50px; } }
+@media (max-height: 520px) { .home-card { top: 54px; width: 230px; padding: 8px 10px; font-size: 12px; } .hc-top img { width: 60px; } .home-sheet { max-height: calc(100vh - 20px); } }
+@media (max-width: 600px) { .home-card { left: 12px; right: 12px; width: auto; top: auto; bottom: 74px; } }
+
+/* ── 世界地圖 ── */
+.wmap { position: fixed; inset: 0; z-index: 40; background: #0c1a24; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.wmap-stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
+.wmap-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.wmap-head { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.wmap-head > * { pointer-events: auto; }
+.wmap-title { display: flex; gap: 10px; align-items: center; padding: 7px 14px; border-radius: 14px; font-size: 13px; }
+.wmap-title b { font-size: 16px; }
+.wpin { position: absolute; transform: translate(-50%, -50%); width: clamp(38px, 5.2vw, 64px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0,0,0,.55)); transition: transform .2s; }
+.wpin img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.wpin:hover, .wpin.sel { transform: translate(-50%, -50%) scale(1.25); z-index: 2; }
+.wpin.locked img { filter: grayscale(.85) brightness(.6); }
+.wpin-n { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); font-size: 10px; font-weight: 800; background: #1a2a36; color: #ffe3a0; padding: 0 5px; border-radius: 8px; border: 1px solid #d8a838; }
+.wpin-lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; }
+.wpin.next::after, .wpin.here::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid #ffd36a; animation: wpinPulse 1.6s ease-out infinite; }
+.wpin.here::after { border-color: #6fe39a; }
+.wpin.done .wpin-n { background: #d8a838; color: #1a1206; }
+@keyframes wpinPulse { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.5); } }
+.wmap-info { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 60px; bottom: 12px; width: 300px; overflow-y: auto; padding: 14px; border-radius: 18px; font-size: 13px; animation: wiIn .25s ease-out; }
+@keyframes wiIn { from { opacity: 0; transform: translateX(20px); } }
+.wi-top { display: flex; gap: 12px; align-items: center; }
+.wi-emb { width: 72px; height: 72px; flex: none; }
+.wi-num { font-size: 11px; opacity: .7; } .wi-top h3 { margin: 2px 0 0; font-size: 18px; }
+.wi-desc { line-height: 1.55; opacity: .9; margin: 10px 0; }
+.wi-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.wi-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 12px; }
+.wi-tag img { width: 22px; height: 22px; }
+.wi-fish { margin: 12px 0; } .wi-fl { display: flex; align-items: center; gap: 8px; font-size: 12px; } .wi-fl .progress { flex: 1; }
+.wi-fishes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.wi-fishes img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: rgba(255,255,255,.05); border-radius: 6px; }
+.wi-fishes img.unk { filter: brightness(0) opacity(.55); }
+.wi-btns { display: flex; gap: 8px; } .wi-btns .btn { flex: 1; }
+@media (max-height: 520px) { .wmap-info { top: 52px; bottom: 8px; width: 270px; padding: 10px 12px; } .wi-emb { width: 54px; height: 54px; } .wi-desc { margin: 6px 0; } .wi-fish { margin: 8px 0; } }
+@media (max-width: 600px) { .wmap-info { left: 10px; right: 10px; width: auto; top: auto; max-height: 60vh; } }
+
+/* Gemini 介面圖示 */
+img.icon.gi { width: 26px; height: 26px; stroke: none; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+.menu-item img.icon.gi { width: 34px; height: 34px; }
+.lobby-menu .menu-item.main img.icon.gi { width: 40px; height: 40px; }
+.btn.round img.icon.gi { width: 30px; height: 30px; }
+.gi-coin { width: 1.15em; height: 1.15em; vertical-align: -0.22em; object-fit: contain; display: inline-block; }
+/* 手機橫向：大廳選單 8 項改兩欄，不會超出螢幕 */
+@media (max-height: 520px) {
+  .lobby-menu { display: grid; grid-template-columns: 1fr 1fr; width: min(400px, 50vw); gap: 4px; padding: 8px; }
+  .lobby-menu .menu-item.main { grid-column: 1 / -1; }
+  .lobby-menu .menu-item { padding: 6px 8px; gap: 8px; font-size: 13px; }
+  .lobby-menu .menu-item small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lobby-menu .menu-item > span:last-child { min-width: 0; }
+  .lobby-menu .menu-item img.icon.gi { width: 30px; height: 30px; }
+  .lobby-menu .menu-item.main img.icon.gi { width: 34px; height: 34px; }
+}
+
+img.bi { width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; margin: -0.3em 0.25em -0.3em -0.1em; }
+.wpin-lock img { width: 46%; height: 46%; filter: drop-shadow(0 1px 2px #000); }

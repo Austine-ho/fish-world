@@ -1,7 +1,7 @@
 // 釣具商店與漁獲收購站：出售／水族箱、釣竿、捲線器、釣線、浮標、魚餌、地圖通行證
 import { h, panel, root, fmt, fmtLen, fmtWeight, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
-import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, COOK_ITEMS, PERK_NAMES } from '../data/shopItems.js';
+import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, COOK_ITEMS, PERK_NAMES, HOME_ITEMS, TANK_CAP } from '../data/shopItems.js';
 
 const icon = (id) => h('div', { class: 'shop-icon' }, h('img', { src: `${import.meta.env.BASE_URL}shop/${id}.webp`, alt: '', loading: 'lazy', onerror: (e) => { e.target.style.display = 'none'; } }));
 import { FISH_BY_ID, RARITY, SIZE_NAMES } from '../data/fishDatabase.js';
@@ -60,8 +60,25 @@ export function openShop(game, tab = 'sell') {
         break;
       }
       case 'aqua': {
-        body.append(h('p', { class: 'muted', style: { fontSize: '13px' } }, '水族箱展示你最得意的漁獲（最多 40 條）。隨時可以改為出售。'));
-        if (!d.aquarium.length) body.append(h('p', { class: 'muted' }, '水族箱還沒有魚。'));
+        d.home ||= { level: 1, food: {}, decor: [], decorOn: [] };
+        body.append(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px', gap: '10px' } },
+          h('span', { class: 'muted', style: { fontSize: '13px' } }, `家裡的水族箱 ${d.aquarium.length}/${TANK_CAP[d.home.level]} 條。餵飼料讓魚長大、越大越值錢。`),
+          h('button', { class: 'btn small primary', onclick: () => { wrap.remove(); game.openHome(); } }, h('img', { class: 'bi', src: `${import.meta.env.BASE_URL}ui/icon_home.webp`, alt: '' }), '回家看魚')));
+        const hg = h('div', { class: 'shop-grid' });
+        HOME_ITEMS.forEach((it) => {
+          const own = it.kind === 'decor' ? d.home.decor.includes(it.id) : it.kind === 'tank' ? d.home.level >= it.level : false;
+          const locked = it.kind === 'tank' && d.home.level < it.level - 1;
+          hg.append(h('div', { class: 'shop-item' + (own ? ' equipped' : '') },
+            icon(it.id), h('h4', {}, it.name, ' ', it.kind === 'food' ? h('span', { class: 'muted', style: { fontSize: '12px' } }, `持有 ${d.home.food[it.id] || 0}`) : null),
+            h('div', { class: 'specs' }, it.kind === 'food' ? h('span', { class: 'perk' }, `成長 +${Math.round(it.grow * 100)}%`) : it.kind === 'tank' ? h('span', { class: 'perk' }, `容量 ${it.cap} 條`) : h('span', {}, '永久裝飾')),
+            h('div', { class: 'desc' }, it.desc),
+            h('div', { class: 'row' }, h('span', { class: 'coin' }, `🪙 ${fmt(it.price)}${it.pack ? ` / ${it.pack} 份` : ''}`),
+              own ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111' } }, '已擁有')
+                : locked ? h('span', { class: 'muted', style: { fontSize: '12px' } }, '先升級前一級')
+                  : h('button', { class: 'btn small primary', onclick: () => buy(it, () => { if (it.kind === 'food') d.home.food[it.id] = (d.home.food[it.id] || 0) + it.pack; else if (it.kind === 'decor') { d.home.decor.push(it.id); d.home.decorOn = [...(d.home.decorOn || []), it.id]; } else d.home.level = it.level; }) }, '購買'))));
+        });
+        body.append(hg, h('div', { class: 'hs-sub', style: { margin: '14px 0 6px', fontWeight: 700 } }, '水族箱裡的魚'));
+        if (!d.aquarium.length) body.append(h('p', { class: 'muted' }, '水族箱還沒有魚。到「漁獲收購站」把魚放進水族箱，或回家從漁獲箱放魚。'));
         d.aquarium.forEach((c, i) => body.append(fishRow(c, i, [
           h('button', { class: 'btn small primary', onclick: () => { Save.addCoins(c.price); d.aquarium.splice(i, 1); Save.save(); AudioEngine.coin(); draw(); } }, '出售'),
         ])));
@@ -94,7 +111,7 @@ export function openShop(game, tab = 'sell') {
         d.cook ||= {};
         body.append(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px', gap: '10px' } },
           h('span', { class: 'muted', style: { fontSize: '13px' } }, '烤魚小遊戲用的調味料與廚具。調味料讓料理更值錢；廚具永久有效。'),
-          h('button', { class: 'btn small primary', onclick: () => { wrap.remove(); game.openCooking(); } }, '🔥 去烤魚')));
+          h('button', { class: 'btn small primary', onclick: () => { wrap.remove(); game.openCooking(); } }, h('img', { class: 'bi', src: `${import.meta.env.BASE_URL}ui/icon_cook.webp`, alt: '' }), '去烤魚')));
         const grid = h('div', { class: 'shop-grid' });
         COOK_ITEMS.forEach((c) => {
           const owned = c.permanent && d.owned.includes(c.id);

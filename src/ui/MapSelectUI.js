@@ -1,5 +1,6 @@
-// 15 大場景卡片選擇器（含天氣預覽、圖鑑完成度、通行證解鎖）
-import { h, panel, root, fmt, confirmBox } from './dom.js';
+// 出發釣魚：世界地圖（點釣點看資訊再出發）＋卡片清單
+import { h, panel, root, fmt, confirmBox, icon } from './dom.js';
+import { skinIcon, loadSkins } from '../world/FishSkins.js';
 import { Save } from '../core/SaveManager.js';
 import { PLAYABLE_MAPS } from '../world/MapRegistry.js';
 import { fishOfMap, WEATHER_NAMES } from '../data/fishDatabase.js';
@@ -23,7 +24,76 @@ const GRAD = {
   '15': 'linear-gradient(170deg,#0a0a30 0%,#5a4ab0 50%,#d8e0ff 100%)',
 };
 
+const BASE = import.meta.env.BASE_URL;
+// 釣點在世界地圖上的位置（圖片寬、高的百分比），對照 public/world/world_map.webp 實際畫的位置
+const PIN = { '01': [32, 49], '02': [20, 26], '03': [12, 82], '04': [40, 31], '05': [19, 64], '06': [77, 56], '07': [90, 76], '08': [37, 70], '09': [57, 73], '10': [70, 36], '11': [57, 21], '12': [74, 84], '13': [52, 50], '14': [41, 88], '15': [85, 19] };
+const timeName = (t) => (t < 9 ? 'dawn' : t < 16.5 ? 'day' : t < 20 ? 'dusk' : 'night');
+const TIME_ZH = { dawn: '清晨', day: '白天', dusk: '黃昏', night: '深夜' };
+
+// 世界地圖：點釣點看基本資訊，再決定要不要出發
 export function openMapSelect(game) {
+  const d = Save.data;
+  const wrap = h('div', { class: 'wmap' });
+  const close = () => { wrap.remove(); };
+  const stage = h('div', { class: 'wmap-stage' });
+  const img = h('img', { class: 'wmap-img', src: `${BASE}world/world_map.webp`, alt: '世界地圖', draggable: 'false' });
+  stage.append(img);
+  const info = h('div', { class: 'wmap-info glass' }); info.style.display = 'none';
+  const head = h('div', { class: 'wmap-head' },
+    h('div', { class: 'wmap-title glass' }, h('b', {}, '世界地圖'), h('span', { class: 'muted' }, `已解鎖 ${d.maps.length}/${PLAYABLE_MAPS.length} 個釣點`), h('span', { class: 'coin' }, `🪙 ${fmt(d.coins)}`)),
+    h('div', { style: { display: 'flex', gap: '8px' } },
+      h('button', { class: 'btn small', onclick: () => { close(); openMapList(game); } }, '清單'),
+      h('button', { class: 'btn round', 'aria-label': '關閉', html: icon('x'), onclick: close })));
+  wrap.append(stage, head, info);
+  let cur = null;
+  const pins = {};
+  const nextId = PLAYABLE_MAPS.find((m) => !d.maps.includes(m.id))?.id;
+  PLAYABLE_MAPS.forEach((m) => {
+    const [x, y] = PIN[m.id] || [50, 50];
+    const unlocked = d.maps.includes(m.id);
+    const fish = fishOfMap(m.id); const got = fish.filter((f) => d.dex[f.id]).length;
+    const pin = h('button', { class: 'wpin' + (unlocked ? '' : ' locked') + (m.id === nextId ? ' next' : '') + (got === fish.length ? ' done' : ''), style: { left: x + '%', top: y + '%' }, 'aria-label': m.name, onclick: (e) => { e.stopPropagation(); AudioEngine.click(); show(m); } },
+      h('img', { src: `${BASE}world/emblem_${m.id}.webp`, alt: '' }), h('span', { class: 'wpin-n' }, m.id), unlocked ? null : h('span', { class: 'wpin-lock' }, h('img', { src: `${BASE}ui/icon_lock.webp`, alt: '' })));
+    pins[m.id] = pin; stage.append(pin);
+  });
+  stage.addEventListener('click', () => { if (cur) { cur = null; info.style.display = 'none'; Object.values(pins).forEach((p) => p.classList.remove('sel')); } });
+  const show = (m) => {
+    cur = m; Object.entries(pins).forEach(([id, p]) => p.classList.toggle('sel', id === m.id));
+    const unlocked = d.maps.includes(m.id);
+    const fish = fishOfMap(m.id); const got = fish.filter((f) => d.dex[f.id]).length;
+    const prev = PLAYABLE_MAPS[PLAYABLE_MAPS.indexOf(m) - 1];
+    const can = !prev || d.maps.includes(prev.id);
+    const tn = timeName(m.time);
+    info.style.display = ''; info.innerHTML = '';
+    info.append(
+      h('div', { class: 'wi-top' }, h('img', { class: 'wi-emb', src: `${BASE}world/emblem_${m.id}.webp`, alt: '' }),
+        h('div', {}, h('div', { class: 'wi-num' }, `釣點 ${m.id}・${m.vehicle ? '⛵ ' : ''}${m.type}`), h('h3', {}, m.name))),
+      h('p', { class: 'wi-desc' }, m.desc),
+      h('div', { class: 'wi-tags' },
+        h('span', { class: 'wi-tag' }, h('img', { src: `${BASE}ui/icon_${tn}.webp`, alt: '' }), TIME_ZH[tn]),
+        ...m.weathers.map((w) => h('span', { class: 'wi-tag' }, h('img', { src: `${BASE}ui/icon_${w}.webp`, alt: '' }), WEATHER_NAMES[w]))),
+      h('div', { class: 'wi-fish' }, h('div', { class: 'wi-fl' }, h('span', {}, `魚種收集 ${got}/${fish.length}`), h('div', { class: 'progress' }, h('i', { style: { width: `${(got / fish.length) * 100}%` } }))),
+        h('div', { class: 'wi-fishes' }, ...fish.slice(0, 8).map((f) => { const src = skinIcon(f.id); return src ? h('img', { class: d.dex[f.id] ? '' : 'unk', src, alt: '', title: d.dex[f.id] ? f.name : '？？？' }) : null; }))),
+      h('div', { class: 'wi-btns' },
+        unlocked ? h('button', { class: 'btn primary', onclick: () => { AudioEngine.click(); close(); game.startMap(m.id); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_play.webp`, alt: '' }), '出發釣魚')
+          : can ? h('button', { class: 'btn primary', onclick: () => buy(m) }, `購買通行證 🪙 ${fmt(m.price)}`)
+            : h('span', { class: 'muted', style: { fontSize: '12px' } }, `先解鎖「${prev.name}」`),
+        h('button', { class: 'btn', onclick: () => { cur = null; info.style.display = 'none'; pins[m.id].classList.remove('sel'); } }, '再看看')));
+  };
+  const buy = (m) => {
+    if (d.coins < m.price) { game.toast(`金幣不足，還差 ${fmt(m.price - d.coins)}`); return; }
+    confirmBox(`花費 🪙 ${fmt(m.price)} 購買「${m.name}」通行證？`, () => { Save.addCoins(-m.price); d.maps.push(m.id); Save.save(); AudioEngine.coin(); game.toast(`解鎖新水境：${m.name}！`); game.lobby?.refreshProfile(); close(); openMapSelect(game); }, '購買');
+  };
+  root().append(wrap);
+  loadSkins([]).then(() => { if (cur && wrap.isConnected) show(cur); }).catch(() => {});
+  // 預設選目前最新解鎖、還沒收集完的釣點
+  const start = [...PLAYABLE_MAPS].reverse().find((m) => d.maps.includes(m.id));
+  if (start) pins[start.id].classList.add('here');
+  return { close };
+}
+
+// 舊的卡片清單（世界地圖右上「清單」）
+export function openMapList(game) {
   const d = Save.data;
   const { wrap, body } = panel({ title: '出發釣魚・選擇水境', onClose: () => wrap.remove(), wide: true });
   const draw = () => {

@@ -39,7 +39,7 @@ export async function openCooking(game) {
     });
     body.append(srow);
     body.append(h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '12px' } },
-      h('button', { class: 'btn primary', disabled: !pick, onclick: () => { wrap.remove(); grill(game, pick, season); } }, '🔥 開始烤魚')));
+      h('button', { class: 'btn primary', disabled: !pick, onclick: () => { wrap.remove(); grill(game, pick, season); } }, h('img', { class: 'bi', src: `${import.meta.env.BASE_URL}ui/icon_cook.webp`, alt: '' }), '開始烤魚')));
   };
   draw();
   root().append(wrap);

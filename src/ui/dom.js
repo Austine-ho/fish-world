@@ -11,11 +11,20 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === 'html') el.innerHTML = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : coinText(String(c)));
   return el;
 }
 
+// 文字裡的 🪙 換成 Gemini 金幣圖
+function coinText(str) {
+  if (!str.includes('🪙')) return document.createTextNode(str);
+  const f = document.createDocumentFragment();
+  str.split('🪙').forEach((part, i) => { if (i) { const im = document.createElement('img'); im.className = 'gi-coin'; im.src = import.meta.env.BASE_URL + 'ui/icon_coin.webp'; im.alt = '🪙'; f.append(im); } if (part) f.append(document.createTextNode(part)); });
+  return f;
+}
+
 const P = {
+  home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M9 15c1.5-2 4.5-2 6 0-1.5 2-4.5 2-6 0z"/>',
   fire: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-6 0-9z"/><path d="M5 22h14"/>',
   fish: '<path d="M6.5 12c3-5 9-6 13 0-4 6-10 5-13 0z"/><path d="M6.5 12 2 8v8z"/><circle cx="16" cy="11" r=".8"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -38,7 +47,11 @@ const P = {
   play: '<path d="m6 4 14 8-14 8z"/>',
   water: '<path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 18c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>',
 };
-export const icon = (name, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24">${P[name] || ''}</svg>`;
+// 介面圖示：有 Gemini 產的圖（public/ui/icon_*.webp）就用圖，沒有才用線條 SVG
+const GI = { map: 'map', book: 'dex', shop: 'shop', fire: 'cook', home: 'home', shirt: 'wardrobe', camera: 'camera', gear: 'settings', x: 'close', eye: 'view', menu: 'menu', download: 'download', trash: 'trash', lock: 'lock', play: 'play', box: 'cooler', back: 'back', sun: 'day', cloud: 'rain', fish: 'cooler', user: 'wardrobe', water: 'map' };
+const UI_BASE = import.meta.env.BASE_URL + 'ui/';
+export const icon = (name, cls = 'icon') => (GI[name] ? `<img class="${cls} gi" src="${UI_BASE}icon_${GI[name]}.webp" alt="" draggable="false">` : `<svg class="${cls}" viewBox="0 0 24 24">${P[name] || ''}</svg>`);
+export const uiIcon = (id, cls = 'icon gi') => `<img class="${cls}" src="${UI_BASE}icon_${id}.webp" alt="" draggable="false">`;
 export const iconEl = (name) => { const s = document.createElement('span'); s.style.display = 'inline-flex'; s.innerHTML = icon(name); return s; };
 
 export function panel({ title, onClose, tabs, activeTab, onTab, wide }) {

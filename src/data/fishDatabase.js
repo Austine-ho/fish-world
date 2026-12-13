@@ -194,3 +194,17 @@ export function salePrice(f, size) {
   const mult = { S: 0.75, M: 1, L: 1.45, CROWN: 2.6 }[size.sizeClass] || 1;
   return Math.round(f.price * mult * (0.85 + size.r * 0.3));
 }
+
+// 水族箱養魚長大：pct 成長比例；over = 可突破體型上限（魔法藥水）
+export function growFish(c, pct, over = false) {
+  const f = FISH_BY_ID[c.id]; if (!f) return 0;
+  c.len0 ??= c.len;
+  const cap = f.len[1] * (over ? 1.6 : 1.3);
+  const before = c.len;
+  c.len = Math.round(Math.min(Math.max(cap, before), before * (1 + pct)) * 10) / 10;
+  const r = Math.max(0, (c.len - f.len[0]) / (f.len[1] - f.len[0]));
+  c.weight = Math.round((f.wt[0] + (f.wt[1] - f.wt[0]) * Math.pow(r, 2.2)) * 100) / 100;
+  c.size = r > 0.96 ? 'CROWN' : r > 0.7 ? 'L' : r > 0.35 ? 'M' : 'S';
+  c.price = salePrice(f, { sizeClass: c.size, r: Math.min(r, 1.8) });
+  return Math.round((c.len - before) * 10) / 10;
+}
