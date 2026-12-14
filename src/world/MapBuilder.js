@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -576,7 +576,7 @@ export const BUILDERS = {
     const tones = ['#ffd8a0', '#fff2dc', '#cfe2ff'];
     const leds = [0x3affff, 0xff3df0, 0xffe83a, 0x7a5aff, 0x3aff8a, 0xff8a3a];
     const neon = [['漁港', '#ff3df0', 'NIGHT MARKET'], ['拉麵', '#3affff', 'RAMEN 24H'], ['電魚', '#ffe83a', 'VOLT FISH'], ['港', '#ff5a3a', 'HARBOR 7'], ['夜釣', '#7a5aff', 'AFTERLIGHT'], ['酒', '#3aff8a', 'BAR']];
-    let x0 = -150;
+    let x0 = -150; const laserO = [];
     for (let i = 0; x0 < 150; i++) {
       const w = 12 + ctx.rnd() * 14, d = 12 + ctx.rnd() * 10;
       const mid = 1 - Math.min(1, Math.abs(x0) / 150);
@@ -584,10 +584,21 @@ export const BUILDERS = {
       const z = -100 - ctx.rnd() * 28 - (i % 3) * 14;
       const kind = kinds[(ctx.rnd() * kinds.length) | 0], style = styles[(ctx.rnd() * styles.length) | 0];
       tower(ctx, { x: x0 + w / 2, z, y: 1.4, w, d, h, kind, style, lit: [0.15, 0.25, 0.35][i % 3], tone: tones[i % 3], tint: [0xffffff, 0xd8d8e0, 0xe8e0d0, 0xc0c8d8][i % 4], led: ctx.rnd() < 0.55 ? leds[i % leds.length] : null, show: i % 5 === 2, spire: h > 95, seed: i + 1 });
+      if (h > 45 && laserO.length < 6 && i % 3 === 0) laserO.push({ x: x0 + w / 2, y: 1.4 + h, z });
       if (i % 2 === 0 && h > 30) { const n = neon[(i / 2 | 0) % neon.length]; neonSign(ctx, { x: x0 + w / 2, y: 8 + ctx.rnd() * Math.min(20, h - 16), z: z + d / 2 + 0.3, text: n[0], sub: n[2], color: n[1], w: 6 + ctx.rnd() * 3 }); }
       x0 += w + 2 + ctx.rnd() * 6;
     }
     tvTower(ctx, { x: 62, z: -170, y: 1.4, h: 150 });
+    // 港灣燈光秀（雷射）、空中無人機、港內漁船
+    laserShow(ctx, laserO);
+    drones(ctx, { x: 0, z: -80, y: 30, n: 6, r: 70 });
+    mooredBoat(ctx, { x: -12, z: -6, rot: 1.5, color: '#2a5a8a' }); mooredBoat(ctx, { x: 14, z: -7.5, rot: 1.7, color: '#8a2a2a' }); mooredBoat(ctx, { x: 30, z: -5.5, rot: 1.45, color: '#2a6a4a' });
+    // 碼頭邊大排檔、販賣機、積水倒影、架空電線
+    foodStall(ctx, { x: 8.5, z: 4.4, y: 1.4, rot: Math.PI });
+    vendingMachine(ctx, { x: -2.6, z: 5.6, y: 1.4, rot: Math.PI, color: 0xd8302a }); vendingMachine(ctx, { x: -1.5, z: 5.6, y: 1.4, rot: Math.PI, color: 0x2a6ad8 });
+    puddles(ctx, [[-4, 1.4, 1.5, 1.6], [3, 1.4, 2.6, 2.2], [11, 1.4, 1.0, 1.4], [-14, 1.4, 2.4, 2], [18, 1.4, 3, 1.8], [-24, 1.4, 1.2, 2.4]]);
+    cables(ctx, [[[-18, 8.6, 1.5], [5, 8.6, 1.5]], [[5, 8.6, 1.5], [22, 8.6, 1.5]], [[-18, 8.3, 1.5], [-26, 19, 6]], [[22, 8.3, 1.5], [26, 19, 6]]]);
+    ctx.scene.add(createParticles({ count: 160, area: [40, 0.3, 14], center: [0, 1.5, 3], color: 0xdfe8ff, size: 0.05, mode: 2, speed: 2, additive: true, opacity: 0.6 }));
     hillsWithLights(ctx, { z: -300, span: 900, n: 11 });
     neonSign(ctx, { x: -11, y: 6.2, z: 9.2, text: '釣具', sub: 'TACKLE', color: '#3affff', w: 3.5, rot: 0 });
     neonSign(ctx, { x: 17, y: 3.6, z: 6.7, text: '鮮魚', sub: 'FRESH', color: '#ff3df0', w: 3.2, rot: 0 });

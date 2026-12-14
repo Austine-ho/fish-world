@@ -630,3 +630,90 @@ export function reefSurf(ctx, { r = 58, w = 3, cx = 0, cz = 0 }) {
   const m = new THREE.Mesh(geo, mat); m.position.set(cx, ctx.waterLevel + 0.08, cz); m.renderOrder = 6; ctx.root.add(m);
   ctx.animate((t) => { mat.uniforms.uTime.value = t; });
 }
+
+// ================= 霓虹港：雷射燈光秀、大排檔、販賣機、無人機、漁船、電線、積水 =================
+export function laserShow(ctx, origins) {
+  const beams = [];
+  const geo = new THREE.CylinderGeometry(0.5, 0.5, 260, 6, 1, true); geo.translate(0, 130, 0);
+  origins.forEach((o, i) => {
+    const m = new THREE.MeshBasicMaterial({ color: 0x3affff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+    const b = new THREE.Mesh(geo, m); b.position.set(o.x, o.y, o.z); b.frustumCulled = false; ctx.root.add(b);
+    beams.push({ b, m, ph: i * 0.9 });
+  });
+  const c = new THREE.Color();
+  ctx.animate((t) => {
+    const show = 0.45 + 0.35 * Math.max(0, Math.sin(t * 0.25)); // 燈光秀強弱起伏
+    for (const L of beams) {
+      L.b.rotation.set(-0.35 + Math.sin(t * 0.7 + L.ph) * 0.5, 0, Math.sin(t * 0.5 + L.ph * 1.3) * 0.7);
+      c.setHSL(((t * 0.08 + L.ph * 0.13) % 1), 1, 0.55); L.m.color.copy(c);
+      L.m.opacity = show;
+      L.b.visible = L.m.opacity > 0.01;
+    }
+  });
+}
+export function foodStall(ctx, { x, z, y, rot = 0 }) {
+  const g = new THREE.Group();
+  const cart = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1, 1.1), stdMat({ color: 0x8a8a88, metalness: 0.8, roughness: 0.35 })); cart.position.y = 0.5; g.add(cart);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.8), stdMat({ map: fabricTex2('#c8302a', '#e8e0d0'), roughness: 0.8 })); front.position.set(0, 0.5, 0.56); g.add(front);
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, 1.8), stdMat({ map: fabricTex2('#d8402a', '#f4ece0'), roughness: 0.8 })); awn.position.set(0, 2.3, 0.2); awn.rotation.x = 0.12; g.add(awn);
+  for (const sx of [-1.4, 1.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), stdMat({ color: 0x555 })); p.position.set(sx, 1.15, 1.0); g.add(p); }
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.35, 16), stdMat({ color: 0xb0b0b0, metalness: 0.9, roughness: 0.25 })); pot.position.set(-0.6, 1.18, 0); g.add(pot);
+  const wok = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 6, 0, TAU, Math.PI * 0.6, Math.PI * 0.4), stdMat({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide })); wok.position.set(0.5, 1.3, 0); g.add(wok);
+  const lanM = keep(new THREE.MeshStandardMaterial({ color: 0xc8301a, emissive: 0xff3a1a, emissiveIntensity: 0.8 }));
+  for (const lx of [-1.1, 0, 1.1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lanM); l.scale.y = 0.85; l.position.set(lx, 1.95, 1.05); g.add(l); }
+  for (const [sx, sz] of [[-0.9, 1.6], [0.2, 1.8], [1.1, 1.5]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.45, 10), stdMat({ color: 0xd83a2a, roughness: 0.6 })); s.position.set(sx, 0.22, sz); g.add(s); }
+  const table = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), stdMat({ color: 0xe8e0d0 })); table.position.set(0.1, 0.72, 2.4); g.add(table);
+  const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 6), stdMat({ color: 0x777 })); tl.position.set(0.1, 0.36, 2.4); g.add(tl);
+  g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
+  const wp = new THREE.Vector3(0, 1.9, 1.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(g.position);
+  const l = ctx.addLight(wp, 0xff6a3a, 8, 8);
+  // 蒸氣
+  const sm = new THREE.SpriteMaterial({ map: once('puff', () => cnv(64, 64, (gg) => { const gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64); })), color: 0xe8e0e0, depthWrite: false, transparent: true });
+  const puffs = []; for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(sm.clone()); g.add(s); puffs.push({ s, t: i / 8 * 3 }); }
+  ctx.animate((t) => { for (const p of puffs) { const k = ((t * 0.5 + p.t) % 3) / 3; p.s.position.set(-0.6 + Math.sin(t + p.t) * 0.1, 1.4 + k * 1.3, Math.cos(t * 0.7 + p.t) * 0.1); p.s.scale.setScalar(0.25 + k * 0.7); p.s.material.opacity = Math.sin(k * Math.PI) * 0.4; } if (l) l.intensity = 8 * (0.92 + Math.sin(t * 7) * 0.05); });
+  ctx.addCollider(x, z, 1.6);
+}
+function fabricTex2(a, b) { return once('fab2' + a + b, () => cnv(128, 64, (g, w, h) => { for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16) % 2 ? a : b; g.fillRect(x, 0, 16, h); } g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, h - 6, w, 6); })); }
+export function vendingMachine(ctx, { x, z, y, rot = 0, color = 0x2a6ad8 }) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.9, 0.8), stdMat({ color, roughness: 0.4, metalness: 0.3 })); body.position.y = 0.95; g.add(body);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), keep(new THREE.MeshStandardMaterial({ map: once('vend', () => cnv(64, 128, (gg, w, h) => { gg.fillStyle = '#e8f0ff'; gg.fillRect(0, 0, w, h); const cs = ['#d83a2a', '#2a8a3a', '#f0c020', '#2a5ad8', '#e87a2a', '#9a3ad8']; for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { gg.fillStyle = cs[(r * 4 + c) % 6]; gg.fillRect(6 + c * 14, 8 + r * 24, 9, 16); } })), emissive: 0xffffff, emissiveIntensity: 0.28 })));
+  win.material.emissiveMap = win.material.map;
+  win.position.set(-0.08, 1.15, 0.41); g.add(win);
+  const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.18), stdMat({ color: 0x111 })); slot.position.set(-0.08, 0.3, 0.41); g.add(slot);
+  g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
+  ctx.addCollider(x, z, 0.7);
+}
+export function drones(ctx, { x, z, y = 25, n = 5, r = 40 }) {
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), stdMat({ color: 0x222 })); g.add(b);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff3a3a : 0x3affff, toneMapped: false })); led.position.y = -0.1; g.add(led);
+    ctx.root.add(g); list.push({ g, led, a: Math.random() * TAU, sp: 0.05 + Math.random() * 0.05, rr: r * (0.5 + Math.random() * 0.6), h: y + Math.random() * 15 });
+  }
+  ctx.animate((t) => { for (const d of list) { const a = d.a + t * d.sp; d.g.position.set(x + Math.cos(a) * d.rr, d.h + Math.sin(t * 0.6 + d.a) * 2, z + Math.sin(a) * d.rr * 0.5); d.led.visible = (t * 2 + d.a) % 1 < 0.5; } });
+}
+export function mooredBoat(ctx, { x, z, rot = 0, color = '#2a5a8a' }) {
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 7), stdMat({ color: new THREE.Color(color), roughness: 0.6 })); g.add(hull);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 2.2), stdMat({ color: 0xe8e4dc, roughness: 0.6 })); cab.position.set(0, 1.1, 1.4); g.add(cab);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.4, 1.8), new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false })); win.position.set(0, 1.3, 1.4); g.add(win);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 4, 6), stdMat({ color: 0x888 })); mast.position.set(0, 2.5, -0.5); g.add(mast);
+  const bulbs = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }));
+  for (let k = 0; k < 6; k++) { const b = bulbs.clone(); b.position.set(0, 4.3 - k * 0.55, -0.5 - k * 0.55); g.add(b); }
+  g.rotation.y = rot; ctx.root.add(g);
+  const ph = Math.random() * 6;
+  ctx.animate((t) => { g.position.set(x, ctx.world.waveAt(x, z, t) * 0.6 + 0.2, z); g.rotation.z = Math.sin(t * 0.8 + ph) * 0.04; g.rotation.x = Math.sin(t * 0.6 + ph) * 0.02; });
+}
+export function cables(ctx, pairs) {
+  const m = new THREE.LineBasicMaterial({ color: 0x0a0a0a });
+  for (const [a, b] of pairs) {
+    const pts = []; for (let i = 0; i <= 16; i++) { const k = i / 16; pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 1.2, a[2] + (b[2] - a[2]) * k)); }
+    ctx.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m));
+  }
+}
+export function puddles(ctx, list) {
+  const m = keep(new THREE.MeshStandardMaterial({ color: 0x14161e, roughness: 0.22, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }));
+  for (const [x, y, z, s] of list) { const g = new THREE.CircleGeometry(1, 20); const p = g.attributes.position; for (let i = 1; i < p.count; i++) { const k = 0.7 + Math.random() * 0.4; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k * 0.7); } const mesh = new THREE.Mesh(g, m); mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = Math.random() * 3; mesh.scale.setScalar(s); mesh.position.set(x, y + 0.012, z); ctx.root.add(mesh); }
+}
