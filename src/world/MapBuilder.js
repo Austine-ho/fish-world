@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -179,17 +179,17 @@ function trawler(ctx) {
   for (const [rx, rz] of [[-1.6, 0.8], [1.7, -6.2]]) { for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.32 - k * 0.04, 0.04, 6, 20), ropeM); r.rotation.x = Math.PI / 2; r.position.set(rx, 1.3 + k * 0.07, rz); g.add(r); } }
   const ringM = stdMat({ color: 0xff5a1a, roughness: 0.6 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 8, 20), ringM); ring.position.set(1.83, 2.3, 4.4); ring.rotation.y = Math.PI / 2; g.add(ring);
-  const crateM = stdMat({ color: 0x2a6ab0, roughness: 0.5 });
+  const crateM = stdMat({ map: crateTex(), roughness: 0.55 });
   for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 0.5), crateM); c.position.set(-1.5 + (i % 2) * 0.8, 1.42 + Math.floor(i / 2) * 0.33, -1.8); c.castShadow = true; g.add(c); }
   const buoyM = stdMat({ color: 0xff7a2a, roughness: 0.5 });
-  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), buoyM); b.position.set(i % 2 ? 2.35 : -2.35, 1.75, 0.5 - (i >> 1) * 1.8); g.add(b); }
+  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.35, 4, 10), buoyM); b.position.set(i % 2 ? 2.62 : -2.62, 0.75, 0.5 - (i >> 1) * 2.4); g.add(b); }
   rail(g, [[-2.2, 2.6], [-2.2, -5.5], [0, -7.4], [2.2, -5.5], [2.2, 2.6]], 2.2, stdMat({ color: 0xcfcfcf, metalness: 0.6, roughness: 0.35 }));
   // 探照燈
   const spot = new THREE.SpotLight(0xfff2d8, 120, 90, 0.22, 0.5, 1.2);
   spot.position.set(0, 4, 3.0); g.add(spot); g.add(spot.target);
   const beam = createLightShaft({ radiusTop: 0.15, radiusBottom: 7, height: 60, color: 0xfff2d8, intensity: 0.16, noise: true });
   beam.position.copy(spot.position); g.add(beam);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 10), stdMat({ color: 0x222, emissive: 0xffffff, emissiveIntensity: 4 })); lamp.position.copy(spot.position); g.add(lamp);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 10), stdMat({ color: 0x222, emissive: 0xfff0d0, emissiveIntensity: 1.2 })); lamp.position.copy(spot.position); g.add(lamp);
   ctx.animate((t) => {
     const a = Math.sin(t * 0.35) * 1.1;
     const dir = new THREE.Vector3(Math.sin(a), -0.28, -Math.cos(a)).normalize();
@@ -197,10 +197,11 @@ function trawler(ctx) {
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
   });
   // 甲板工作燈：桅杆與駕駛艙前方兩盞，暴風雨夜也看得到甲板
-  for (const [lx, ly, lz] of [[0, 6.2, 1.2], [0, 3.9, 2.6]]) {
-    ctx.addLight(new THREE.Vector3(lx, ly, lz), 0xfff0d8, 26, 16, g);
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xfff4e0, toneMapped: false })); bulb.position.set(lx, ly, lz - 0.2); g.add(bulb);
+  for (const [lx, ly, lz] of [[0, 6.2, 1.2], [0, 4.2, 1.6]]) {
+    ctx.addLight(new THREE.Vector3(lx, ly, lz), 0xfff0d8, 10, 16, g);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xc8bca8 })); bulb.position.set(lx, ly, lz - 0.2); g.add(bulb);
   }
+  trawlerExtras(ctx, g);
   lantern(ctx, { x: 1.9, y: 2.8, z: 2.9, color: 0xff4a3a, parent: g, intensity: 2, range: 4 });
   lantern(ctx, { x: -1.9, y: 2.8, z: 2.9, color: 0x3aff6a, parent: g, intensity: 2, range: 4 });
   registerVehicle(ctx, g, { length: 15, beam: 5, draft: -0.1, pitchK: 0.9, rollK: 0.8, rects: [{ x: 0, z: -1.8, y: 1.27, w: 3.8, d: 9.5 }] });
@@ -556,7 +557,7 @@ export const BUILDERS = {
       if (fire) campfireReal(ctx, { x, z, y: 2.3, bare: true, power: 1.1, range: 16 });
     };
     drum(-6.5, 5.2, true); drum(-7.4, 5.8, false); drum(5.5, 5.8, false); drum(6.3, 5.2, false);
-    const crateM = stdMat({ color: 0x2a6ab0, roughness: 0.5 });
+    const crateM = stdMat({ map: crateTex(), roughness: 0.55 });
     for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.55), crateM); c.position.set(2.5 + (i % 3) * 0.85, 1.58 + Math.floor(i / 3) * 0.36, 4.4); c.castShadow = true; ctx.root.add(c); }
     const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 1.0), woodMat('#8a6a48')); pallet.position.set(-5.6, 1.47, 3.2); ctx.root.add(pallet);
     // 起重機
@@ -656,6 +657,8 @@ export const BUILDERS = {
 
   '07'(ctx) {
     trawler(ctx);
+    distantShip(ctx, { x: -160, z: -220, speed: 1.2 }); distantShip(ctx, { x: 200, z: -340, speed: -0.8, big: true });
+    addBirds(ctx, { x: 0, z: 4, y: 9, n: 5, r: 10 });
     // 遠方浮標燈
     for (let i = 0; i < 4; i++) {
       const x = (ctx.rnd() - 0.5) * 200, z = -60 - ctx.rnd() * 120;

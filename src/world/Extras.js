@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stdMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
-import { photoMat, weaveTex } from './CityKit.js';
+import { photoMat, weaveTex, hullTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
 const cache = {};
@@ -814,4 +814,57 @@ export function sandPlumes(ctx, crests) {
   const list = [];
   for (const c of crests) for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffc890, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(s); list.push({ s, c, ph: i / 6 }); }
   ctx.animate((t) => { for (const p of list) { const k = (t * 0.12 + p.ph) % 1; p.s.position.set(p.c.x + k * 22, p.c.y + 0.5 + k * 3, p.c.z + Math.sin(k * 6 + p.ph * 9) * 2); p.s.scale.set(4 + k * 12, 1.5 + k * 4, 1); p.s.material.opacity = Math.sin(k * Math.PI) * 0.4; } });
+}
+
+// ================= 暴風雨漁船：魚箱貼圖、駕駛艙船長、雷達、桅頂航行燈、船艏浪花、遠方貨輪 =================
+export const crateTex = () => once('fishCrate', () => cnv(128, 64, (g, w, h) => {
+  g.fillStyle = '#2a6ab0'; g.fillRect(0, 0, w, h);
+  for (let y = 4; y < h; y += 12) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, y + 8, w, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, y, w, 2); }
+  g.fillStyle = 'rgba(10,20,40,.7)'; g.fillRect(48, 22, 32, 14);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+}));
+export function trawlerExtras(ctx, g) {
+  // 駕駛艙內的船長（黃色雨衣），會轉頭看
+  const oil = stdMat({ color: 0xf0c020, roughness: 0.4 }), skin = stdMat({ color: 0xc89a78 });
+  const cap = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.6, 4, 10), oil); body.position.y = 0.6; cap.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), skin); head.position.y = 1.25; cap.add(head);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8, 0, TAU, 0, Math.PI * 0.55), oil); hood.position.y = 1.28; cap.add(hood);
+  cap.position.set(0.6, 1.3, 4.9); cap.rotation.y = Math.PI; g.add(cap);
+  ctx.animate((t) => { cap.rotation.y = Math.PI + Math.sin(t * 0.3) * 0.5; });
+  // 舵輪
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 6, 18), stdMat({ color: 0x6a4a2a })); wheel.position.set(0.6, 2.5, 4.2); g.add(wheel);
+  // 雷達（旋轉）與桅頂燈
+  const radar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.2), stdMat({ color: 0xe8e8e8 })); radar.position.set(0, 4.15, 4.6); g.add(radar);
+  const rPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 6), stdMat({ color: 0x888 })); rPost.position.set(0, 3.95, 4.6); g.add(rPost);
+  ctx.animate((t) => { radar.rotation.y = t * 2.2; });
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); top.position.set(0, 9.05, 1.5); g.add(top);
+  const anchor = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); anchor.position.set(0, 7.6, 1.5); g.add(anchor);
+  ctx.animate((t) => { anchor.visible = (t % 1.6) < 0.3; });
+  // 拖網 A 字架（船尾）
+  const steel = stdMat({ color: 0xd8a020, metalness: 0.5, roughness: 0.5, map: hullTex('#d8a020', '#d8a020', { rust: 1 }) });
+  for (const sx of [-1.8, 1.8]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 4.2, 8), steel); leg.position.set(sx * 0.85, 3.1, 6.6); leg.rotation.z = sx > 0 ? -0.22 : 0.22; leg.rotation.x = 0.25; g.add(leg); }
+  const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 8), steel); cross.rotation.z = Math.PI / 2; cross.position.set(0, 5, 7.1); g.add(cross);
+  const block = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12), stdMat({ color: 0x333, metalness: 0.7 })); block.rotation.z = Math.PI / 2; block.position.set(0, 4.6, 7.15); g.add(block);
+  // 船艏打上來的浪花：船頭下壓時噴一團白水
+  const tex = once('spray', () => cnv(64, 64, (gg) => { const gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64); }));
+  const sp = []; for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xdde8f0, transparent: true, depthWrite: false, opacity: 0 })); g.add(s); sp.push({ s, v: new THREE.Vector3(), life: 0 }); }
+  let last = 0, lastT = 0;
+  ctx.animate((t) => {
+    const dt = Math.min(0.05, t - lastT); lastT = t;
+    if (t - last > 3.2 + Math.sin(t) * 1.2) { last = t; for (const p of sp) { p.life = 1; p.s.position.set((Math.random() - 0.5) * 3, 0.8, -7.5 - Math.random()); p.v.set((Math.random() - 0.5) * 5, 2 + Math.random() * 2.5, 1 + Math.random() * 2); } }
+    for (const p of sp) { if (p.life <= 0) { p.s.material.opacity = 0; continue; } p.life -= dt * 0.8; p.v.y -= 9.8 * dt; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(0.6 + (1 - p.life) * 1.6); p.s.material.opacity = p.life * 0.7; }
+  });
+}
+export function distantShip(ctx, { x, z, speed = 1, big = false }) {
+  const g = new THREE.Group(); const L = big ? 60 : 32;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(L, 5, L * 0.16), stdMat({ color: 0x1a1c20 })); hull.position.y = 1.5; g.add(hull);
+  const br = new THREE.Mesh(new THREE.BoxGeometry(L * 0.12, 7, L * 0.14), stdMat({ color: 0x2a2c30 })); br.position.set(-L * 0.38, 7, 0); g.add(br);
+  const lit = new THREE.MeshBasicMaterial({ color: 0xffd8a0, toneMapped: false, fog: false });
+  for (let k = 0; k < 6; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, L * 0.145), lit); w.position.set(-L * 0.38 - L * 0.05 + k * L * 0.02, 9, 0); g.add(w); }
+  const nav = (c, px, py) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.7, 6, 4), new THREE.MeshBasicMaterial({ color: c, toneMapped: false, fog: false })); m.position.set(px, py, 0); g.add(m); return m; };
+  nav(0xffffff, L * 0.4, 12); nav(0xffffff, -L * 0.38, 14); const red = nav(0xff2a2a, 0, 5);
+  if (big) for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(L * 0.1, 3 + (k % 3), L * 0.14), stdMat({ color: [0x8a2a22, 0x2a4a7a, 0x3a6a3a][k % 3] })); c.position.set(-L * 0.2 + k * L * 0.1, 5.5, 0); g.add(c); }
+  ctx.root.add(g);
+  ctx.animate((t) => { const xx = ((x + t * speed + 500) % 1000) - 500; g.position.set(xx, ctx.world.waveAt(xx, z, t) * 0.4 - 0.5, z); g.rotation.z = Math.sin(t * 0.5) * 0.04; g.rotation.y = speed > 0 ? 0 : Math.PI; red.visible = (t % 2) < 1; });
 }
