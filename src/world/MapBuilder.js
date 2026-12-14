@@ -1005,17 +1005,24 @@ export const BUILDERS = {
     cascade(ctx, { x: Math.cos(edgeA) * 21.5, y: -19, z: Math.sin(edgeA) * 21.5, w: 4, h: 19, rot: -Math.PI / 2 - edgeA + Math.PI, color: 0xd8f0ff, opacity: 0.75, glow: 0.4 });
     const stream = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 12), physMat({ color: 0x8fe0ff, emissive: 0x3aaaff, emissiveIntensity: 0.8, transparent: true, opacity: 0.8 }));
     stream.rotation.x = -Math.PI / 2; stream.rotation.z = -edgeA + Math.PI / 2; stream.position.set(15.5, py - 0.05, 5.2); ctx.root.add(stream);
-    // 浮空小島
-    for (let i = 0; i < 6; i++) {
-      const a = ctx.rnd() * TAU, r = 60 + ctx.rnd() * 120;
+    // 浮空小島：岩底被月光與水晶微微照亮、島頂草叢與發光小樹、邊緣垂下一縷發光細瀑
+    const rockM = stdMat({ color: 0x9a90b0, roughness: 0.9, flatShading: true, emissive: 0x2a2450, emissiveIntensity: 0.55 });
+    const grassM = stdMat({ color: 0x5a9a4a, roughness: 0.9, emissive: 0x1a3a20, emissiveIntensity: 0.5 });
+    const treeM = new THREE.MeshStandardMaterial({ color: 0x9a7ae8, emissive: 0x7a5aff, emissiveIntensity: 0.7 });
+    const fallM = new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU + ctx.rnd() * 0.4, r = 45 + ctx.rnd() * 110;
       const ig = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 1, 10), stdMat({ color: 0x4d8a3e })); ig.add(top);
-      const tipC = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x8ad8ff : 0xc08aff, toneMapped: false })); tipC.scale.set(0.6, 1.8, 0.6); tipC.position.y = -11.5; ig.add(tipC);
-      const tufts = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.6, 1), 0.3, 1.5, i), stdMat({ color: 0x3a6a3a, roughness: 0.9 })); tufts.position.set(1.2, 1.6, -0.6); ig.add(tufts);
-      const bot = new THREE.Mesh(displace(new THREE.ConeGeometry(4.5, 10, 10, 3).rotateX(Math.PI).translate(0, -5.5, 0), 0.12, 0.4, i), stdMat({ color: 0x8a8098, flatShading: true })); ig.add(bot);
-      const s = 0.6 + ctx.rnd() * 1.5; ig.scale.setScalar(s);
-      const y0 = -8 + ctx.rnd() * 30;
-      ig.position.set(Math.cos(a) * r, y0, Math.sin(a) * r); ctx.root.add(ig);
+      const top = new THREE.Mesh(displace(new THREE.CylinderGeometry(4, 4.6, 1.2, 12, 1), 0.15, 0.6, i), grassM); ig.add(top);
+      const bot = new THREE.Mesh(displace(new THREE.ConeGeometry(4.6, 11, 9, 4).rotateX(Math.PI).translate(0, -6, 0), 0.22, 0.5, i), rockM); ig.add(bot);
+      for (let k = 0; k < 3; k++) { const h = new THREE.Mesh(displace(new THREE.ConeGeometry(1.4, 4, 6, 2).rotateX(Math.PI), 0.2, 1, k + i), rockM); const aa = k * 2.1; h.position.set(Math.cos(aa) * 2.6, -2.5, Math.sin(aa) * 2.6); ig.add(h); }
+      const tipC = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x8ad8ff : 0xc08aff, toneMapped: false })); tipC.scale.set(0.6, 1.8, 0.6); tipC.position.y = -12.5; ig.add(tipC);
+      const tr = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.5, 1), 0.3, 1.5, i), i % 3 ? grassM : treeM); tr.position.set(1.2, 2, -0.6); ig.add(tr);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 1.6, 6), stdMat({ color: 0x4a3a3a })); trunk.position.set(1.2, 1, -0.6); ig.add(trunk);
+      if (i % 2 === 0) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 18), fallM); f.position.set(-4.3, -8.5, 0); f.rotation.y = Math.PI / 2; ig.add(f); }
+      const s = 0.6 + ctx.rnd() * 1.4; ig.scale.setScalar(s);
+      const y0 = -10 + ctx.rnd() * 34;
+      ig.position.set(Math.cos(a) * r, y0, Math.sin(a) * r); ig.rotation.y = ctx.rnd() * TAU; ctx.root.add(ig);
       ctx.animate((t) => { ig.position.y = y0 + Math.sin(t * 0.3 + i) * 1.2; });
     }
     for (const [x, z] of [[-4, -12], [4, -14]]) lantern(ctx, { x, y: ctx.heightAt(x, z) + 0.6, z, color: 0xffd08a, intensity: 3, range: 6 });
