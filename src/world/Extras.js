@@ -1121,3 +1121,95 @@ export function stringLights(ctx, pts, colors = [0xffd890, 0xff8a5a, 0x8ad8ff, 0
   }
   ctx.animate((t) => { bulbs.forEach((b, i) => { b.visible = Math.sin(t * 1.5 + i * 0.7) > -0.85; }); });
 }
+
+// ================= 水上屋：茅草屋改造、插入式泳池、提基火把、躺椅毛巾、獨木舟、梯子、跳躍海豚、海面花瓣 =================
+export function villaHut(ctx, { x, y, z, rot = 0 }) {
+  const g = new THREE.Group();
+  const wallM = photoMat('planks', 2, 1, { color: 0xd8aa80, emissive: 0x3a2412, emissiveIntensity: 0.6 });
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 4), wallM); wall.position.y = 1.3; g.add(wall);
+  const tt = thatchTex().clone(); tt.repeat.set(5, 2); tt.needsUpdate = true;
+  const roofG = new THREE.ConeGeometry(4.4, 2.8, 4, 3); roofG.rotateY(Math.PI / 4); roofG.scale(1, 1, 0.8);
+  const roof = new THREE.Mesh(roofG, stdMat({ map: tt, roughness: 1 })); roof.position.y = 4; g.add(roof);
+  const eave = new THREE.Mesh(new THREE.ConeGeometry(4.6, 0.4, 4, 1, true), stdMat({ map: tt, roughness: 1, side: THREE.DoubleSide })); eave.rotation.y = Math.PI / 4; eave.scale.set(1, 1, 0.8); eave.position.y = 2.75; g.add(eave);
+  const frameM = stdMat({ color: 0x4a3020, roughness: 0.8 });
+  const winM = keep(new THREE.MeshStandardMaterial({ color: 0x302018, emissive: 0xffb060, emissiveIntensity: 0.75 }));
+  for (const wx of [-1.4, 1.4]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), winM); w.position.set(wx, 1.5, 2.01); g.add(w);
+    const fh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.06), frameM); fh.position.set(wx, 1.5, 2.04); g.add(fh);
+    const fv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.06), frameM); fv.position.set(wx, 1.5, 2.04); g.add(fv);
+    for (const sx of [-0.75, 0.75]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.05), photoMat('planks', 0.3, 1, { color: 0x3a7a8a })); sh.position.set(wx + sx, 1.5, 2.05); g.add(sh); }
+  }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), keep(new THREE.MeshStandardMaterial({ color: 0x302018, emissive: 0xffa050, emissiveIntensity: 0.45 }))); door.position.set(0, 1, 2.015); g.add(door);
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  ctx.addCollider(x, z, 2.8);
+}
+export function plungePool(ctx, { x, y, z, w = 3, d = 2 }) {
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), stdMat({ color: 0xe8e0d0, roughness: 0.6 })); rim.position.set(x, y + 0.2, z); ctx.root.add(rim);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 16, 10), keep(new THREE.MeshStandardMaterial({ color: 0x3ad8e8, emissive: 0x1aa8c8, emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.1 })));
+  water.rotation.x = -Math.PI / 2; water.position.set(x, y + 0.46, z); ctx.root.add(water);
+  const p = water.geometry.attributes.position;
+  ctx.animate((t) => { for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 4 + t * 2) * 0.012 + Math.cos(p.getY(i) * 5 + t * 1.6) * 0.012); p.needsUpdate = true; });
+  ctx.addCollider(x, z, Math.max(w, d) * 0.55);
+}
+const flameTexF = () => once('tikiFlame', () => cnv(64, 128, (g) => { const gr = g.createRadialGradient(32, 96, 2, 32, 80, 60); gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(0.3, 'rgba(255,170,50,.95)'); gr.addColorStop(0.7, 'rgba(255,80,10,.35)'); gr.addColorStop(1, 'rgba(255,40,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(58, 50, 58, 112, 32, 124); g.bezierCurveTo(6, 112, 6, 50, 32, 4); g.fill(); }));
+export function tikiTorches(ctx, list) {
+  const pole = photoMat('planks', 0.2, 1, { color: 0x6a4a2a });
+  const fls = [];
+  for (const [x, y, z] of list) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.8, 6), pole); p.position.set(x, y + 0.9, z); ctx.root.add(p);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.25, 8), stdMat({ color: 0x3a2a1a })); cup.position.set(x, y + 1.85, z); ctx.root.add(cup);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTexF(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); f.center.set(0.5, 0.05); f.position.set(x, y + 1.95, z); ctx.root.add(f); fls.push({ f, ph: Math.random() * 6 });
+  }
+  ctx.animate((t) => { for (const o of fls) { const k = 0.85 + Math.sin(t * 11 + o.ph) * 0.12 + Math.sin(t * 27 + o.ph) * 0.06; o.f.scale.set(0.32 * k, 0.75 * k, 1); } });
+}
+export function deckLounger(ctx, { x, y, z, rot = 0, towel = 0xffffff }) {
+  const g = new THREE.Group(); const wood = photoMat('planks', 0.4, 1, { color: 0xb08860 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 1.5), wood); base.position.y = 0.32; g.add(base);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.7), wood); back.position.set(0, 0.55, -0.85); back.rotation.x = 0.7; g.add(back);
+  const cush = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 1.45), stdMat({ color: 0xf4f0e8, roughness: 1 })); cush.position.y = 0.41; g.add(cush);
+  const tw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.8), stdMat({ map: once('towel' + towel, () => cnv(32, 32, (gg) => { gg.fillStyle = '#' + towel.toString(16).padStart(6, '0'); gg.fillRect(0, 0, 32, 32); gg.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 32; k += 8) gg.fillRect(0, k, 32, 3); })), roughness: 1 })); tw.position.set(0, 0.47, 0.25); g.add(tw);
+  for (const [lx, lz] of [[-0.3, 0.65], [0.3, 0.65], [-0.3, -0.6], [0.3, -0.6]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), wood); l.position.set(lx, 0.15, lz); g.add(l); }
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+}
+export function kayak(ctx, { x, z, rot = 0, color = 0xffb020 }) {
+  const geo = new THREE.SphereGeometry(1, 16, 8); geo.scale(0.35, 0.18, 1.9);
+  const g = new THREE.Group(); const k = new THREE.Mesh(geo, stdMat({ color, roughness: 0.35 })); g.add(k);
+  const cock = new THREE.Mesh(new THREE.CircleGeometry(1, 16), stdMat({ color: 0x1a1a1a })); cock.rotation.x = -Math.PI / 2; cock.scale.set(0.22, 0.5, 1); cock.position.y = 0.181; g.add(cock);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 5), stdMat({ color: 0x333 })); pad.rotation.z = Math.PI / 2; pad.position.y = 0.22; g.add(pad);
+  ctx.root.add(g); const ph = Math.random() * 6;
+  ctx.animate((t) => { g.position.set(x, ctx.world.waveAt(x, z, t) + 0.05, z); g.rotation.set(Math.sin(t * 0.9 + ph) * 0.04, rot + Math.sin(t * 0.2) * 0.1, Math.sin(t * 1.1 + ph) * 0.06); });
+}
+export function dolphins(ctx, { x, z, n = 3, every = 7 }) {
+  const skin = stdMat({ color: 0x6a7a8a, roughness: 0.35 });
+  const make = () => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), skin); body.scale.set(0.35, 0.38, 1.3); g.add(body);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), skin); beak.rotation.x = Math.PI / 2; beak.position.z = 1.45; g.add(beak);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 4), skin); fin.position.set(0, 0.45, -0.1); fin.rotation.x = -0.4; fin.scale.z = 0.3; g.add(fin);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 0.3), skin); tail.position.z = -1.35; g.add(tail);
+    ctx.root.add(g); return g;
+  };
+  const L = Array.from({ length: n }, (_, i) => ({ g: make(), off: i * 0.5 }));
+  ctx.animate((t) => {
+    for (const d of L) {
+      const c = ((t - d.off) % every) / 1.6; // 0..1 為跳躍
+      if (c < 0 || c > 1) { d.g.visible = false; continue; }
+      d.g.visible = true;
+      const cyc = Math.floor((t - d.off) / every), ang = cyc * 1.7;
+      const ox = x + Math.cos(ang) * 6 + d.off * 2, oz = z + Math.sin(ang) * 6;
+      const dir = new THREE.Vector3(Math.cos(ang + 1.2), 0, Math.sin(ang + 1.2));
+      const px = ox + dir.x * (c - 0.5) * 7, pz = oz + dir.z * (c - 0.5) * 7, py = -0.6 + Math.sin(c * Math.PI) * 2.4;
+      d.g.position.set(px, py, pz); d.g.rotation.set(-Math.cos(c * Math.PI) * 0.9, Math.atan2(dir.x, dir.z), 0);
+      if (Math.abs(c - 0.06) < 0.02 || Math.abs(c - 0.94) < 0.02) ctx.world.ripples?.spawn(px, 0.05, pz, 5, 2, 0.4);
+    }
+  });
+}
+export function petals(ctx, { n = 80, r = 14, cx = 0, cz = -4 }) {
+  const geo = new THREE.CircleGeometry(0.07, 5); geo.rotateX(-Math.PI / 2); geo.scale(1, 1, 1.6);
+  const cols = [0xfff4f0, 0xffc8d8, 0xffe0a0];
+  const ims = cols.map((c) => new THREE.InstancedMesh(geo, stdMat({ color: c, roughness: 0.7, side: THREE.DoubleSide }), Math.ceil(n / 3)));
+  const L = []; for (let i = 0; i < n; i++) L.push({ a: Math.random() * TAU, r: Math.sqrt(Math.random()) * r, ry: Math.random() * 6, sp: (Math.random() - 0.5) * 0.01 });
+  ims.forEach((m) => ctx.root.add(m));
+  const m4 = new THREE.Matrix4();
+  ctx.animate((t) => { L.forEach((p, i) => { const a = p.a + t * p.sp; const x = cx + Math.cos(a) * p.r, z = cz + Math.sin(a) * p.r; m4.makeRotationY(p.ry + t * 0.05); m4.setPosition(x, ctx.world.waveAt(x, z, t) + 0.03, z); ims[i % 3].setMatrixAt(i / 3 | 0, m4); }); ims.forEach((m) => (m.instanceMatrix.needsUpdate = true)); });
+}

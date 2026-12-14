@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -885,19 +885,20 @@ export const BUILDERS = {
     deckMesh(0, 3, 11, 10);
     deckMesh(14, 6, 9, 8);
     dock(ctx, { x: 5.5, z: 4, y: Y - 0.04, len: 5, width: 2, rot: -Math.PI / 2, posts: false, tone: '#8a6040' });
-    // 茅草屋
-    const hut = (x, z, rot) => {
-      const g = new THREE.Group();
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 4), woodMat('#9a7048')); wall.position.y = 1.3; g.add(wall);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.6, 4), stdMat({ color: 0xb89a5a, roughness: 1 })); roof.rotation.y = Math.PI / 4; roof.position.y = 3.9; roof.scale.set(1, 1, 0.8); g.add(roof);
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1), stdMat({ color: 0x221a10, emissive: 0xffb35c, emissiveIntensity: 2.4 })); win.position.set(0, 1.5, 2.01); g.add(win);
-      g.position.set(x, Y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
-      ctx.addCollider(x, z, 2.8);
-    };
-    hut(0, 6, Math.PI); hut(15, 8, Math.PI);
+    // 茅草屋（木板牆、茅草屋頂、百葉窗）
+    villaHut(ctx, { x: 0, y: Y, z: 6, rot: Math.PI }); villaHut(ctx, { x: 15, y: Y, z: 8, rot: Math.PI });
+    // 露台：插入式泳池、躺椅毛巾、提基火把、彩色串燈、獨木舟、下水梯、海豚、海面花瓣
+    plungePool(ctx, { x: 14, y: Y, z: 3.6, w: 4, d: 2.2 });
+    deckLounger(ctx, { x: -3.2, y: Y, z: 0.4, rot: 0.15, towel: 0x2a8ab0 }); deckLounger(ctx, { x: -1.8, y: Y, z: 0.4, rot: -0.1, towel: 0xe85a6a }); deckLounger(ctx, { x: 17.5, y: Y, z: 3.4, rot: -1.5, towel: 0xf0b020 });
+    tikiTorches(ctx, [[-5.2, Y, 0.5], [5.2, Y, 0.5], [9.8, Y, 9.6], [18.2, Y, 9.6]]);
+    stringLights(ctx, [[-5, Y + 1.5, -1.6], [0, Y + 1.7, -1.75], [5, Y + 1.5, -1.6], [10, Y + 1.5, 2.2], [18.2, Y + 1.5, 2.2]], [0xffd890, 0xffb070, 0xfff0c0]);
+    kayak(ctx, { x: 7, z: -3.5, rot: 0.6, color: 0xffb020 }); kayak(ctx, { x: 9, z: -2.5, rot: 0.9, color: 0x2ab0a0 });
+    { const lm = woodMat('#5a3a24'); for (const sx of [-0.35, 0.35]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.6, 0.06), lm); r.position.set(2.4 + sx, Y - 1, -2.05); r.rotation.x = -0.15; ctx.root.add(r); } for (let k = 0; k < 5; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.08), lm); st.position.set(2.4, Y - 0.1 - k * 0.5, -2.05 - k * 0.07); ctx.root.add(st); } }
+    dolphins(ctx, { x: -6, z: -32, n: 3, every: 8 });
+    petals(ctx, { n: 90, r: 12, cx: 2, cz: -6 });
     for (const [x, z] of [[-5, -1.6], [5, -1.6], [-5, 7.5], [10, 2.2], [18.2, 2.2]]) {
       const pst = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 5), woodMat('#4d3624')); pst.position.set(x, Y + 0.65, z); ctx.root.add(pst);
-      lantern(ctx, { x, y: Y + 1.45, z, color: 0xffb35c, intensity: 3, range: 7 });
+      lantern(ctx, { x, y: Y + 1.45, z, color: 0xffb35c, intensity: 2, range: 7 });
     }
     rail({ add: (m) => ctx.root.add(m) }, [[-5.4, -1.9], [5.4, -1.9]], Y + 0.9, woodMat('#6a4a30'));
     fishSchool(ctx, { x: 2, z: -8, y: -1.2, r: 5, n: 40, color: 0xffe04a, size: 0.25 });
