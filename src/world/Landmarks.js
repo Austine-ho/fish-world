@@ -128,7 +128,7 @@ export function campfireReal(ctx, { x, z, y = null, bare = false, power = 1, ran
   g.position.set(x, y, z);
   ctx.root.add(g); if (!bare) ctx.addCollider(x, z, 0.8);
   g.traverse((c) => { if (c.isMesh && c !== embers) c.castShadow = true; });
-  const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10, range);
+  const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10 * power, range);
   // 互動：添一根柴（火一下子竄高、火星四濺，幾秒後慢慢退回來）
   let boost = 0;
   if (!bare) ctx.addInteract({ fun: 'campfire', x, z, r: 2.0, label: '添一根柴火', use: (game) => {

@@ -147,8 +147,9 @@ export class Renderer {
     u.uVignette.value = g.vignette ?? 0.35;
     u.uHaze.value = g.haze ?? 0;
     // 光暈只給真正的光源（燈、太陽、霓虹）；門檻太低會讓白沙、天空整片泛白，看起來像起霧
-    this.bloom.strength = (g.bloom ?? 0.35) * 0.6;
-    this.bloom.threshold = g.bloomThreshold != null ? g.bloomThreshold + 0.3 : 1.25;
+    // 光暈上限壓低：手機螢幕上燈箱、火光很容易整片泛白
+    this.bloom.strength = Math.min(g.bloom ?? 0.35, 0.6) * 0.42;
+    this.bloom.threshold = Math.max(g.bloomThreshold != null ? g.bloomThreshold + 0.35 : 1.25, 1.0);
     this.bloom.radius = Math.min(g.bloomRadius ?? 0.35, 0.4);
     this.renderer.toneMappingExposure = g.exposure ?? 1.0;
   }

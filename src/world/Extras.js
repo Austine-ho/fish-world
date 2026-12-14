@@ -1053,7 +1053,7 @@ export function vendingMachine(ctx, { x, z, y, rot = 0, color = 0x2a6ad8 }) {
   const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.9, 0.8), [side, side, frame, darkM, frame, darkM]); body.position.y = 0.95; body.castShadow = true; g.add(body);
   const roofM = keep(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 0.3, roughness: 0.3 }));
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.06), roofM); sign.position.set(0, 1.78, 0.41); g.add(sign);
-  const winM = keep(new THREE.MeshStandardMaterial({ map: vendWindowTex(), emissiveMap: vendWindowTex(), emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.1 }));
+  const winM = keep(new THREE.MeshStandardMaterial({ map: vendWindowTex(), emissiveMap: vendWindowTex(), emissive: 0xffffff, emissiveIntensity: 0.2, roughness: 0.12, metalness: 0.1, color: 0xd8d8d8 }));
   const win = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 1.15), winM); win.position.set(-0.1, 1.08, 0.405); g.add(win);
   const bez = darkM;
   for (const [bw, bh, bx, by] of [[0.7, 0.04, -0.1, 1.67], [0.7, 0.04, -0.1, 0.49], [0.04, 1.2, -0.45, 1.08], [0.04, 1.2, 0.25, 1.08]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.04), bez); b.position.set(bx, by, 0.41); g.add(b); }
@@ -1068,7 +1068,7 @@ export function vendingMachine(ctx, { x, z, y, rot = 0, color = 0x2a6ad8 }) {
   const slot = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.05), stdMat({ color: 0x0a0a0a, roughness: 0.9 })); slot.position.set(-0.08, 0.3, 0.39); g.add(slot);
   const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.2), keep(new THREE.MeshStandardMaterial({ color: 0x8a9aa8, transparent: true, opacity: 0.45, roughness: 0.1 }))); flap.position.set(-0.08, 0.3, 0.42); g.add(flap);
   const kick = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.05), darkM); kick.position.set(0, 0.05, 0.41); g.add(kick);
-  ctx.onLighting((st) => { const n = st.night ?? 0; winM.emissiveIntensity = 0.15 + n * 0.3; roofM.emissiveIntensity = 0.15 + n * 0.35; });
+  ctx.onLighting((st) => { const n = st.night ?? 0; winM.emissiveIntensity = 0.06 + n * 0.14; roofM.emissiveIntensity = 0.08 + n * 0.16; });
   g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
   ctx.addCollider(x, z, 0.7);
   // 互動：投幣買一罐飲料（罐子從出貨口掉出來）

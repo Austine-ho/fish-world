@@ -549,7 +549,7 @@ export const BUILDERS = {
 
   '05'(ctx) {
     // 前景補光（優先佔用光源名額，手機也保得住）：冷白＋鈉燈暖色，地面與貨櫃看得清楚，不再整片洋紅
-    [[-7, 5, 3, 0x9ad0ff], [7, 5, 3, 0xffc890], [0, 6, 12, 0xffb070]].forEach(([x, y, z, c]) => ctx.addLight(new THREE.Vector3(x, y, z), c, 40, 22));
+    [[-7, 5, 3, 0x9ad0ff], [7, 5, 3, 0xffc890], [0, 6, 12, 0xffb070]].forEach(([x, y, z, c]) => ctx.addLight(new THREE.Vector3(x, y, z), c, 18, 18));
     ctx.world.wetRough = 0.32;
     const cols = [0xb5432f, 0x2f6ab5, 0x2f9a6a, 0xd8a02a, 0x6a3ab0, 0xc0c0c0, 0x1f4a7a, 0x8a3a2a];
     for (let i = 0; i < 26; i++) {
@@ -567,7 +567,7 @@ export const BUILDERS = {
     const drumM = stdMat({ map: hullTex('#5a3a28', '#3a2418', { rust: 1.4 }), roughness: 0.8, metalness: 0.4 });
     const drum = (x, z, fire) => {
       const d = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 16, 1, fire), drumM); d.position.set(x, 1.95, z); d.castShadow = true; ctx.root.add(d); ctx.addCollider(x, z, 0.5);
-      if (fire) campfireReal(ctx, { x, z, y: 2.3, bare: true, power: 1.1, range: 16 });
+      if (fire) campfireReal(ctx, { x, z, y: 2.3, bare: true, power: 0.55, range: 10 });
     };
     drum(-6.5, 5.2, true); drum(-7.4, 5.8, false); drum(5.5, 5.8, false); drum(6.3, 5.2, false);
     const crateM = stdMat({ map: crateTex(), roughness: 0.55 });
