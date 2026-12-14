@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage, fireflyTrees, nightEyes, waterMist } from './Extras.js';
+import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage, fireflyTrees, nightEyes, waterMist, auroraGlow } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -857,6 +857,9 @@ export const BUILDERS = {
     tentA(ctx, { x: 7, z: 3, rot: -0.6, color: '#5a6a7a' });
     campfireReal(ctx, { x: -3.5, z: 2.5 });
     logSeat(ctx, { x: -3.4, z: 4.3, rot: 0.1 });
+    // 掃開積雪的一大片黑冰，映出流動的極光；極光把整片雪地染成淡綠
+    { const bi = new THREE.Mesh(new THREE.CircleGeometry(24, 64), photoMat('clear_ice', 6, 6, { color: 0x1a2a3a, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.92 })); bi.rotation.x = -Math.PI / 2; bi.scale.set(1, 0.6, 1); bi.position.set(0, 0.6, -22); bi.receiveShadow = true; ctx.root.add(bi); }
+    auroraGlow(ctx, { x: 0, z: -22, r: 24, y: 0.62 });
     // 冰洞邊緣：鑿開的碎冰塊一圈（不規則、霧面，不發光）
     const iceChunk = displace(new THREE.IcosahedronGeometry(0.5, 1), 0.25, 2.5, 3);
     const chunks = [];

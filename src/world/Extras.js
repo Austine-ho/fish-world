@@ -1734,3 +1734,38 @@ export function waterMist(ctx, { r = 60, y = 0.3, n = 3, color = 0xc8d8d0, opaci
   }
   ctx.animate(() => { for (const l of layers) { l.t.offset.x += l.sp / 60; l.t.offset.y += l.sp * 0.4 / 60; } });
 }
+
+// ---------- 11 極光映雪 ----------
+// 極光把雪地染成淡綠：一盞會呼吸的綠紫半球光；冰面上一片黑冰，映出流動的極光光帶
+const auroraStreak = () => once('auroraStreak', () => cnv(512, 256, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4; i++) {
+    const y0 = 34 + i * 62 + Math.random() * 10;
+    const gr = g.createLinearGradient(0, y0 - 40, 0, y0 + 40);
+    const c = i === 2 ? "110,120,255" : "60,255,150";
+    gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.5, `rgba(${c},${0.6 + Math.random() * 0.4})`); gr.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, y0);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, y0 - 40 + Math.sin(x * 0.015 + i) * 18);
+    for (let x = w; x >= 0; x -= 16) g.lineTo(x, y0 + 40 + Math.sin(x * 0.015 + i) * 18);
+    g.fill();
+  }
+}));
+export function auroraGlow(ctx, { x = 0, z = 0, r = 26, y } = {}) {
+  const hemi = new THREE.HemisphereLight(0x4affa8, 0x000000, 0); ctx.scene.add(hemi);
+  const t0 = auroraStreak().clone(); t0.wrapS = t0.wrapT = THREE.RepeatWrapping; t0.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({ map: t0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  t0.repeat.set(0.6, 1); t0.rotation = 0.3; const sheet = new THREE.Mesh(new THREE.CircleGeometry(r, 48), mat); sheet.rotation.x = -Math.PI / 2; sheet.scale.set(1, 0.6, 1);
+  sheet.position.set(x, (y ?? ctx.heightAt(x, z)) + 0.06, z); sheet.renderOrder = 3; ctx.root.add(sheet);
+  // 邊緣淡出：用 alphaMap
+  const edge = once('auroraEdge', () => cnv(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(0.6, '#aaa'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }));
+  mat.alphaMap = edge;
+  let night = 1;
+  ctx.onLighting((st) => { night = THREE.MathUtils.smoothstep(st.night, 0.3, 0.9); });
+  ctx.animate((t) => {
+    const pulse = 0.6 + 0.4 * Math.sin(t * 0.35) * Math.sin(t * 0.13 + 1);
+    hemi.intensity = 0.8 * pulse * night;
+    hemi.color.setHSL(0.42 + Math.sin(t * 0.07) * 0.06, 1, 0.6);
+    t0.offset.x = t * 0.008; t0.offset.y = Math.sin(t * 0.05) * 0.1;
+    mat.opacity = 0.42 * pulse * night;
+  });
+}
