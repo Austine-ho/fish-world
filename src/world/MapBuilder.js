@@ -10,6 +10,7 @@ import {
   container, building, bus, crystal, cascade, lavaMaterial, woodMat, colorize, merge, displace, graffitiTex, roadTex, iceTex, fabricTex, M,
 } from './Props.js';
 import { createParticles, createLightShaft } from './Effects.js';
+import { paintTex } from './Paint.js';
 import { placeTrees, isTreeKind } from './RealTrees.js';
 import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
@@ -171,7 +172,7 @@ function trawler(ctx) {
   // 互動：拉響汽笛（船上的座標是船身本地座標）
   ctx.addInteract({ fun: 'horn', x: 0, z: 2.2, r: 1.8, label: '拉響汽笛', use: (game) => { AudioEngine.horn?.(); game.player.shake = Math.max(game.player.shake || 0, 0.04); game.toast?.('嗚——！汽笛聲穿過暴風雨，遠方的船也回了一聲。'); setTimeout(() => AudioEngine.horn?.(), 2600); } });
   const win = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.7, 2.6), stdMat({ color: 0x223, emissive: 0xffc070, emissiveIntensity: 1.2 })); win.position.set(0, 3.0, 4.4); g.add(win);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(4, 0.15, 3.6), stdMat({ color: 0x8a2a22 })); roof.position.set(0, 3.7, 4.4); g.add(roof);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(4, 0.15, 3.6), stdMat({ map: paintTex('#8a2a22', { seams: null, rust: 0.8, grime: 0.3, size: 256, seed: 41 }), roughness: 0.6 })); roof.position.set(0, 3.7, 4.4); g.add(roof);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 8, 8), stdMat({ color: 0x555, metalness: 0.7, roughness: 0.4 })); mast.position.set(0, 5, 1.5); mast.castShadow = true; g.add(mast);
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), mast.material); boom.rotation.x = 1.1; boom.position.set(0, 6, -0.8); g.add(boom);
   // 甲板雜物：漁網堆、繩捲、救生圈、魚箱、浮球
@@ -267,7 +268,7 @@ function raft(ctx) {
 
 function yacht(ctx) {
   const g = new THREE.Group();
-  const white = physMat({ color: 0xf4f4f2, roughness: 0.25, clearcoat: 1 });
+  const white = physMat({ map: paintTex('#f6f6f4', { seams: null, rust: 0.05, grime: 0.35, scratches: 0.4, size: 512, seed: 51 }), roughness: 0.25, clearcoat: 1 });
   const hull = boatHull(17, 5.2, 2.6, 0xf4f4f2, 0.4); hull.material = white; hull.position.y = 0.1; hull.castShadow = true; g.add(hull);
   const navy = boatHull(17.05, 5.25, 0.5, 0x1a2a4a, 0.4); navy.position.y = -0.85; g.add(navy);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.1, 13), photoMat('planks', 1.6, 5, { color: 0xe0b888 })); deck.position.set(0, 1.45, -1.2); deck.receiveShadow = true; g.add(deck);
@@ -378,9 +379,10 @@ export const BUILDERS = {
     const L = (x, z) => Math.hypot(x, z + 70);
     trees(ctx, 'pineSnow', 220, { x: 0, z: -70, w: 300, d: 300 }, (x, z, h) => L(x, z) > 66 && h > 0.6 && h < 40 && !(Math.abs(x) < 8 && z > -8 && z < 10), 0.9, 1.7);
     rocks(ctx, 50, { x: 0, z: -70, w: 150, d: 150 }, (x, z, h) => L(x, z) > 56 && L(x, z) < 72, 0x76747a, 0.4, 1.8);
-    grass(ctx, 420, { x: 0, z: 5, w: 90, d: 30 }, (x, z, h) => h > 0.3 && h < 4 && Math.abs(x) > 1.5, 0x9aa858, 0.45);
+    const inHut = (x, z) => Math.hypot(x - 17, z - 6) < 5.2;
+    grass(ctx, 420, { x: 0, z: 5, w: 90, d: 30 }, (x, z, h) => h > 0.3 && h < 4 && Math.abs(x) > 1.5 && !inHut(x, z), 0x9aa858, 0.45);
     // 高山野花：藍色龍膽、白色雪絨花、紫色風鈴、粉色高山玫瑰（成片分布）
-    const meadow = (x, z, h) => h > 0.35 && h < 6 && Math.abs(x) > 1.6 && L(x, z) > 58;
+    const meadow = (x, z, h) => h > 0.35 && h < 6 && Math.abs(x) > 1.6 && L(x, z) > 58 && !inHut(x, z);
     for (const [col, kind, n] of [[0x2a4ad8, 'cup', 260], [0xf4f2e8, 'star', 200], [0x9a5ad8, 'cup', 200], [0xe87aa8, 'star', 160], [0xf0c83a, 'star', 140]]) {
       const c = [ctx.rnd() * 60 - 30, ctx.rnd() * 20 - 4];
       const fp = placeOnTerrain(ctx, n * F(), { x: c[0], z: c[1], w: 44, d: 26 }, meadow, 1.3, 2.3);
@@ -469,8 +471,8 @@ export const BUILDERS = {
     const pa = pts.find((p) => p.x === -7), pb = pts.find((p) => p.x === -11);
     if (pa && pb) hammock(ctx, pa, pb, 1.1);
     const lm = stdMat({ color: 0xf4f0e8, roughness: 0.9 });
-    for (const [lx, lz, lr] of [[-1.8, 3.2, 0.3], [-4.2, 3.4, 0.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 1.9), lm); l.position.set(lx, ctx.heightAt(lx, lz) + 0.3, lz); l.rotation.set(0.12, lr, 0); l.castShadow = true; ctx.root.add(l); }
-    brassLantern(ctx, ctx.root, -2.2, ctx.heightAt(-2.2, 1.2) + 0.15, 1.2, true);
+    for (const [lx, lz, lr, tw] of [[-1.8, 3.2, 0.3 + Math.PI, 0x2a8ab0], [-4.2, 3.4, 0.2 + Math.PI, 0xe8604a]]) deckLounger(ctx, { x: lx, y: ctx.heightAt(lx, lz) - 0.02, z: lz, rot: lr, towel: tw });
+    brassLantern(ctx, ctx.root, -2.2, ctx.heightAt(-2.2, 1.2) + 0.2, 1.2, true, 'lantern');
     // 潟湖裡的海龜、魟魚；沙灘海星貝殼；邊架艇；礁緣碎浪；遠方帆船；軍艦鳥
     seaTurtle(ctx, { x: 4, z: -26, r: 7 }); seaTurtle(ctx, { x: -22, z: -8, r: 5, speed: 0.06 }); seaTurtle(ctx, { x: 18, z: 20, r: 6, y: -1.3 });
     stingray(ctx, { x: -8, z: -30, r: 9 }); stingray(ctx, { x: 26, z: -4, r: 6, y: -1.5 });
@@ -572,7 +574,7 @@ export const BUILDERS = {
     for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.55), crateM); c.position.set(2.5 + (i % 3) * 0.85, 1.58 + Math.floor(i / 3) * 0.36, 4.4); c.castShadow = true; ctx.root.add(c); }
     const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 1.0), woodMat('#8a6a48')); pallet.position.set(-5.6, 1.47, 3.2); ctx.root.add(pallet);
     // 起重機
-    const craneM = stdMat({ color: 0xd8a02a, metalness: 0.5, roughness: 0.5 });
+    const craneM = stdMat({ color: 0xd8a02a, metalness: 0.45, roughness: 0.55 }, { surface: { flat: 'deck_steel', steep: 'corrugated_metal', scale: 0.8, photo: 0.55 } });
     for (const cx of [-26, 26]) {
       const cg = new THREE.Group();
       for (const [lx, lz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 18, 0.5), craneM); leg.position.set(lx, 9, lz); cg.add(leg); }
@@ -899,7 +901,7 @@ export const BUILDERS = {
     snowField(ctx);
     // 極光玻璃屋、遠處冰釣小屋聚落（亮窗與煙囪煙）、馴鹿、雪地摩托、營地串燈、其他冰洞的小旗
     glassIgloo(ctx, { x: -14, z: -14, r: 2.8 });
-    iceShanty(ctx, { x: 18, z: -22, color: '#c83a2a', rot: -0.5 }); iceShanty(ctx, { x: 27, z: -14, color: '#e0b030', rot: -1.1 }); iceShanty(ctx, { x: 10, z: -34, color: '#2a6ab0', rot: -0.2 });
+    iceShanty(ctx, { x: 18, z: -22, color: '#c83a2a', rot: -0.5, enter: true }); iceShanty(ctx, { x: 27, z: -14, color: '#e0b030', rot: -1.1 }); iceShanty(ctx, { x: 10, z: -34, color: '#2a6ab0', rot: -0.2 });
     reindeer(ctx, { x: -20, z: 8, rot: 1.2 }); reindeer(ctx, { x: -23, z: 11, rot: 2.2 }); reindeer(ctx, { x: -17.5, z: 12, rot: 0.4 });
     snowmobile(ctx, { x: 9, z: 6.5, rot: 2.4 });
     stringLights(ctx, [[7, 2.1, 3], [3, 2.4, 6], [-1.5, 2.3, 6.5], [-6, 2.2, 4.5]]);
@@ -1008,8 +1010,8 @@ export const BUILDERS = {
     yacht(ctx);
     // 沉船
     const wg = new THREE.Group();
-    const hull = boatHull(46, 10, 7, 0x3a3430, 0.3); hull.material = stdMat({ color: 0x3a3430, roughness: 1 }); wg.add(hull);
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 8), stdMat({ color: 0x4a4038, roughness: 1 })); tower.position.set(0, 5, 10); wg.add(tower);
+    const hull = boatHull(46, 10, 7, 0x3a3430, 0.3); hull.material = stdMat({ map: hullTex('#4a3a30', '#2a2420', { rust: 2 }), roughness: 1 }); wg.add(hull);
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 8), stdMat({ map: paintTex('#5a4a40', { seams: 'grid', rust: 1, grime: 0.8, size: 512, seed: 61 }), roughness: 1 })); tower.position.set(0, 5, 10); wg.add(tower);
     for (const z of [-8, 4]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 14, 6), stdMat({ color: 0x3a3028 })); m.position.set(0, 9, z); m.rotation.z = 0.2; wg.add(m); }
     wg.position.set(4, -14, -26); wg.rotation.set(0.05, 0.7, 0.32); ctx.root.add(wg);
     // 沉船桅杆露出水面、潛水旗浮標、鯨魚噴氣躍身、飛魚、軍艦鳥
@@ -1050,7 +1052,7 @@ export const BUILDERS = {
     const stream = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 12), physMat({ color: 0x8fe0ff, emissive: 0x3aaaff, emissiveIntensity: 0.8, transparent: true, opacity: 0.8 }));
     stream.rotation.x = -Math.PI / 2; stream.rotation.z = -edgeA + Math.PI / 2; stream.position.set(15.5, py - 0.05, 5.2); ctx.root.add(stream);
     // 浮空小島：岩底被月光與水晶微微照亮、島頂草叢與發光小樹、邊緣垂下一縷發光細瀑
-    const rockM = stdMat({ color: 0x9a90b0, roughness: 0.9, flatShading: true, emissive: 0x2a2450, emissiveIntensity: 0.55 });
+    const rockM = photoMat('cliff', 3, 2, { color: 0xb8b0d0, roughness: 0.9, emissive: 0x2a2450, emissiveIntensity: 0.55 });
     const grassM = stdMat({ color: 0x5a9a4a, roughness: 0.9, emissive: 0x1a3a20, emissiveIntensity: 0.5 });
     const treeM = new THREE.MeshStandardMaterial({ color: 0x9a7ae8, emissive: 0x7a5aff, emissiveIntensity: 0.7 });
     const fallM = new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });

@@ -99,7 +99,7 @@ export const MAPS = [
       palette: 'atoll',
     },
     spawn: { x: 0, z: -9, yaw: 0 },
-    bounds: 20,
+    bounds: 30,
     spots: [{ x: 0, z: -58, r: 8, tag: 'reef', name: '礁緣' }, { x: 45, z: 30, r: 8, tag: 'reef', name: '東側礁緣' }, { x: -24, z: -24, r: 7, tag: 'siren', name: '人魚礁湖', special: 0x7ae8ff }],
     scenic: [{ x: 0, z: 12, name: '椰影白沙', yaw: Math.PI }, { x: -11, z: -6, name: '潟湖之心', yaw: 0.6 }],
     ambience: [['water', 1], ['wind', 0.5]],

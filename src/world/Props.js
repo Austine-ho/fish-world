@@ -1,5 +1,6 @@
 // 程序化道具庫：樹木、岩石、碼頭、木屋、船隻、燈籠、霓虹招牌…（零外部模型）
 import * as THREE from 'three';
+import { paintTex, busSideTex, busFrontTex } from './Paint.js';
 import { containerTex } from './CityKit.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stdMat, physMat, patchMaterial, WS } from '../shaders/common.glsl.js';
@@ -527,12 +528,13 @@ export function building(ctx, { x, z, y = -3, w = 10, d = 10, h = 20, color = 0x
 
 export function bus(ctx, { x, y, z, rot = 0, tilt = 0.15 }) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 2.6), stdMat({ color: 0xd8a32a, roughness: 0.6, metalness: 0.3 }));
+  // 車身：側面車窗／車門／泥痕與鏽的貼圖，車頭擋風玻璃，車頂烤漆
+  const sideM = stdMat({ map: busSideTex(), roughness: 0.55, metalness: 0.2 });
+  const sideB = stdMat({ map: (() => { const t = busSideTex().clone(); t.repeat.x = -1; t.offset.x = 1; t.needsUpdate = true; return t; })(), roughness: 0.55, metalness: 0.2 });
+  const frontM = stdMat({ map: busFrontTex(), roughness: 0.4, metalness: 0.2 });
+  const roofM = stdMat({ map: paintTex('#e8e4d8', { seams: 'v', rust: 1, grime: 0.2, size: 256, cell: 64, seed: 71 }), roughness: 0.7 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 2.6), [frontM, frontM, roofM, roofM, sideM, sideB]);
   body.position.y = 1.6; g.add(body);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.9, 2.65), stdMat({ color: 0x1b2430, roughness: 0.1, metalness: 0.6 }));
-  win.position.y = 2.3; g.add(win);
-  const rust = new THREE.Mesh(new THREE.BoxGeometry(10.02, 0.6, 2.62), stdMat({ color: 0x6b3b1d, roughness: 1 }));
-  rust.position.y = 0.4; g.add(rust);
   for (const wx of [-3.5, 3.5]) for (const wz of [-1.3, 1.3]) {
     const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 12), stdMat({ color: 0x111 })); wh.rotation.x = Math.PI / 2; wh.position.set(wx, 0.4, wz); g.add(wh);
   }

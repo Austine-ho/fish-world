@@ -74,7 +74,7 @@ export class PlayerController {
 
   _blocked(x, z, curY) {
     if (x < this.minX || x > this.maxX) return null;
-    if (this.bounds && Math.hypot(x - this.spawnPos.x, z - this.spawnPos.z) > this.bounds) return null;
+    if (this.bounds && Math.hypot(x - this.spawnPos.x, z - this.spawnPos.z) > this.bounds && !(this.world.platformAt && this.world.platformAt(x, z, this.frame || null))) return null;
     const g = this._groundAt(x, z);
     if (g === null) return null;
     if (g - curY > 0.55 || curY - g > 1.4) return null;
