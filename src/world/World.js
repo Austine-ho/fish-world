@@ -35,7 +35,7 @@ const SURFACES = {
   concrete: { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.5 },
   harbor:   { flat: 'wet_asphalt', steep: 'concrete', scale: 0.3, photo: 0.85 },
   desert:   { flat: 'sand', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.5 },
-  mud:      { flat: 'mud', steep: 'mud', scale: 0.33, photo: 0.6 },
+  mud:      { flat: 'swamp_mud', steep: 'mud', scale: 0.3, photo: 0.8 },
   road:     { flat: 'asphalt', steep: 'asphalt', scale: 0.2, photo: 0.5 },
   volcanic: { flat: 'pahoehoe', steep: 'basalt_rock', scale: 0.22, photo: 0.75 },
   snow:     { flat: 'snow', steep: 'cliff', scale: 0.3, photo: 0.5 },

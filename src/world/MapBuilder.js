@@ -164,7 +164,7 @@ function trawler(ctx) {
   const g = new THREE.Group();
   const hull = boatHull(15, 5, 3, 0x7a2a22); hull.material = stdMat({ map: hullTex('#7a2a22', '#1e2226', { rust: 1.2 }), roughness: 0.6, metalness: 0.25 }); hull.position.y = -0.3; hull.castShadow = true; g.add(hull);
   const stripe = boatHull(15.1, 5.05, 0.4, 0xe8e0d0); stripe.material = stdMat({ map: hullTex('#e8e0d0', '#e8e0d0', { rust: 0.8 }), roughness: 0.5 }); stripe.position.y = 1.0; g.add(stripe);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 12.5), photoMat('planks', 1.5, 4, { color: 0x9a8a78 })); deck.position.set(0, 1.2, -0.8); deck.receiveShadow = true; g.add(deck);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 12.5), photoMat('deck_steel', 2.2, 6, { color: 0xa8b0a8, metalness: 0.4 })); deck.position.set(0, 1.2, -0.8); deck.receiveShadow = true; g.add(deck);
   const cabinM = stdMat({ map: hullTex('#e0ddd5', '#d0ccc4', { rust: 0.7 }), roughness: 0.6 });
   const cab = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3.2), cabinM); cab.position.set(0, 2.4, 4.4); cab.castShadow = true; g.add(cab);
   const win = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.7, 2.6), stdMat({ color: 0x223, emissive: 0xffc070, emissiveIntensity: 1.2 })); win.position.set(0, 3.0, 4.4); g.add(win);
@@ -173,8 +173,8 @@ function trawler(ctx) {
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), mast.material); boom.rotation.x = 1.1; boom.position.set(0, 6, -0.8); g.add(boom);
   // 甲板雜物：漁網堆、繩捲、救生圈、魚箱、浮球
   const nt = weaveTex().clone(); nt.repeat.set(7, 5); nt.needsUpdate = true;
-  const netM = stdMat({ map: nt, color: 0x4a8a5a, roughness: 1 });
-  for (let i = 0; i < 2; i++) { const net = new THREE.Mesh(displace(new THREE.SphereGeometry(0.9, 12, 8, 0, TAU, 0, Math.PI / 2), 0.25, 2, i), netM); net.scale.set(1, 0.5, 1.4); net.position.set(i ? -1.2 : 1.2, 1.26, -4.5); net.castShadow = true; g.add(net); }
+  const netM = stdMat({ map: nt, color: 0xd8703a, roughness: 1 });
+  for (let i = 0; i < 2; i++) { const net = new THREE.Mesh(displace(new THREE.SphereGeometry(0.9, 20, 12, 0, TAU, 0, Math.PI / 2), 0.4, 3.5, i), netM); net.scale.set(0.9, 0.42, 1.2); net.position.set(i ? -1.2 : 1.2, 1.26, -4.5); net.castShadow = true; g.add(net); }
   const ropeM = stdMat({ color: 0xc8b078, roughness: 1 });
   for (const [rx, rz] of [[-1.6, 0.8], [1.7, -6.2]]) { for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.32 - k * 0.04, 0.04, 6, 20), ropeM); r.rotation.x = Math.PI / 2; r.position.set(rx, 1.3 + k * 0.07, rz); g.add(r); } }
   const ringM = stdMat({ color: 0xff5a1a, roughness: 0.6 });
@@ -198,8 +198,9 @@ function trawler(ctx) {
   });
   // 甲板工作燈：桅杆與駕駛艙前方兩盞，暴風雨夜也看得到甲板
   for (const [lx, ly, lz] of [[0, 6.2, 1.2], [0, 4.2, 1.6]]) {
-    ctx.addLight(new THREE.Vector3(lx, ly, lz), 0xfff0d8, 10, 16, g);
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xc8bca8 })); bulb.position.set(lx, ly, lz - 0.2); g.add(bulb);
+    // 光源放在燈具前方 1.6 m，艙壁不會被打成一片白；燈具本身貼在艙壁上
+    ctx.addLight(new THREE.Vector3(lx, ly, lz - 1.8), 0xfff0d8, 8, 16, g);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xc8bca8 })); bulb.position.set(lx, ly, 2.62); g.add(bulb);
   }
   trawlerExtras(ctx, g);
   lantern(ctx, { x: 1.9, y: 2.8, z: 2.9, color: 0xff4a3a, parent: g, intensity: 2, range: 4 });
@@ -858,6 +859,10 @@ export const BUILDERS = {
     for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU + ctx.rnd() * 0.15, r = 1.45 + ctx.rnd() * 0.35; chunks.push({ x: Math.cos(a) * r, y: 0.3, z: -5 + Math.sin(a) * r, s: 0.35 + ctx.rnd() * 0.3, sy: 0.45, r: ctx.rnd() * TAU }); }
     for (let i = 0; i < 9; i++) { const a = ctx.rnd() * TAU, r = 2.2 + ctx.rnd() * 1.4; chunks.push({ x: Math.cos(a) * r, y: 0.32, z: -5 + Math.sin(a) * r, s: 0.2 + ctx.rnd() * 0.25, sy: 0.6, r: ctx.rnd() * TAU }); }
     scatter(ctx, colorize(iceChunk, 0xd6e6f0), stdMat({ vertexColors: true, roughness: 0.55, metalness: 0 }), chunks, { receive: true });
+    // 冰洞周圍一大片清透黑冰：看得到冰裡的裂紋與氣泡（被掃掉雪的地方）
+    { const ice = new THREE.Mesh(new THREE.RingGeometry(1.42, 7, 48, 2), photoMat('clear_ice', 0.43, 0.43, { color: 0xc8e0f8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.95, emissive: 0x4a7aa0, emissiveIntensity: 0.6 }));
+      ice.material.emissiveMap = ice.material.map;
+      ice.rotation.x = -Math.PI / 2; ice.position.set(0, ctx.heightAt(3, -5) + 0.03, -5); ice.renderOrder = 1; ice.receiveShadow = true; ctx.root.add(ice); }
     // 冰洞內壁：半透明藍冰往下延伸
     const wallG = new THREE.CylinderGeometry(1.3, 1.15, 3, 28, 1, true); wallG.translate(0, -1.5, 0);
     const iceWall = new THREE.Mesh(wallG, stdMat({ color: 0x6a94b0, roughness: 0.3, metalness: 0, side: THREE.BackSide, emissive: 0x06182a, emissiveIntensity: 0.3 }));

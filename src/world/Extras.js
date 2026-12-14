@@ -987,7 +987,7 @@ export function propRoots(ctx, pts) {
   const parts = [];
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; const r = new THREE.TorusGeometry(0.9 + (k % 3) * 0.25, 0.05, 5, 10, Math.PI); r.rotateY(a); r.translate(Math.cos(a + Math.PI / 2) * 0.1, -0.2, Math.sin(a + Math.PI / 2) * 0.1); parts.push(nm(r)); }
   const geo = mergeGeometries(parts);
-  const im = new THREE.InstancedMesh(geo, stdMat({ color: 0x4a3a2c, roughness: 1 }), pts.length), m4 = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, photoMat('mangrove_bark', 1, 4, { color: 0xb0a090 }), pts.length), m4 = new THREE.Matrix4();
   pts.forEach((p, i) => { m4.makeRotationY(Math.random() * TAU); m4.setPosition(p.x, ctx.waterLevel, p.z); m4.scale(new THREE.Vector3(p.s, p.s * 1.2, p.s)); im.setMatrixAt(i, m4); });
   im.castShadow = true; ctx.root.add(im);
 }
@@ -1157,7 +1157,7 @@ export function glassIgloo(ctx, { x, z, r = 2.6 }) {
 }
 export function iceShanty(ctx, { x, z, color = '#b83a2a', rot = 0 }) {
   const y = ctx.heightAt(x, z), g = new THREE.Group();
-  const wall = stdMat({ map: photoMat('planks', 1, 1).map, color: new THREE.Color(color), roughness: 0.8 });
+  const wall = photoMat('log_wall', 1.2, 1, { color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55) });
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2, 2), wall); body.position.y = 1; g.add(body);
   const roofG = new THREE.CylinderGeometry(0.01, 1.8, 2.6, 4, 1); roofG.rotateY(Math.PI / 4); roofG.scale(1, 0.35, 0.85);
   const roof = new THREE.Mesh(roofG, stdMat({ color: 0x2a2a2a, roughness: 0.7 })); roof.position.y = 2.4; g.add(roof);
@@ -1429,9 +1429,19 @@ export function spiritTree(ctx, { x, z, s = 1 }) {
   const trunk = new THREE.Mesh(displace(new THREE.CylinderGeometry(0.5, 1.1, 6, 10, 6), 0.12, 1.2, 3), bark); trunk.position.y = 3; g.add(trunk);
   const branches = [];
   for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 4, 6), bark); b.position.set(Math.cos(a) * 1.4, 6.6, Math.sin(a) * 1.4); b.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(b); branches.push([Math.cos(a) * 3, 7.6, Math.sin(a) * 3]); }
-  const leafM = keep(new THREE.MeshStandardMaterial({ color: 0x8a6ad8, emissive: 0x7a4aff, emissiveIntensity: 0.55, roughness: 0.7 }));
-  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + 0.3, r = 2 + (k % 3) * 0.8; const c = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.6 + (k % 2) * 0.5, 1), 0.25, 1.4, k), leafM); c.position.set(Math.cos(a) * r, 8 + (k % 3) * 0.7, Math.sin(a) * r); g.add(c); }
-  const top = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(2.4, 1), 0.2, 1.2, 9), leafM); top.position.y = 9.6; g.add(top);
+  // 樹冠：數百片小葉團組成的發光花冠（粉紫、淡藍交錯，像夜裡的櫻花），不再是一大塊紫色
+  const leafM = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }));
+  const nL = 420, leafG = displace(new THREE.IcosahedronGeometry(0.34, 0), 0.3, 3, 2);
+  const leaves = new THREE.InstancedMesh(leafG, leafM, nL), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cc = new THREE.Color();
+  const pal = [0xc8a0ff, 0xff9ad8, 0x9ad8ff, 0xe8c8ff];
+  for (let i = 0; i < nL; i++) {
+    const u = Math.random() * TAU, v = Math.acos(1 - Math.random() * 1.15), rr = 3.6 * (0.75 + Math.random() * 0.3);
+    const px = Math.sin(v) * Math.cos(u) * rr * 1.15, py = 7.6 + Math.cos(v) * rr * 0.7, pz = Math.sin(v) * Math.sin(u) * rr * 1.15;
+    e.set(Math.random() * 3, Math.random() * 3, 0); q.setFromEuler(e); const sc = 0.6 + Math.random() * 0.8;
+    m4.compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(sc, sc * 0.6, sc)); leaves.setMatrixAt(i, m4);
+    leaves.setColorAt(i, cc.setHex(pal[(Math.random() * pal.length) | 0]).multiplyScalar(0.55 + Math.random() * 0.45));
+  }
+  g.add(leaves);
   // 垂掛的發光果實／小燈
   const fruitM = keep(new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }));
   const lineM = new THREE.LineBasicMaterial({ color: 0x6a5a7a });
@@ -1439,7 +1449,7 @@ export function spiritTree(ctx, { x, z, s = 1 }) {
   for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, r = 1.5 + Math.random() * 3; const fx = Math.cos(a) * r, fz = Math.sin(a) * r, fy = 7.2 - Math.random() * 1.5; const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), fruitM); f.position.set(fx, fy, fz); g.add(f); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fx, fy, fz), new THREE.Vector3(fx, 7.8, fz)]), lineM)); fruits.push({ f, ph: Math.random() * 6 }); }
   g.position.set(x, y - 0.2, z); g.scale.setScalar(s); g.traverse((o) => (o.castShadow = o.isMesh)); ctx.root.add(g);
   ctx.addLight(new THREE.Vector3(x, y + 7 * s, z), 0xb090ff, 8, 16);
-  ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leafM.emissiveIntensity = 0.5 + Math.sin(t * 0.6) * 0.1; });
+  ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leafM.opacity = 0.85 + Math.sin(t * 0.6) * 0.07; leaves.rotation.y = Math.sin(t * 0.2) * 0.03; });
   ctx.addCollider(x, z, 1.2 * s);
 }
 export function skyLanterns(ctx, { n = 30, r = 60, y0 = -20, y1 = 70 }) {
@@ -1465,7 +1475,7 @@ export function skyManta(ctx, { y = -12, r = 70, speed = 0.05, s = 6 }) {
 }
 export function ruinArch(ctx, { x, z, rot = 0 }) {
   const y = ctx.heightAt(x, z), g = new THREE.Group();
-  const st = photoMat('rock', 0.6, 1.2, { color: 0xb8b0c8 });
+  const st = photoMat('ancient_stone', 0.8, 1.6, { color: 0xc8c0d8 });
   for (const sx of [-1.6, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 4.2, 10), st); c.position.set(sx, 2.1, 0); g.add(c); }
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.6, 1), st); lintel.position.y = 4.5; lintel.rotation.z = 0.05; g.add(lintel);
   const rune = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), keep(new THREE.MeshBasicMaterial({ color: 0x8ad8ff, toneMapped: false, side: THREE.DoubleSide }))); rune.position.set(0, 4.5, 0.51); g.add(rune);
