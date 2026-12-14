@@ -504,10 +504,10 @@ export const BUILDERS = {
     const stal = new THREE.ConeGeometry(0.45, 3, 10, 8); displace(stal, 0.12, 2.5, 4); stal.rotateX(Math.PI); stal.translate(0, -1.5, 0);
     const sp = [];
     for (let i = 0; i < 90; i++) { const a = ctx.rnd() * TAU, r = 6 + ctx.rnd() * 26; const x = Math.cos(a) * r, z = -8 + Math.sin(a) * r; sp.push({ x, y: ceil(x, z) + 0.3, z, s: 0.5 + ctx.rnd() * 1.4, r: 0 }); }
-    scatter(ctx, stal, photoMat('cave_flowstone', 1, 2, { color: 0x8a8278, emissive: 0x0a2420, emissiveIntensity: 1 }), sp);
+    scatter(ctx, stal, photoMat('cave_flowstone', 1, 2, { color: 0x6e6a64, emissive: 0x0a2420, emissiveIntensity: 1 }), sp);
     const sgm = placeOnTerrain(ctx, 40, { x: 0, z: -8, w: 60, d: 60 }, (x, z, h) => h > 0.6 && h < 6 && Math.hypot(x, z - 4) > 4, 0.4, 1.2);
-    { const sg = new THREE.ConeGeometry(0.55, 2.4, 10, 8); displace(sg, 0.14, 2.2, 9); const sg2 = new THREE.ConeGeometry(0.3, 1.4, 8, 5); displace(sg2, 0.12, 3, 2); sg2.translate(0.45, -0.4, 0.2);
-      scatter(ctx, merge([sg.translate(0, 1.1, 0), sg2]), photoMat('cave_flowstone', 1, 2, { color: 0x8a8278 }), sgm); }
+    { const sg = new THREE.ConeGeometry(0.55, 2.4, 12, 10); displace(sg, 0.22, 2.6, 9); const sg2 = new THREE.ConeGeometry(0.3, 1.4, 8, 5); displace(sg2, 0.12, 3, 2); sg2.translate(0.45, -0.4, 0.2);
+      scatter(ctx, merge([sg.translate(0, 1.1, 0), sg2]), photoMat('cave_flowstone', 1, 2, { color: 0x6e6a64 }), sgm); }
     sgm.forEach((p) => ctx.addCollider(p.x, p.z, 0.5 * p.s));
     plants(ctx, 'mossRock', 36, { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > -0.6 && h < 5 && Math.hypot(x, z - 6) > 5, 0.6, 1.8, { shadow: true, collide: true, tint: 0x8a9a8a });
     // 螢光苔蘚

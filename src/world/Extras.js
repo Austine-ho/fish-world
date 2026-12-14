@@ -378,6 +378,16 @@ export function explorerCamp(ctx, { x, z, rot = 0 }) {
     flame.scale.set(1, 0.85 + Math.sin(t * 30) * 0.15, 1);
   });
   ctx.addCollider(x, z, 1.6);
+  // 互動：戴上探險者留下的頭燈（照亮眼前的洞穴）
+  const hp = helm.getWorldPosition(new THREE.Vector3());
+  const beam = new THREE.SpotLight(0xfff2dc, 0, 26, 0.42, 0.55, 1.3); beam.visible = false; ctx.root.add(beam); ctx.root.add(beam.target);
+  let worn = false;
+  ctx.addInteract({ x: hp.x, z: hp.z, r: 1.6, label: () => (worn ? '摘下頭燈放回去' : '戴上探險者的頭燈'), use: (game) => {
+    worn = !worn; helm.visible = brim.visible = hl.visible = !worn; beam.visible = worn; beam.intensity = worn ? 60 : 0;
+    if (worn) game.toast?.('戴上頭燈了，往洞穴深處照照看。');
+  } });
+  const fwd = new THREE.Vector3();
+  ctx.animate(() => { if (!worn) return; const cam = ctx.world.camera; beam.position.copy(cam.position); cam.getWorldDirection(fwd); beam.target.position.copy(cam.position).addScaledVector(fwd, 8); });
 }
 
 // ---------- 紅樹林：高腳屋（木牆、鐵皮屋頂、窗光、晾網、小碼頭與舢舨） ----------
@@ -669,9 +679,15 @@ export function beachBits(ctx, pts) {
   const sg = new THREE.ExtrudeGeometry(star, { depth: 0.025, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); sg.rotateX(-Math.PI / 2);
   const shell = new THREE.SphereGeometry(0.07, 10, 6, 0, TAU, 0, Math.PI / 2); shell.scale(1, 0.6, 1.3);
   const cols = [0xe86a3a, 0xf0a040, 0xc84a6a];
+  const got = { n: 0 }; const total = pts.length;
   pts.forEach((p, i) => {
     const m = new THREE.Mesh(i % 3 === 2 ? shell : sg, stdMat({ color: i % 3 === 2 ? 0xf4e8d8 : cols[i % 3], roughness: 0.7 }));
     m.position.set(p.x, ctx.heightAt(p.x, p.z) + 0.01, p.z); m.rotation.y = Math.random() * TAU; m.scale.setScalar(0.8 + Math.random() * 0.6); ctx.root.add(m);
+    // 互動：撿起海星／貝殼
+    const it = ctx.addInteract({ x: p.x, z: p.z, r: 1.0, label: i % 3 === 2 ? '撿起貝殼' : '撿起海星', when: () => m.visible, use: (game) => {
+      m.visible = false; got.n++;
+      game.toast?.(got.n >= total ? `海灘上的 ${total} 個寶貝全部撿齊了！` : `撿到了！（${got.n} / ${total}）`);
+    } });
   });
 }
 // 邊架艇（獨木舟＋浮桿）
@@ -771,6 +787,16 @@ export function vendingMachine(ctx, { x, z, y, rot = 0, color = 0x2a6ad8 }) {
   const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.18), stdMat({ color: 0x111 })); slot.position.set(-0.08, 0.3, 0.41); g.add(slot);
   g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
   ctx.addCollider(x, z, 0.7);
+  // 互動：投幣買一罐飲料（罐子從出貨口掉出來）
+  const DRINKS = ['冰檸檬茶', '波子汽水', '鴛鴦奶茶', '凍咖啡', '菊花茶'];
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), stdMat({ color: 0xd83a2a, metalness: 0.7, roughness: 0.3 })); can.rotation.z = Math.PI / 2; can.visible = false; g.add(can);
+  let drop = -1;
+  const front = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+  ctx.addInteract({ x: x + front.x * 1.1, z: z + front.z * 1.1, r: 1.1, label: '投幣買飲料', use: (game) => {
+    const d = DRINKS[(Math.random() * DRINKS.length) | 0]; can.material.color.setHSL(Math.random(), 0.7, 0.5); drop = 0; can.visible = true;
+    game.toast?.(`叮！掉出一罐${d}。`);
+  } });
+  ctx.animate(() => { if (drop < 0) return; drop += 1 / 60; can.position.set(-0.08, Math.max(0.27, 1.0 - drop * drop * 6), 0.3); if (drop > 3) { drop = -1; can.visible = false; } });
 }
 export function drones(ctx, { x, z, y = 25, n = 5, r = 40 }) {
   const list = [];
@@ -1182,6 +1208,9 @@ export function reindeer(ctx, { x, z, rot = 0 }) {
   for (const [lx, lz] of [[-0.18, 0.45], [0.18, 0.45], [-0.18, -0.45], [0.18, -0.45]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.85, 5), fur); l.position.set(lx, 0.45, lz); g.add(l); }
   g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
   const ph = Math.random() * 9;
+  let pet = -1;
+  ctx.addInteract({ x, z, r: 2.0, label: '摸摸馴鹿', use: (game) => { pet = 0; game.toast?.(['馴鹿舒服地閉上眼睛。', '馴鹿用鼻子蹭了蹭你的手套。', '馴鹿噴了一口白氣。'][(Math.random() * 3) | 0]); } });
+  ctx.animate(() => { if (pet < 0) return; pet += 1 / 60; hp.rotation.z = Math.sin(pet * 9) * 0.25 * Math.max(0, 1 - pet / 1.5); if (pet > 1.5) { pet = -1; hp.rotation.z = 0; } });
   ctx.animate((t) => { const k = Math.sin(t * 0.25 + ph); const down = k > 0.2 ? 1 : 0; hp.position.y += ((down ? 0.6 : 1.55) - hp.position.y) * 0.03; hp.rotation.x += ((down ? 0.9 : 0) - hp.rotation.x) * 0.03; neck.rotation.x = 0.7 + (1.55 - hp.position.y) * 0.8; });
   ctx.addCollider(x, z, 0.8);
 }
@@ -1549,6 +1578,16 @@ export function spiritTree(ctx, { x, z, s = 1 }) {
   ctx.addLight(new THREE.Vector3(x, y + 7 * s, z), 0xb090ff, 8, 16);
   ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leafM.opacity = 0.85 + Math.sin(t * 0.6) * 0.07; leaves.rotation.y = Math.sin(t * 0.2) * 0.03; });
   ctx.addCollider(x, z, 1.2 * s);
+  // 互動：在靈樹下許願、放飛一盞天燈
+  const lGeo = new THREE.CylinderGeometry(0.35, 0.25, 0.7, 10, 1, true), lMat = keep(new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xff9a40, emissiveIntensity: 2.2, side: THREE.DoubleSide }));
+  const flying = [];
+  ctx.addInteract({ x: x + 1.8 * s, z: z + 1.8 * s, r: 2.6, label: '許個願，放飛一盞天燈', use: (game) => {
+    if (flying.length >= 6) return;
+    const p = game.player.pos; const m = new THREE.Mesh(lGeo, lMat); m.position.set(p.x, p.y + 1.4, p.z); ctx.root.add(m);
+    flying.push({ m, t: 0, dx: (Math.random() - 0.5) * 0.6, ph: Math.random() * 6 });
+    game.toast?.('天燈帶著你的願望慢慢升上星空。');
+  } });
+  ctx.animate((t) => { for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.t += 1 / 60; f.m.position.y += 0.6 / 60 + f.t * 0.002; f.m.position.x += (f.dx + Math.sin(t * 0.5 + f.ph) * 0.3) / 60; f.m.rotation.y += 0.004; if (f.t > 60) { ctx.root.remove(f.m); flying.splice(i, 1); } } });
 }
 export function skyLanterns(ctx, { n = 30, r = 60, y0 = -20, y1 = 70 }) {
   const geo = new THREE.CylinderGeometry(0.35, 0.25, 0.7, 8); const m = keep(new THREE.MeshStandardMaterial({ color: 0xffc890, emissive: 0xff8a30, emissiveIntensity: 1.8, roughness: 0.8 }));
