@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage } from './Extras.js';
+import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage, fireflyTrees, nightEyes, waterMist } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -714,6 +714,10 @@ export const BUILDERS = {
     const rp = placeOnTerrain(ctx, 60 * F(), { x: 0, z: 0, w: 70, d: 70 }, (x, z, h) => Math.hypot(x, z) > 7 && h > -1.8 && h < -0.2, 0.8, 1.6);
     propRoots(ctx, rp);
     floatLanterns(ctx, { n: 26, r: 28 });
+    // 同步閃爍的螢火蟲樹、水邊反光的動物眼睛、水面低霧
+    fireflyTrees(ctx, mangPts.filter((p) => { const d = Math.hypot(p.x, p.z); return d > 12 && d < 34; }).slice(0, 7).map((p) => ({ ...p, y: -0.5 })));
+    { const eyes = []; for (let k = 0; k < 400 && eyes.length < 9; k++) { const a = ctx.rnd() * TAU, r = 10 + ctx.rnd() * 18, x = Math.cos(a) * r, z = Math.sin(a) * r; const h = ctx.heightAt(x, z); if (h > -0.6 && h < 0.4) eyes.push([x, Math.max(h, 0) + (eyes.length % 3 === 0 ? 0.08 : 0.5 + ctx.rnd() * 1.2), z, eyes.length % 3 === 0 ? 0.24 : 0.14, eyes.length % 3 === 0 ? 1 : 0]); } nightEyes(ctx, eyes); }
+    waterMist(ctx, { r: 55, y: 0.25, n: 3, opacity: 0.3 });
     ctx.scene.add(createParticles({ count: 160, area: [24, 3, 24], center: [0, 1.2, 0], color: 0xe8ff6a, size: 0.16, mode: 3, speed: 0.5, follow: true }));
   },
 

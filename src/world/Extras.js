@@ -1678,3 +1678,59 @@ export function hkShopfront(ctx, { x, z, y = 0, w = 5.5, floors = 4, rot = 0, ne
   ctx.addCollider(x, z - Math.cos(rot) * 3, Math.max(w / 2, 3));
   return g;
 }
+
+// ---------- 08 紅樹林夜色 ----------
+// 同步閃爍的螢火蟲樹（馬來西亞紅樹林的真實奇景：整棵樹的螢火蟲一起亮、一起暗）
+const glowDot = () => once('glowDot', () => cnv(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.25, 'rgba(220,255,120,.8)'); gr.addColorStop(1, 'rgba(160,255,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }));
+export function fireflyTrees(ctx, pts, { n = 90 } = {}) {
+  const trees = [];
+  for (const p of pts) {
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 2.6 * (p.s || 1), h = 2.2 + Math.random() * 3.2 * (p.s || 1);
+      pos[i * 3] = p.x + Math.cos(a) * r; pos[i * 3 + 1] = (p.y ?? 0) + h; pos[i * 3 + 2] = p.z + Math.sin(a) * r;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ map: glowDot(), size: 0.6, color: 0xd8ff7a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: true });
+    const pt = new THREE.Points(geo, mat); ctx.root.add(pt); trees.push({ pt, ph: Math.random() * 0.25 });
+  }
+  let night = 1;
+  ctx.onLighting((st) => { night = st.night; });
+  ctx.animate((t) => {
+    // 節奏：亮 0.35 秒、暗 0.55 秒；整群幾乎同步，只差一點點
+    for (const tr of trees) { const c = ((t + tr.ph) % 0.9) / 0.9; const k = c < 0.38 ? Math.sin(c / 0.38 * Math.PI) : 0; tr.pt.material.opacity = (0.12 + k * 0.88) * Math.max(0.15, night); tr.pt.visible = night > 0.2; }
+  });
+}
+// 夜裡水邊反光的動物眼睛：一對對亮點，偶爾眨眼、偶爾消失換位置
+export function nightEyes(ctx, list) {
+  const m = keep(new THREE.MeshBasicMaterial({ color: 0xffd84a, toneMapped: false, transparent: true }));
+  const red = keep(new THREE.MeshBasicMaterial({ color: 0xff6a3a, toneMapped: false, transparent: true }));
+  const g0 = new THREE.SphereGeometry(0.045, 8, 6);
+  const pairs = [];
+  list.forEach(([x, y, z, gap = 0.16, kind = 0], i) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0, y, 0);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(g0, kind ? red : m); e.position.x = s * gap / 2; g.add(e); }
+    ctx.root.add(g); pairs.push({ g, ph: Math.random() * 20, sp: 0.7 + Math.random() * 0.6 });
+  });
+  let night = 1;
+  ctx.onLighting((st) => { night = st.night; });
+  ctx.animate((t) => {
+    for (const p of pairs) {
+      const c = (t * p.sp + p.ph) % 14;
+      const on = night > 0.4 && c < 9;              // 每 14 秒裡有 5 秒不見（走開了）
+      const blink = (c % 3.1) < 0.12 ? 0.1 : 1;     // 眨眼
+      p.g.visible = on; p.g.scale.set(1, blink, 1);
+    }
+  });
+}
+// 水面低霧：幾層緩慢漂移的霧片，貼著水面
+const mistTex = () => once('mistTex', () => cnv(256, 256, (g) => { for (let i = 0; i < 40; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 30 + Math.random() * 60; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); } }));
+export function waterMist(ctx, { r = 60, y = 0.3, n = 3, color = 0xc8d8d0, opacity = 0.35 } = {}) {
+  const layers = [];
+  for (let i = 0; i < n; i++) {
+    const t = mistTex().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.needsUpdate = true;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: t, color, transparent: true, opacity: opacity * (1 - i * 0.2), depthWrite: false, fog: true }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y + i * 0.45; m.renderOrder = 2; ctx.root.add(m); layers.push({ t, sp: (i % 2 ? -1 : 1) * (0.004 + i * 0.002) });
+  }
+  ctx.animate(() => { for (const l of layers) { l.t.offset.x += l.sp / 60; l.t.offset.y += l.sp * 0.4 / 60; } });
+}
