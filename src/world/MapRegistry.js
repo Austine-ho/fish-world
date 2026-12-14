@@ -232,7 +232,7 @@ export const MAPS = [
     id: '10', name: '火山地熱硫磺湖', type: '黑色冷卻熔岩岸', price: 6800, vehicle: null,
     desc: '岩漿的紅光與冷冽月光在黃綠硫磺湖面交會，濃密白煙從水面蒸騰而起。',
     time: 22.5, weather: 'clear', weathers: ['clear', 'fog'],
-    sky: { azimuth: 0.2, clouds: 0.25, moon: 3, milky: true, nightAmb: 0.34 },
+    sky: { azimuth: 0.2, clouds: 0.25, moon: 3.6, milky: true, nightAmb: 0.5 },
     fog: { density: 0.006, height: 0, falloff: 0.08, color: 0x4a3030, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.5, absorb: [0.9, 0.5, 1.6], scatter: [0.018, 0.028, 0.008], detail: 0.45 },
     terrain: {

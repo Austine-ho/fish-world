@@ -1085,10 +1085,10 @@ export function lavaCracks(ctx, list) {
 export function sulfurVent(ctx, { x, z, s = 1 }) {
   const y = ctx.heightAt(x, z);
   const g = new THREE.Group();
-  const crystM = photoMat('sulfur_crust', 1, 1, { color: 0xfff0a0, emissive: 0x302400, emissiveIntensity: 0.4 });
+  const crystM = photoMat('sulfur_crust', 1, 1, { color: 0xe8e0a0, emissive: 0x302400, emissiveIntensity: 0.4 });
   const needle = keep(new THREE.MeshStandardMaterial({ color: 0xfff060, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85, emissive: 0x605000, emissiveIntensity: 0.5 }));
   for (let k = 0; k < 14; k++) { const a = Math.random() * TAU, r = 0.3 + Math.random() * 0.9; const nd = new THREE.Mesh(new THREE.ConeGeometry(0.035 + Math.random() * 0.04, 0.25 + Math.random() * 0.35, 5), needle); nd.position.set(Math.cos(a) * r, 0.12, Math.sin(a) * r); nd.rotation.set((Math.random() - 0.5) * 0.9, 0, (Math.random() - 0.5) * 0.9); g.add(nd); }
-  for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(0.4 + Math.random() * 0.4, 2), 0.2, 3, k), crystM); const a = k / 7 * TAU; c.position.set(Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9); c.scale.y = 0.6; g.add(c); }
+  for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(0.4 + Math.random() * 0.4, 2), 0.2, 3, k), crystM); const a = k / 7 * TAU; c.position.set(Math.cos(a) * 0.9, 0.0, Math.sin(a) * 0.9); c.scale.y = 0.3; g.add(c); }
   const flameTex = once('blueFlame', () => cnv(64, 128, (gg) => { const gr = gg.createRadialGradient(32, 100, 2, 32, 80, 60); gr.addColorStop(0, 'rgba(220,240,255,1)'); gr.addColorStop(0.25, 'rgba(60,140,255,.9)'); gr.addColorStop(0.7, 'rgba(20,60,255,.3)'); gr.addColorStop(1, 'rgba(0,0,255,0)'); gg.fillStyle = gr; gg.beginPath(); gg.moveTo(32, 2); gg.bezierCurveTo(60, 50, 60, 110, 32, 126); gg.bezierCurveTo(4, 110, 4, 50, 32, 2); gg.fill(); }));
   const fl = []; for (let k = 0; k < 5; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); sp.center.set(0.5, 0.05); sp.position.set((Math.random() - 0.5) * 0.8, 0.1, (Math.random() - 0.5) * 0.8); g.add(sp); fl.push({ sp, ph: Math.random() * 6 }); }
   g.position.set(x, y, z); g.scale.setScalar(s); ctx.root.add(g);
