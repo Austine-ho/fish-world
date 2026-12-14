@@ -92,12 +92,12 @@ function smokeTex() {
   }, 64, 64));
 }
 
-export function campfireReal(ctx, { x, z }) {
-  const y = ctx.heightAt(x, z);
+export function campfireReal(ctx, { x, z, y = null, bare = false, power = 1, range = 12 }) {
+  y ??= ctx.heightAt(x, z);
   const g = new THREE.Group();
   // 石圈
   const stoneM = stdMat({ color: 0x7a7670, roughness: 0.9 }, { surface: { flat: 'rock', steep: 'rock', scale: 2.5, photo: 0.6 } });
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < (bare ? 0 : 11); i++) {
     const a = (i / 11) * TAU;
     const geo = new THREE.IcosahedronGeometry(0.16 + Math.random() * 0.06, 1);
     const st = new THREE.Mesh(geo, stoneM); st.scale.set(1.2, 0.75, 1); st.position.set(Math.cos(a) * 0.62, 0.07, Math.sin(a) * 0.62); st.rotation.set(Math.random(), Math.random() * 3, Math.random());
@@ -106,7 +106,7 @@ export function campfireReal(ctx, { x, z }) {
   // 交叉木柴（燒焦端）
   const bark = barkMat(1, 1, 0x8a7a68);
   const charM = stdMat({ color: 0x15110e, roughness: 1, emissive: 0xff4a10, emissiveIntensity: 0.6 });
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (bare ? 0 : 6); i++) {
     const a = (i / 6) * TAU;
     const log = new THREE.Group();
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.85, 8), bark); log.add(m);
@@ -124,9 +124,9 @@ export function campfireReal(ctx, { x, z }) {
   const smm = new THREE.SpriteMaterial({ map: smokeTex(), depthWrite: false, transparent: true, color: 0x9a9890 });
   for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(smm.clone()); g.add(s); smoke.push({ s, t: Math.random() * 4 }); }
   g.position.set(x, y, z);
-  ctx.root.add(g); ctx.addCollider(x, z, 0.8);
+  ctx.root.add(g); if (!bare) ctx.addCollider(x, z, 0.8);
   g.traverse((c) => { if (c.isMesh && c !== embers) c.castShadow = true; });
-  const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10, 12);
+  const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10, range);
   let last = 0;
   ctx.animate((t) => {
     const dt = Math.min(0.05, t - last || 0.016); last = t;
@@ -151,7 +151,7 @@ export function campfireReal(ctx, { x, z }) {
       p.s.scale.setScalar(0.5 + k * 2.2);
       p.s.material.opacity = Math.sin(k * Math.PI) * 0.22;
     }
-    if (light) light.intensity = 30 * (0.85 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.07);
+    if (light) light.intensity = 30 * power * (0.85 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.07);
   });
   return g;
 }

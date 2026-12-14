@@ -137,7 +137,7 @@ export const MAPS = [
     desc: '高飽和霓虹招牌倒映在積水碼頭上，雨絲劃過濃霧中的體積光。',
     time: 23, weather: 'rain', weathers: ['rain', 'clear', 'fog'],
     sky: { azimuth: 0, clouds: 0.95, brightness: 0.6, horizon: 0x3a1a4a, mix: 0.7 },
-    fog: { density: 0.014, height: 0, falloff: 0.06, color: 0x2a1838, colorMix: 0.85 },
+    fog: { density: 0.009, height: 0, falloff: 0.06, color: 0x1e1a2c, colorMix: 0.7 },
     water: { level: 0, waves: [W(10, 12, 0.05), W(70, 6, 0.04), W(-40, 3, 0.03)], speed: 0.8, absorb: [0.9, 0.55, 0.45], scatter: [0.01, 0.015, 0.025], detail: 0.4 },
     terrain: {
       size: 300, height: (x, z) => {
@@ -177,7 +177,7 @@ export const MAPS = [
     spots: [{ x: 0, z: -26, r: 8, tag: 'deep', name: '綠洲深處' }],
     scenic: [{ x: 14, z: -10, name: '火燒雲倒影', yaw: 0.2 }, { x: -12, z: -4, name: '棕櫚剪影', yaw: -0.5 }],
     ambience: [['wind', 1], ['water', 0.4]],
-    grade: { sat: 1.15, contrast: 1.08, bloom: 0.5, haze: 1, tint: [1.05, 0.98, 0.9] },
+    grade: { sat: 1.15, contrast: 1.08, bloom: 0.5, haze: 0, tint: [1.05, 0.98, 0.9] },
   },
   {
     id: '07', name: '暴風雨遠洋漁船', type: '搖晃的遠洋拖網船', price: 3800, vehicle: 'trawler',
@@ -232,7 +232,7 @@ export const MAPS = [
     id: '10', name: '火山地熱硫磺湖', type: '黑色冷卻熔岩岸', price: 6800, vehicle: null,
     desc: '岩漿的紅光與冷冽月光在黃綠硫磺湖面交會，濃密白煙從水面蒸騰而起。',
     time: 22.5, weather: 'clear', weathers: ['clear', 'fog'],
-    sky: { azimuth: 0.2, clouds: 0.3, moon: 1.4 },
+    sky: { azimuth: 0.2, clouds: 0.25, moon: 3, milky: true, nightAmb: 0.34 },
     fog: { density: 0.006, height: 0, falloff: 0.08, color: 0x4a3030, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.5, absorb: [0.5, 0.3, 1.1], scatter: [0.06, 0.1, 0.02], detail: 0.3 },
     terrain: {

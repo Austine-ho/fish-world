@@ -1,5 +1,6 @@
 // 程序化道具庫：樹木、岩石、碼頭、木屋、船隻、燈籠、霓虹招牌…（零外部模型）
 import * as THREE from 'three';
+import { containerTex } from './CityKit.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stdMat, physMat, patchMaterial, WS } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
@@ -481,14 +482,7 @@ export function streetLight(ctx, { x, y, z, tilt = 0, on = true, color = 0xffc77
 }
 
 export function container(ctx, { x, y, z, rot = 0, color = 0xb5432f }) {
-  const mat = M('cont' + color, () => {
-    const t = canvasTex('cont' + color, 256, 128, (g, w, h) => {
-      g.fillStyle = '#' + new THREE.Color(color).getHexString(); g.fillRect(0, 0, w, h);
-      for (let x2 = 0; x2 < w; x2 += 10) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x2, 0, 3, h); }
-      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(90,50,20,${Math.random() * 0.3})`; g.fillRect(Math.random() * w, Math.random() * h, 6, 12); }
-    });
-    return stdMat({ map: t, roughness: 0.55, metalness: 0.5 });
-  });
+  const mat = M('cont' + color, () => stdMat({ map: containerTex(color), roughness: 0.6, metalness: 0.35 }));
   const m = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.45), mat);
   m.position.set(x, y + 1.3, z); m.rotation.y = rot; m.castShadow = true; m.receiveShadow = true;
   ctx.root.add(m);

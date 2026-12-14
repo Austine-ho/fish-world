@@ -187,7 +187,7 @@ export function computeSkyState(hour, map, weather) {
   const isNight = sunDir.y < -0.03;
   const lightDir = isNight ? moonDir : sunDir.clone().setY(Math.max(sunDir.y, 0.04)).normalize();
   const lightColor = isNight ? C(0x8fa6d8) : k.sun.clone();
-  let lightI = isNight ? 0.32 * (sky.moon ?? 1) * dark : sunI;
+  let lightI = isNight ? 0.42 * (sky.moon ?? 1) * dark : sunI;
   const cloudColor = hor.clone().lerp(new THREE.Color(1, 1, 1), 0.35 * (1 - night)).multiplyScalar(0.9);
   return {
     hour, sunDir, moonDir, lightDir, lightColor, lightI,
@@ -196,7 +196,7 @@ export function computeSkyState(hour, map, weather) {
     cloud, night, stars: Math.max(night, sky.alwaysStars ? 1 : 0) * (cloud > 0.85 ? 0.1 : 1),
     milky: sky.milky ? 1 : 0.25, aurora: sky.aurora ? THREE.MathUtils.smoothstep(night, 0.3, 0.9) * 1.2 : 0,
     sunDisk: k.sun.clone().multiplyScalar(sunI > 0.1 ? 1 : 0),
-    cloudColor, ambient: Math.max(0.12, (1 - night) * 0.55 * dark + night * 0.12),
+    cloudColor, ambient: Math.max(0.12, (1 - night) * 0.55 * dark + night * (sky.nightAmb ?? 0.2)),
     horizonFog: Math.min(1, (fog.density ?? 0.004) * fogMul * 55),
   };
 }
