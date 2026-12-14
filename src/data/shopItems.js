@@ -110,6 +110,12 @@ export const MEALS = [
   { id: 'meal_perfect', name: '完美烤魚加持', buff: { rare: 1.3, wait: 0.85 } },
   { id: 'meal_good', name: '烤魚加持', buff: { rare: 1.15 } },
   { id: 'meal_chili', name: '麻辣烤魚加持', buff: { reel: 1.25, rare: 1.1 } },
+  // 地圖小互動給的每日小加持
+  { id: 'treat_tea', name: '薄荷茶提神', buff: { wait: 0.85 } },
+  { id: 'treat_fire', name: '營火暖身', buff: { reel: 1.15 } },
+  { id: 'treat_wish', name: '許願加持', buff: { rare: 1.15 } },
+  { id: 'treat_flute', name: '笛聲引魚', buff: { wait: 0.88 } },
+  { id: 'treat_drink', name: '冰飲提神', buff: { reel: 1.1 } },
 ];
 
 export const PERK_NAMES = { bubble: '完美拋竿範圍↑', jump: '壓竿時間↑', size: '大魚機率↑', calm: '暴衝預警↑', coin: '收購價 +10%', escape: '不易脫鉤', luck: '寶物機率 ×2' };

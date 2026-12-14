@@ -1,5 +1,6 @@
 // 遊戲主循環與狀態機：Lobby / Play / Catch / Photo
 import { License } from './core/License.js';
+import { Reward } from './gameplay/Rewards.js';
 import * as THREE from 'three';
 import './ui/ui.css';
 import { Quality, isTouch } from './core/Quality.js';
@@ -244,6 +245,7 @@ class Game {
   useAct() {
     const a = this.nearAct; if (!a) return;
     try { a.use(this); } catch (e) { console.error(e); }
+    if (a.fun) Reward.found(this, `${this.world.map?.id}:${a.fun}`);
     this._actLbl = null; // 狀態可能改變，下一幀重畫按鈕文字
   }
 

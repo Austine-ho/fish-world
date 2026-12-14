@@ -23,6 +23,8 @@ function defaults() {
     photos: [],       // { id, map, spot, date, img }
     scenic: [],       // 已拍攝的打卡點 id
     collect: {},      // 地圖上撿到的小東西：key -> 已撿的編號陣列
+    found: [],        // 發現過的地圖小互動（地圖:代號）
+    daily: {},        // 每日一次的小獎勵：key -> 日期
     titles: [],
     title: '',
     milestones: [],

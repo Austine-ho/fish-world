@@ -9,6 +9,7 @@ import { photoMat, weaveTex, hullTex } from './CityKit.js';
 import { displace } from './Props.js';
 import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
+import { Reward } from '../gameplay/Rewards.js';
 
 const TAU = Math.PI * 2;
 const cache = {};
@@ -210,7 +211,8 @@ export function bedouinTent(ctx, { x, z, rot = 0 }) {
   const puffs = []; for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamT, transparent: true, depthWrite: false, opacity: 0 })); sp.scale.setScalar(0.18); g.add(sp); puffs.push(sp); }
   let pour = -1, cups = 1;
   const ti = Wp(0, 1.0);
-  ctx.addInteract({ x: ti.x, z: ti.z, r: 1.4, label: '坐下來喝杯薄荷茶', use: (game) => {
+  ctx.addInteract({ fun: 'tea', x: ti.x, z: ti.z, r: 1.4, label: '坐下來喝杯薄荷茶', use: (game) => {
+    Reward.buff(game, 'treat_tea');
     pour = 0; cups = cups % 3 + 1; glasses.forEach((gl, k) => (gl.visible = k < cups));
     game.toast?.(['主人幫你倒了一杯熱薄荷茶，高高拉起壺嘴，起了一層泡泡。', '甜甜的薄荷茶，沙漠的待客之道：要喝滿三杯才禮貌。', '第三杯了，「像死亡一樣溫柔」，主人笑著說。'][cups - 1]);
   } });
@@ -244,10 +246,10 @@ export function camel(ctx, { x, z, rot = 0, sit = false }) {
   g.rotation.y = rot;
   g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
   const ph = Math.random() * 6;
-  let rider = null;
-  const it = ctx.addInteract({ x, z, r: 2.4, label: () => (st.ride ? '跳下駱駝' : sit ? '騎上駱駝繞一圈' : '摸摸駱駝'), when: () => sit || !st.ride, use: (game) => {
+  let rider = null, riderGame = null;
+  const it = ctx.addInteract({ fun: sit ? 'camelride' : 'camelpat', x, z, r: 2.4, label: () => (st.ride ? '跳下駱駝' : sit ? '騎上駱駝繞一圈' : '摸摸駱駝'), when: () => sit || !st.ride, use: (game) => {
     if (!sit) { game.toast?.('駱駝慢慢眨了眨長長的睫毛，繼續嚼東西。'); return; }
-    if (!st.ride) { st.ride = true; st.t = 0; rider = game.player; rider.frozen = true; game.toast?.('駱駝先抬後腳、再抬前腳站起來了，抓緊鞍座！'); }
+    if (!st.ride) { st.ride = true; st.t = 0; rider = game.player; riderGame = game; rider.frozen = true; game.toast?.('駱駝先抬後腳、再抬前腳站起來了，抓緊鞍座！'); }
     else { st.ride = false; if (rider) { rider.frozen = false; const side = new THREE.Vector3(1.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw); rider.pos.x = st.x + side.x; rider.pos.z = st.z + side.z; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); } rider = null; }
   } });
   const R = 5.5; // 繞圈半徑（以原地為起點、圓心在右手邊）
@@ -277,7 +279,7 @@ export function camel(ctx, { x, z, rot = 0, sit = false }) {
     it.x = st.x; it.z = st.z;
     if (st.ride && rider) { const sp = saddle.getWorldPosition(new THREE.Vector3()); rider.pos.set(sp.x, sp.y - 0.75, sp.z); }
     // 騎完一圈自動回到原位坐下
-    if (st.ride && ang >= TAU) { ang = 0; st.ride = false; if (rider) { rider.frozen = false; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); const side = new THREE.Vector3(1.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw); rider.pos.x += side.x; rider.pos.z += side.z; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); } rider = null; }
+    if (st.ride && ang >= TAU) { if (Reward.daily('camel_loop')) Reward.coins(riderGame, 80, '繞完綠洲一圈！駱駝主人塞給你 80 金幣當導遊費。'); ang = 0; st.ride = false; if (rider) { rider.frozen = false; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); const side = new THREE.Vector3(1.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw); rider.pos.x += side.x; rider.pos.z += side.z; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); } rider = null; }
   });
   ctx.addCollider(x, z, 1);
 }
@@ -449,7 +451,7 @@ export function explorerCamp(ctx, { x, z, rot = 0 }) {
   const hp = helm.getWorldPosition(new THREE.Vector3());
   const beam = new THREE.SpotLight(0xfff2dc, 0, 26, 0.42, 0.55, 1.3); beam.visible = false; ctx.root.add(beam); ctx.root.add(beam.target);
   let worn = false;
-  ctx.addInteract({ x: hp.x, z: hp.z, r: 1.6, label: () => (worn ? '摘下頭燈放回去' : '戴上探險者的頭燈'), use: (game) => {
+  ctx.addInteract({ fun: 'headlamp', x: hp.x, z: hp.z, r: 1.6, label: () => (worn ? '摘下頭燈放回去' : '戴上探險者的頭燈'), use: (game) => {
     worn = !worn; helm.visible = brim.visible = hl.visible = !worn; beam.visible = worn; beam.intensity = worn ? 60 : 0;
     if (worn) game.toast?.('戴上頭燈了，往洞穴深處照照看。');
   } });
@@ -756,8 +758,9 @@ export function beachBits(ctx, pts) {
     if (taken.has(i)) m.visible = false;
     // 互動：撿起海星／貝殼（存檔，下次來還記得）
     const it = ctx.addInteract({ x: p.x, z: p.z, r: 1.0, label: i % 3 === 2 ? '撿起貝殼' : '撿起海星', when: () => m.visible, use: (game) => {
-      m.visible = false; got.n++; taken.add(i); coll[key] = [...taken]; Save.save();
-      game.toast?.(got.n >= total ? `海灘上的 ${total} 個寶貝全部撿齊了！` : `撿到了！（${got.n} / ${total}）`);
+      m.visible = false; got.n++; taken.add(i); coll[key] = [...taken]; Save.save(); Reward.coins(game, 5);
+      if (got.n >= total && Reward.title(game, '海灘拾貝人')) { Reward.coins(game, 500); setTimeout(() => game.toast?.('撿齊了！+500 金幣，獲得稱號「海灘拾貝人」', 'gold'), 1500); }
+      game.toast?.(got.n >= total ? `海灘上的 ${total} 個寶貝全部撿齊了！` : `撿到了！+5 金幣（${got.n} / ${total}）`);
     } });
   });
 }
@@ -863,7 +866,9 @@ export function vendingMachine(ctx, { x, z, y, rot = 0, color = 0x2a6ad8 }) {
   const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), stdMat({ color: 0xd83a2a, metalness: 0.7, roughness: 0.3 })); can.rotation.z = Math.PI / 2; can.visible = false; g.add(can);
   let drop = -1;
   const front = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-  ctx.addInteract({ x: x + front.x * 1.1, z: z + front.z * 1.1, r: 1.1, label: '投幣買飲料', use: (game) => {
+  ctx.addInteract({ fun: 'vending', x: x + front.x * 1.1, z: z + front.z * 1.1, r: 1.1, label: '投幣買飲料（10 金幣）', use: (game) => {
+    if (!Reward.pay(game, 10)) return;
+    if ((Save.data.buffs?.treat_drink || 0) < 3) { Save.data.buffs ||= {}; Save.data.buffs.treat_drink = 3; Save.save(); setTimeout(() => game.toast?.('獲得「冰飲提神（收線更有力）」，持續 3 次拋竿', 'ok'), 1800); }
     const d = DRINKS[(Math.random() * DRINKS.length) | 0]; can.material.color.setHSL(Math.random(), 0.7, 0.5); drop = 0; can.visible = true;
     game.toast?.(`叮！掉出一罐${d}。`);
   } });
@@ -1043,7 +1048,7 @@ export function stoneWell(ctx, { x, z }) {
   let draw = -1;
   const ripple = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.12, 20), keep(new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0, depthWrite: false }))); ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.31; g.add(ripple);
   const fill = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), stdMat({ color: 0x3a6a7a, roughness: 0.05 })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.1; fill.visible = false; bucket.add(fill);
-  ctx.addInteract({ x: x + 1.3, z, r: 1.6, label: () => (draw >= 0 ? '打水中…' : '轉動轆轤打一桶水'), use: (game) => { if (draw >= 0) return; draw = 0; fill.visible = false; wellGame = game; } });
+  ctx.addInteract({ fun: 'well', x: x + 1.3, z, r: 1.6, label: () => (draw >= 0 ? '打水中…' : '轉動轆轤打一桶水'), use: (game) => { if (draw >= 0) return; draw = 0; fill.visible = false; wellGame = game; } });
   let wellGame = null;
   ctx.animate((t, dt) => {
     if (draw >= 0) {
@@ -1172,7 +1177,8 @@ export function floatLanterns(ctx, { n = 24, r = 30 }) {
   const mine = [];
   const myBox = new THREE.CylinderGeometry(0.16, 0.2, 0.22, 6); myBox.translate(0, 0.13, 0);
   const myM = keep(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffa848, emissiveIntensity: 2.6, roughness: 0.8 }));
-  ctx.addInteract({ x: 0, z: 0, r: 4, label: '放一盞水燈許願', when: () => mine.length < 8, use: (game) => {
+  ctx.addInteract({ fun: 'waterlantern', x: 0, z: 0, r: 4, label: '放一盞水燈許願', when: () => mine.length < 8, use: (game) => {
+    Reward.buff(game, 'treat_wish', 'wish_08');
     const cam = ctx.world.camera, f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
     const m = new THREE.Mesh(myBox, myM); const px = cam.position.x + f.x * 1.6, pz = cam.position.z + f.z * 1.6;
     m.position.set(px, 0, pz); ctx.root.add(m); mine.push({ m, vx: f.x * 0.25, vz: f.z * 0.25, ph: Math.random() * 6 });
@@ -1240,7 +1246,7 @@ export function survivorCamp(ctx, { x, y, z }) {
   const CH = ['沙沙……這裡是東區屋頂農場，我們的番茄熟了，歡迎用魚來換……沙沙', '沙沙……天氣預報：今晚水位上漲五公分，記得把船繫好……', '沙沙……第七號高架橋下發現大群銀鱗魚，有人要一起去嗎……', '（一首老情歌斷斷續續地唱著，訊號時好時壞）', '沙沙……如果你聽得到，這座城市還有人在。晚安……'];
   let ch = -1;
   const rp = new THREE.Vector3(1.8, 0, -1.1).add(g.position);
-  ctx.addInteract({ x: rp.x + 0.4, z: rp.z + 0.4, r: 2.2, label: () => (ch < 0 ? '打開收音機' : '轉到下一個頻道'), use: (game) => {
+  ctx.addInteract({ fun: 'radio', x: rp.x + 0.4, z: rp.z + 0.4, r: 2.2, label: () => (ch < 0 ? '打開收音機' : '轉到下一個頻道'), use: (game) => {
     ch = (ch + 1) % CH.length; dial.material.color.set(0xffb040); knob.rotation.y += 1.2; AudioEngine.radio?.(); game.toast?.(CH[ch]);
   } });
   ctx.addCollider(x, z, 2);
@@ -1382,7 +1388,7 @@ export function reindeer(ctx, { x, z, rot = 0 }) {
   g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
   const ph = Math.random() * 9;
   let pet = -1;
-  ctx.addInteract({ x, z, r: 2.0, label: '摸摸馴鹿', use: (game) => { pet = 0; game.toast?.(['馴鹿舒服地閉上眼睛。', '馴鹿用鼻子蹭了蹭你的手套。', '馴鹿噴了一口白氣。'][(Math.random() * 3) | 0]); } });
+  ctx.addInteract({ fun: 'reindeer', x, z, r: 2.0, label: '摸摸馴鹿', use: (game) => { pet = 0; game.toast?.(['馴鹿舒服地閉上眼睛。', '馴鹿用鼻子蹭了蹭你的手套。', '馴鹿噴了一口白氣。'][(Math.random() * 3) | 0]); } });
   ctx.animate(() => { if (pet < 0) return; pet += 1 / 60; hp.rotation.z = Math.sin(pet * 9) * 0.25 * Math.max(0, 1 - pet / 1.5); if (pet > 1.5) { pet = -1; hp.rotation.z = 0; } });
   ctx.animate((t) => { const k = Math.sin(t * 0.25 + ph); const down = k > 0.2 ? 1 : 0; hp.position.y += ((down ? 0.6 : 1.55) - hp.position.y) * 0.03; hp.rotation.x += ((down ? 0.9 : 0) - hp.rotation.x) * 0.03; neck.rotation.x = 0.7 + (1.55 - hp.position.y) * 0.8; });
   ctx.addCollider(x, z, 0.8);
@@ -1522,13 +1528,13 @@ export function villaHut(ctx, { x, y, z, rot = 0 }) {
   const st = { door: false, doorT: 0, lamp: true, fan: true, chest: false, chestT: 0 };
   const toast = (game, m) => game.hud?.toast?.(m) ?? game.toast?.(m);
   const di = W2(0, 0, D / 2 + 0.2);
-  ctx.addInteract({ x: di.x, z: di.z, r: 1.7, label: () => (st.door ? '關門' : '開門'), use: () => { st.door = !st.door; doorCol.r = st.door ? 0 : 0.5; } });
+  ctx.addInteract({ fun: 'door', x: di.x, z: di.z, r: 1.7, label: () => (st.door ? '關門' : '開門'), use: () => { st.door = !st.door; doorCol.r = st.door ? 0 : 0.5; } });
   const li = W2(bx + 1.05, 0, bz - 0.4);
-  ctx.addInteract({ x: li.x, z: li.z, r: 1.3, label: () => (st.lamp ? '關掉桌燈' : '打開桌燈'), use: () => { st.lamp = !st.lamp; shade.material.emissiveIntensity = st.lamp ? 1.2 : 0.05; if (inL) inL.visible = st.lamp; } });
+  ctx.addInteract({ fun: 'lamp', x: li.x, z: li.z, r: 1.3, label: () => (st.lamp ? '關掉桌燈' : '打開桌燈'), use: () => { st.lamp = !st.lamp; shade.material.emissiveIntensity = st.lamp ? 1.2 : 0.05; if (inL) inL.visible = st.lamp; } });
   const fi = W2(0.3, 0, 0.4);
-  ctx.addInteract({ x: fi.x, z: fi.z, r: 0.9, label: () => (st.fan ? '關掉吊扇' : '打開吊扇'), use: () => { st.fan = !st.fan; } });
+  ctx.addInteract({ fun: 'fan', x: fi.x, z: fi.z, r: 0.9, label: () => (st.fan ? '關掉吊扇' : '打開吊扇'), use: () => { st.fan = !st.fan; } });
   const ci = W2(1.3, 0, 1.25);
-  ctx.addInteract({ x: ci.x, z: ci.z, r: 1.1, label: () => (st.chest ? '蓋上木箱' : '打開木箱'), use: (game) => { st.chest = !st.chest; if (st.chest) toast(game, FISHING_NOTES[(Math.random() * FISHING_NOTES.length) | 0]); } });
+  ctx.addInteract({ fun: 'chest', x: ci.x, z: ci.z, r: 1.1, label: () => (st.chest ? '蓋上木箱' : '打開木箱'), use: (game) => { st.chest = !st.chest; if (st.chest) { toast(game, FISHING_NOTES[(Math.random() * FISHING_NOTES.length) | 0]); if (Reward.daily('villa_chest')) { Save.data.baits.bait_mealworm = (Save.data.baits.bait_mealworm || 0) + 5; Save.save(); setTimeout(() => game.toast?.('箱底還有一包麵包蟲餌（+5），今天的份拿走吧！', 'ok'), 1800); } } } });
   let fanV = 1;
   ctx.animate((t, dt = 1 / 60) => {
     st.doorT += ((st.door ? 1 : 0) - st.doorT) * 0.12; doorPivot.rotation.y = st.doorT * 1.65;
@@ -1658,7 +1664,7 @@ export function sportfishGear(ctx, g) {
   ch.position.set(0, 1.5, -4.2); ch.rotation.y = Math.PI; g.add(ch);
   // 互動：坐上搏魚椅（面向開闊的海面）
   let seated = null, back0 = null;
-  ctx.addInteract({ x: 0, z: -4.2, r: 1.5, label: () => (seated ? '離開搏魚椅' : '坐上搏魚椅'), use: (game) => {
+  ctx.addInteract({ fun: 'chair', x: 0, z: -4.2, r: 1.5, label: () => (seated ? '離開搏魚椅' : '坐上搏魚椅'), use: (game) => {
     const p = game.player;
     if (!seated) { back0 = p.pos.clone(); seated = p; p.pos.set(0, 1.4, -4.25); p.yaw = 0; p.pitch = -0.05; p.frozen = true; game.toast?.('坐上搏魚椅，腳踩踏板、竿子插進中間的竿座，等大魚！'); }
     else { p.frozen = false; p.pos.copy(back0); seated = null; }
@@ -1762,8 +1768,9 @@ export function spiritTree(ctx, { x, z, s = 1 }) {
   // 互動：在靈樹下許願、放飛一盞天燈
   const lGeo = new THREE.CylinderGeometry(0.35, 0.25, 0.7, 10, 1, true), lMat = keep(new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xff9a40, emissiveIntensity: 2.2, side: THREE.DoubleSide }));
   const flying = [];
-  ctx.addInteract({ x: x + 1.8 * s, z: z + 1.8 * s, r: 2.6, label: '許個願，放飛一盞天燈', use: (game) => {
+  ctx.addInteract({ fun: 'skylantern', x: x + 1.8 * s, z: z + 1.8 * s, r: 2.6, label: '許個願，放飛一盞天燈', use: (game) => {
     if (flying.length >= 6) return;
+    Reward.buff(game, 'treat_wish', 'wish_15');
     const p = game.player.pos; const m = new THREE.Mesh(lGeo, lMat); m.position.set(p.x, p.y + 1.4, p.z); ctx.root.add(m);
     flying.push({ m, t: 0, dx: (Math.random() - 0.5) * 0.6, ph: Math.random() * 6 });
     game.toast?.('天燈帶著你的願望慢慢升上星空。');

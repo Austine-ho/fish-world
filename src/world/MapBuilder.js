@@ -169,7 +169,7 @@ function trawler(ctx) {
   const cabinM = stdMat({ map: hullTex('#e0ddd5', '#d0ccc4', { rust: 0.7 }), roughness: 0.6 });
   const cab = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.4, 3.2), cabinM); cab.position.set(0, 2.4, 4.4); cab.castShadow = true; g.add(cab);
   // 互動：拉響汽笛（船上的座標是船身本地座標）
-  ctx.addInteract({ x: 0, z: 2.2, r: 1.8, label: '拉響汽笛', use: (game) => { AudioEngine.horn?.(); game.player.shake = Math.max(game.player.shake || 0, 0.04); game.toast?.('嗚——！汽笛聲穿過暴風雨，遠方的船也回了一聲。'); setTimeout(() => AudioEngine.horn?.(), 2600); } });
+  ctx.addInteract({ fun: 'horn', x: 0, z: 2.2, r: 1.8, label: '拉響汽笛', use: (game) => { AudioEngine.horn?.(); game.player.shake = Math.max(game.player.shake || 0, 0.04); game.toast?.('嗚——！汽笛聲穿過暴風雨，遠方的船也回了一聲。'); setTimeout(() => AudioEngine.horn?.(), 2600); } });
   const win = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.7, 2.6), stdMat({ color: 0x223, emissive: 0xffc070, emissiveIntensity: 1.2 })); win.position.set(0, 3.0, 4.4); g.add(win);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(4, 0.15, 3.6), stdMat({ color: 0x8a2a22 })); roof.position.set(0, 3.7, 4.4); g.add(roof);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 8, 8), stdMat({ color: 0x555, metalness: 0.7, roughness: 0.4 })); mast.position.set(0, 5, 1.5); mast.castShadow = true; g.add(mast);
@@ -943,7 +943,8 @@ export const BUILDERS = {
     raft(ctx);
     // 互動：站在竹筏上吹一段竹笛（五聲音階的小曲，每次不同）
     { const P = [392, 440, 523, 587, 659, 784, 880]; let n = 0;
-      ctx.addInteract({ x: 0, z: 0, r: 4, label: '吹一段竹笛', use: (game) => {
+      ctx.addInteract({ fun: 'flute', x: 0, z: 0, r: 4, label: '吹一段竹笛', use: (game) => {
+        Reward.buff(game, 'treat_flute');
         const notes = []; let w = 0, i = 2 + (n++ % 3);
         for (let k = 0; k < 9; k++) { i = Math.max(0, Math.min(P.length - 1, i + [-2, -1, 1, 2, 0][(Math.random() * 5) | 0])); const d = k === 8 ? 1.2 : [0.3, 0.45, 0.6][(Math.random() * 3) | 0]; notes.push([P[i], d, w]); w += d * 0.92; }
         AudioEngine.flute?.(notes); game.toast?.(['笛聲在山谷之間迴盪。', '水牛抬起頭聽了一會兒，又低頭吃草。', '一隻鸕鶿從竹筏邊飛起來。'][(n - 1) % 3]);

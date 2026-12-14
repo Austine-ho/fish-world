@@ -1,3 +1,4 @@
+import { Reward } from '../gameplay/Rewards.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 // 地標道具（寫實版）：營地帳篷、營火（火焰粒子＋火星＋煙）、原木椅、委託告示板、倒木、木造划艇
 import * as THREE from 'three';
@@ -130,8 +131,8 @@ export function campfireReal(ctx, { x, z, y = null, bare = false, power = 1, ran
   const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10, range);
   // 互動：添一根柴（火一下子竄高、火星四濺，幾秒後慢慢退回來）
   let boost = 0;
-  if (!bare) ctx.addInteract({ x, z, r: 2.0, label: '添一根柴火', use: (game) => {
-    boost = 1; AudioEngine.crackle?.();
+  if (!bare) ctx.addInteract({ fun: 'campfire', x, z, r: 2.0, label: '添一根柴火', use: (game) => {
+    boost = 1; Reward.buff(game, 'treat_fire'); AudioEngine.crackle?.();
     for (const p of sparks) { p.t = 0.6 + Math.random() * 1.6; p.s.position.set((Math.random() - 0.5) * 0.3, 0.4, (Math.random() - 0.5) * 0.3); p.vx = (Math.random() - 0.5) * 1.6; p.vz = (Math.random() - 0.5) * 1.6; }
     game.toast?.(['火劈啪一聲竄了起來，暖呼呼的。', '火星往夜空飛上去，像小小的流星。', '木頭的香味飄過來，好想烤棉花糖。'][(Math.random() * 3) | 0]);
   } });
