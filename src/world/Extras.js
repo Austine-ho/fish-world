@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stdMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
 import { photoMat, weaveTex, hullTex } from './CityKit.js';
+import { displace } from './Props.js';
 
 const TAU = Math.PI * 2;
 const cache = {};
@@ -917,4 +918,58 @@ export function floatLanterns(ctx, { n = 24, r = 30 }) {
     im.instanceMatrix.needsUpdate = ib.instanceMatrix.needsUpdate = true;
     lm.emissiveIntensity = 2.2 + Math.sin(t * 7) * 0.15;
   });
+}
+
+// ================= 末日水沒都市：混凝土碎塊鋼筋、倖存者營地、晾衣繩、太陽能板、路牌門架、垂藤 =================
+export function concreteRubble(ctx, pts, scatter) {
+  const parts = [];
+  const a = new THREE.BoxGeometry(1, 0.35, 0.7, 3, 1, 2); displace(a, 0.06, 4, 1); parts.push(nm(a));
+  const b = new THREE.BoxGeometry(0.5, 0.25, 0.45); b.rotateZ(0.4); b.translate(0.55, 0.05, 0.3); parts.push(nm(b));
+  const c = new THREE.BoxGeometry(0.35, 0.2, 0.3); c.rotateY(0.7); c.translate(-0.5, -0.05, -0.25); parts.push(nm(c));
+  const geo = mergeGeometries(parts);
+  scatter(ctx, geo, stdMat({ color: 0xa8a49c, roughness: 0.95 }, { surface: { flat: 'concrete', steep: 'concrete', scale: 0.6, photo: 0.8 } }), pts, { receive: true });
+  const rebar = []; for (let k = 0; k < 4; k++) { const r = new THREE.CylinderGeometry(0.015, 0.015, 0.8, 4); r.rotateZ(0.5 + k * 0.3); r.rotateY(k); r.translate(-0.1 + k * 0.08, 0.3, 0); rebar.push(nm(r)); }
+  scatter(ctx, mergeGeometries(rebar), stdMat({ color: 0x6a3a20, roughness: 0.8, metalness: 0.5 }), pts.filter((_, i) => i % 2 === 0), {});
+}
+export function survivorCamp(ctx, { x, y, z }) {
+  const g = new THREE.Group();
+  // 藍色帆布斜頂棚
+  const tarpG = new THREE.PlaneGeometry(4, 3, 8, 6); const tp = tarpG.attributes.position; for (let i = 0; i < tp.count; i++) tp.setZ(i, Math.sin(tp.getX(i) * 1.3) * 0.06 + Math.random() * 0.03); tarpG.computeVertexNormals();
+  const tarp = new THREE.Mesh(tarpG, stdMat({ color: 0x2a5aa8, roughness: 0.7, side: THREE.DoubleSide })); tarp.rotation.x = -Math.PI / 2 + 0.45; tarp.position.set(0, 1.6, 0); g.add(tarp);
+  const pole = stdMat({ color: 0x7a6a5a, roughness: 0.9 });
+  for (const px of [-1.9, 1.9]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 5), pole); p.position.set(px, 1.1, -1.3); g.add(p); }
+  // 床墊、椅子、水桶
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.9), stdMat({ color: 0x8a7a6a, roughness: 1 })); mat.position.set(-0.6, 0.09, -0.6); g.add(mat);
+  const chair = new THREE.Group(); const cs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.5), stdMat({ color: 0x2a6a3a })); cs.position.y = 0.45; chair.add(cs); const cb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.05), cs.material); cb.position.set(0, 0.7, -0.24); chair.add(cb);
+  for (const [lx, lz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 4), stdMat({ color: 0x888 })); l.position.set(lx, 0.22, lz); chair.add(l); }
+  chair.position.set(1.4, 0, 0.9); chair.rotation.y = -2.4; g.add(chair);
+  const barrelM = stdMat({ map: hullTex('#2a4a6a', '#2a4a6a', { rust: 1.5 }), roughness: 0.6, metalness: 0.4 });
+  for (const [bx, bz] of [[1.8, -1.1], [2.3, -0.6]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 14), barrelM); b.position.set(bx, 0.45, bz); g.add(b); }
+  // 太陽能板
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.9), stdMat({ map: once('solar', () => cnv(64, 64, (gg) => { gg.fillStyle = '#1a2a5a'; gg.fillRect(0, 0, 64, 64); gg.strokeStyle = '#8a9ab8'; gg.lineWidth = 1; for (let k = 0; k <= 64; k += 10.6) { gg.beginPath(); gg.moveTo(k, 0); gg.lineTo(k, 64); gg.stroke(); gg.beginPath(); gg.moveTo(0, k); gg.lineTo(64, k); gg.stroke(); } })), roughness: 0.15, metalness: 0.6 }));
+  panel.position.set(-2.4, 0.55, 1); panel.rotation.set(-0.6, 0.3, 0); g.add(panel);
+  // 釣竿架
+  for (let k = 0; k < 3; k++) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.02, 2.6, 4), stdMat({ color: 0x2a2a2a })); rod.position.set(-1.8 + k * 0.25, 1.3, -1.7); rod.rotation.x = -0.25; g.add(rod); }
+  g.position.set(x, y, z); g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  // 晾衣繩：兩根桿之間，幾件衣服隨風擺動
+  const cols = [0xc83a3a, 0xe8e0c8, 0x3a6aa8, 0xd8a83a, 0x5a8a5a];
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 4, 3), stdMat({ color: 0xdddddd })); line.rotation.z = Math.PI / 2; line.position.set(x + 4.5, y + 1.8, z - 1.2); ctx.root.add(line);
+  for (const px of [2.5, 6.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 5), pole); p.position.set(x + px, y + 0.95, z - 1.2); ctx.root.add(p); }
+  const cloths = cols.map((c, i) => { const geo = new THREE.PlaneGeometry(0.5, 0.65, 3, 3); geo.translate(0, -0.33, 0); const m = new THREE.Mesh(geo, stdMat({ color: c, roughness: 1, side: THREE.DoubleSide })); m.position.set(x + 2.9 + i * 0.75, y + 1.8, z - 1.2); m.castShadow = true; ctx.root.add(m); return m; });
+  ctx.animate((t) => { cloths.forEach((m, i) => { m.rotation.x = 0.25 + Math.sin(t * 2.2 + i) * 0.22; m.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.15; }); });
+  ctx.addCollider(x, z, 2);
+}
+export function signGantry(ctx, { x, y, z, tilt = 0.12 }) {
+  const g = new THREE.Group(); const steel = stdMat({ map: hullTex('#6a6a64', '#6a6a64', { rust: 2 }), roughness: 0.6, metalness: 0.5 });
+  for (const sz of [-4.8, 4.8]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 6.5, 8), steel); p.position.set(0, 3.25, sz); g.add(p); }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 10), steel); beam.position.y = 6.3; g.add(beam);
+  const signT = once('hwSign', () => cnv(256, 96, (gg, w, h) => { gg.fillStyle = '#1e6a3a'; gg.fillRect(0, 0, w, h); gg.strokeStyle = '#e8e8e0'; gg.lineWidth = 4; gg.strokeRect(6, 6, w - 12, h - 12); gg.fillStyle = '#e8e8e0'; gg.font = 'bold 30px sans-serif'; gg.fillText('港區 HARBOR', 22, 44); gg.font = 'bold 22px sans-serif'; gg.fillText('2 km  ↑', 22, 78); for (let i = 0; i < 60; i++) { gg.fillStyle = `rgba(120,60,20,${Math.random() * 0.5})`; gg.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 1 + Math.random() * 14); } }));
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 4), [steel, stdMat({ map: signT, roughness: 0.6 }), steel, steel, steel, steel]); sign.position.set(0.25, 5.4, -1.6); sign.rotation.x = 0.08; g.add(sign);
+  g.position.set(x, y, z); g.rotation.set(0, 0, tilt); g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+}
+export function hangingVines(ctx, list) {
+  const geo = new THREE.PlaneGeometry(0.5, 1, 1, 6); geo.translate(0, -0.5, 0);
+  const tex = once('vineStrip', () => cnv(32, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 70; i++) { const y = Math.random() * h, x = w / 2 + Math.sin(y * 0.1) * 5 + (Math.random() - 0.5) * 12; g.fillStyle = `rgb(${50 + Math.random() * 30},${90 + Math.random() * 50},${30 + Math.random() * 20})`; g.beginPath(); g.ellipse(x, y, 3 + Math.random() * 3, 2, Math.random() * 3, 0, TAU); g.fill(); } }));
+  const m = stdMat({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }, { foliage: true, bend: 0.02, sss: 0.4 });
+  for (const [x, y, z, len, ry] of list) { const v = new THREE.Mesh(geo, m); v.position.set(x, y, z); v.scale.set(1, len, 1); v.rotation.y = ry; ctx.root.add(v); }
 }

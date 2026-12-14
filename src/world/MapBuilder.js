@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -724,7 +724,7 @@ export const BUILDERS = {
     const tufts = []; for (let i = 0; i < 140 * F(); i++) tufts.push({ x: (ctx.rnd() - 0.5) * 76, y: 5.5, z: (ctx.rnd() > 0.5 ? 1 : -1) * (2.8 + ctx.rnd() * 1.8), s: 0.5 + ctx.rnd() * 0.7 });
     scatter(ctx, grassGeo(0x5a7a34, 0.5), grassMaterial(), tufts, { shadow: false });
     const rub = []; for (let i = 0; i < 40; i++) rub.push({ x: (ctx.rnd() - 0.5) * 74, y: 5.55, z: (ctx.rnd() - 0.5) * 8, s: 0.15 + ctx.rnd() * 0.35, r: ctx.rnd() * TAU });
-    scatter(ctx, rockGeo(0x8a8680, 1, 3), rockMat(), rub, { receive: true });
+    concreteRubble(ctx, rub.map((r) => ({ ...r, s: r.s * 1.6 })), scatter);
     const bushPts = []; for (let i = 0; i < 10; i++) bushPts.push({ x: (ctx.rnd() - 0.5) * 70, y: 5.5, z: (ctx.rnd() > 0.5 ? 1 : -1) * (3.6 + ctx.rnd() * 0.6), s: 0.6 + ctx.rnd() * 0.5, r: ctx.rnd() * TAU });
     if (Quality.level !== 'low') placeTrees(ctx, 'bush', bushPts, scatter, { shadow: true });
     const barM = stdMat({ color: 0xb8b4aa, roughness: 0.9 }, Quality.level === 'low' ? {} : { surface: { flat: 'concrete', steep: 'concrete', scale: 0.5, photo: 0.8 } });
@@ -742,6 +742,12 @@ export const BUILDERS = {
     };
     rustCar(-22, 5.5, 1.6, 0.25, '#4a6a8a'); ctx.addCollider(-22, 1.6, 1.8);
     rustCar(30, 5.5, -2.2, -0.6, '#8a3a2a'); ctx.addCollider(30, -2.2, 1.8);
+    // 倖存者營地（帆布棚、油桶火、晾衣繩、太陽能板）、傾斜的路牌門架、橋邊垂藤
+    survivorCamp(ctx, { x: 9, y: 5.5, z: 2.6 });
+    campfireReal(ctx, { x: 12.2, z: 0.6, y: 5.5, bare: true, power: 0.5, range: 9 });
+    { const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.8, 14, 1, true), stdMat({ map: hullTex('#3a3a3a', '#3a3a3a', { rust: 2.5 }), roughness: 0.7, metalness: 0.4, side: THREE.DoubleSide })); drum.position.set(12.2, 5.9, 0.6); ctx.root.add(drum); ctx.addCollider(12.2, 0.6, 0.5); }
+    signGantry(ctx, { x: -6, y: 5.5, z: 0, tilt: 0.1 });
+    { const vl = []; for (let i = 0; i < 40; i++) { const side = i % 2 ? 5.05 : -5.05; vl.push([(ctx.rnd() - 0.5) * 76, 5.4, side, 1.5 + ctx.rnd() * 3.5, 0]); } hangingVines(ctx, vl); }
     // 水下道路與車
     const rt = roadTex(); rt.repeat.set(1, 12);
     const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 400), stdMat({ map: rt, roughness: 0.9 })); road.rotation.x = -Math.PI / 2; road.rotation.z = Math.PI / 2; road.position.set(0, -2.55, -20); road.receiveShadow = true; ctx.root.add(road);
