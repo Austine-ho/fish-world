@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -285,6 +285,7 @@ function yacht(ctx) {
   ctx.animate((t) => (radar.rotation.y = t * 2));
   for (const x of [-1.8, -0.6, 0.6, 1.8]) { const rh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), stdMat({ color: 0xcccccc, metalness: 0.9, roughness: 0.2 })); rh.position.set(x, 1.7, 5.8); rh.rotation.x = 0.4; g.add(rh); }
   rail(g, [[-2.3, 1], [-2.3, -5.5], [0, -8.2], [2.3, -5.5], [2.3, 1]], 2.35, stdMat({ color: 0xd8d8d8, metalness: 0.9, roughness: 0.15 }));
+  sportfishGear(ctx, g);
   registerVehicle(ctx, g, { length: 17, beam: 5.2, draft: -0.2, pitchK: 0.6, rollK: 0.5, rects: [{ x: 0, z: -2.2, y: 1.51, w: 4.2, d: 9.6 }, { x: 0, z: 6.3, y: 1.51, w: 3.6, d: 1.6 }] });
 }
 
@@ -967,6 +968,12 @@ export const BUILDERS = {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 8), stdMat({ color: 0x4a4038, roughness: 1 })); tower.position.set(0, 5, 10); wg.add(tower);
     for (const z of [-8, 4]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 14, 6), stdMat({ color: 0x3a3028 })); m.position.set(0, 9, z); m.rotation.z = 0.2; wg.add(m); }
     wg.position.set(4, -14, -26); wg.rotation.set(0.05, 0.7, 0.32); ctx.root.add(wg);
+    // 沉船桅杆露出水面、潛水旗浮標、鯨魚噴氣躍身、飛魚、軍艦鳥
+    wreckMast(ctx, { x: 16, z: -34 });
+    diveBuoy(ctx, { x: 9, z: -20 }); diveBuoy(ctx, { x: -4, z: -31 });
+    whale(ctx, { x: -60, z: -120, every: 16 });
+    flyingFish(ctx, { x: 0, z: -40, n: 7, every: 7 });
+    addBirds(ctx, { x: 16, z: -34, y: 20, n: 5, r: 16 });
     // 聲納脈衝
     let last = 0;
     ctx.animate((t) => { if (t - last > 3.2) { last = t; ctx.world.ripples.spawn(ctx.vehicle.group.position.x, 0.05, ctx.vehicle.group.position.z, 60, 3, 0.25); } });

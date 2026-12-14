@@ -1249,3 +1249,81 @@ export function pavilion(ctx, { x, z, rot = 0 }) {
   const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), keep(new THREE.MeshStandardMaterial({ color: 0xc8301a, emissive: 0xff4a1a, emissiveIntensity: 0.9 }))); lan.scale.y = 0.8; lan.position.y = 2.7; g.add(lan);
   g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
 }
+
+// ================= 遊艇海釣：戰鬥椅、外伸桿、塔架、竿架、沉船桅杆、潛水浮標、鯨魚、飛魚 =================
+export function sportfishGear(ctx, g) {
+  const chrome = stdMat({ color: 0xe0e0e0, metalness: 0.95, roughness: 0.12 }), white = stdMat({ color: 0xf4f4f2, roughness: 0.3 });
+  // 戰鬥椅（船尾甲板中央）
+  const ch = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.6, 12), chrome); post.position.y = 0.3; ch.add(post);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.6), stdMat({ color: 0x1a2a4a, roughness: 0.5 })); seat.position.y = 0.65; ch.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.12), seat.material); back.position.set(0, 1.0, 0.3); back.rotation.x = -0.15; ch.add(back);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.25), chrome); foot.position.set(0, 0.35, -0.7); ch.add(foot);
+  const fbar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), chrome); fbar.rotation.x = Math.PI / 2 - 0.6; fbar.position.set(0, 0.5, -0.4); ch.add(fbar);
+  const gimbal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), chrome); gimbal.position.set(0, 0.75, -0.35); ch.add(gimbal);
+  ch.position.set(0, 1.5, -0.5); ch.rotation.y = Math.PI; g.add(ch);
+  // 外伸桿（左右各一根，斜向外上方）
+  for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 9, 6), chrome); o.geometry.translate(0, 4.5, 0); o.position.set(sx * 1.95, 3.4, 4.2); o.rotation.set(0.3, 0, sx * -0.42); g.add(o); }
+  // 塔架（飛橋上方）
+  for (const [lx, lz] of [[-1.3, 2.2], [1.3, 2.2], [-1.3, 4.8], [1.3, 4.8]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), chrome); l.position.set(lx * 0.8, 5, lz); l.rotation.x = lz < 3 ? 0.1 : -0.1; l.rotation.z = lx > 0 ? -0.12 : 0.12; g.add(l); }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 2.2), white); top.position.set(0, 6.5, 3.5); g.add(top);
+  const tRail = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.04, 6, 20), chrome); tRail.rotation.x = Math.PI / 2; tRail.scale.set(0.95, 1.1, 1); tRail.position.set(0, 7.1, 3.5); g.add(tRail);
+  // 甲板竿架上的釣竿
+  const rodM = stdMat({ color: 0x1a1a1a, roughness: 0.4 }), reelM = stdMat({ color: 0xc8a040, metalness: 0.8, roughness: 0.25 });
+  for (const x of [-1.8, -0.6, 0.6, 1.8]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.03, 2.6, 6), rodM); rod.position.set(x, 3.2, 7.6); rod.rotation.x = 0.35 + Math.abs(x) * 0.05; rod.rotation.z = x * 0.12; g.add(rod);
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), reelM); reel.rotation.z = Math.PI / 2; reel.position.set(x, 2.25, 7.35); g.add(reel);
+  }
+  // 冰桶
+  const cooler = new THREE.Mesh(new THREE.BoxGeometry(1, 0.55, 0.6), stdMat({ color: 0xf4f4f0, roughness: 0.4 })); cooler.position.set(1.6, 1.78, -2.8); g.add(cooler);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.62), stdMat({ color: 0x2a8ab0 })); lid.position.set(1.6, 2.08, -2.8); g.add(lid);
+}
+export function wreckMast(ctx, { x, z }) {
+  const rust = stdMat({ map: hullTex('#5a3a28', '#3a2a20', { rust: 3 }), roughness: 0.85, metalness: 0.3 });
+  const g = new THREE.Group();
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 14, 8), rust); mast.position.y = 2; g.add(mast);
+  const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 6), rust); yard.rotation.z = Math.PI / 2 - 0.3; yard.position.y = 6.5; g.add(yard);
+  const crow = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.7, 0.6, 10, 1, true), stdMat({ map: hullTex('#5a3a28', '#3a2a20', { rust: 3 }), roughness: 0.85, side: THREE.DoubleSide })); crow.position.y = 8.3; g.add(crow);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6, 4, 1), rust); bow.rotation.set(0.9, 0.6, 0); bow.position.set(6, -0.5, 3); g.add(bow);
+  g.position.set(x, -1, z); g.rotation.z = 0.28; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  // 桅頂的海鳥
+  const bm = stdMat({ color: 0xf0f0f0 });
+  for (const ox of [-0.5, 0.4]) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.2, 3, 6), bm); b.rotation.z = Math.PI / 2; b.position.set(ox, 8.7, 0); g.add(b); }
+  let lr = 0; ctx.animate((t) => { if (t - lr > 1.6) { lr = t; ctx.world.ripples?.spawn(x + 1.5, 0.05, z, 4, 2, 0.3); } });
+}
+export function diveBuoy(ctx, { x, z }) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), stdMat({ color: 0xff5a1a, roughness: 0.4 })); g.add(b);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), stdMat({ color: 0xdddddd })); p.position.y = 1; g.add(p);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), stdMat({ map: once('diveFlag', () => cnv(64, 48, (gg) => { gg.fillStyle = '#d82a2a'; gg.fillRect(0, 0, 64, 48); gg.strokeStyle = '#fff'; gg.lineWidth = 8; gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(64, 48); gg.stroke(); })), side: THREE.DoubleSide })); flag.position.set(0.3, 1.55, 0); g.add(flag);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false })); lamp.position.y = 1.85; g.add(lamp);
+  ctx.root.add(g);
+  ctx.animate((t) => { g.position.set(x, ctx.world.waveAt(x, z, t) + 0.15, z); g.rotation.set(Math.sin(t * 1.1) * 0.15, 0, Math.sin(t * 0.9) * 0.15); flag.rotation.y = Math.sin(t * 3) * 0.3; lamp.visible = (t % 2) < 0.25; });
+}
+export function whale(ctx, { x, z, every = 14 }) {
+  const skin = stdMat({ color: 0x3a4450, roughness: 0.5 }), belly = stdMat({ color: 0xd8d8d0, roughness: 0.6 });
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), skin); body.scale.set(2.2, 2, 8); g.add(body);
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, TAU, Math.PI * 0.55, Math.PI * 0.45), belly); bl.scale.set(2.15, 1.95, 7.8); g.add(bl);
+  for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), skin); f.scale.set(3.2, 0.2, 0.9); f.position.set(sx * 3, -0.6, 2.5); f.rotation.y = sx * 0.5; f.rotation.z = sx * -0.4; g.add(f); }
+  const fluke = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), skin); fluke.scale.set(3.4, 0.2, 1.1); fluke.position.z = -8.4; g.add(fluke);
+  g.visible = false; ctx.root.add(g);
+  const tex = once('spray', () => null);
+  const spout = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(s); spout.push(s); }
+  ctx.animate((t) => {
+    const cyc = t % every, k = cyc / 3;
+    // 先噴氣、再躍身
+    const sp = cyc > 0 && cyc < 2.5 ? 1 - cyc / 2.5 : 0;
+    spout.forEach((s, i) => { const h = (i / 16) * 9 * (1 - sp * 0.3); s.position.set(x + Math.sin(i) * 0.6, h, z - 40); s.scale.setScalar(1 + i * 0.25); s.material.opacity = sp * 0.5 * (1 - i / 20); });
+    const bk = (cyc - 5) / 3.2;
+    if (bk < 0 || bk > 1) { g.visible = false; return; }
+    g.visible = true;
+    g.position.set(x, -9 + Math.sin(bk * Math.PI) * 15, z); g.rotation.set(-1.2 + bk * 2.2, 0.4, Math.sin(bk * 3) * 0.3);
+    if (Math.abs(bk - 0.88) < 0.02) for (let i = 0; i < 3; i++) ctx.world.ripples?.spawn(x + (Math.random() - 0.5) * 8, 0.05, z + (Math.random() - 0.5) * 8, 14, 3, 0.5);
+  });
+}
+export function flyingFish(ctx, { x, z, n = 6, every = 6 }) {
+  const m = stdMat({ color: 0x4a7ab0, metalness: 0.5, roughness: 0.3, side: THREE.DoubleSide });
+  const L = []; for (let i = 0; i < n; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.25, 3, 6), m); b.rotation.x = Math.PI / 2; g.add(b); const w = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), m); w.rotation.x = -Math.PI / 2; g.add(w); ctx.root.add(g); L.push({ g, off: i * 0.25, dx: (Math.random() - 0.5) * 3 }); }
+  ctx.animate((t) => { const cyc = Math.floor(t / every), c = (t % every); const a = cyc * 2.1; for (const f of L) { const k = (c - f.off) / 1.6; if (k < 0 || k > 1) { f.g.visible = false; continue; } f.g.visible = true; const ox = x + Math.cos(a) * 10 + f.dx, oz = z + Math.sin(a) * 10; f.g.position.set(ox + Math.cos(a + 1.4) * (k - 0.5) * 14, Math.sin(k * Math.PI) * 1.4, oz + Math.sin(a + 1.4) * (k - 0.5) * 14); f.g.rotation.y = -(a + 1.4) + Math.PI / 2; } });
+}
