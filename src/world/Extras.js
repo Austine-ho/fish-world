@@ -228,12 +228,68 @@ export function glowworms(ctx, pts) {
   ctx.animate((t) => { pm.size = 0.35 * (0.85 + Math.sin(t * 0.7) * 0.15); });
 }
 export function glowShrooms(ctx, pts, scatter) {
-  const stem = new THREE.CylinderGeometry(0.03, 0.045, 0.25, 6); stem.translate(0, 0.125, 0);
-  const cap = new THREE.SphereGeometry(0.11, 10, 6, 0, TAU, 0, Math.PI / 2); cap.scale(1, 0.6, 1); cap.translate(0, 0.24, 0);
-  const geo = mergeGeometries([nm(stem), nm(cap)]);
-  const a = pts.filter((_, i) => i % 2 === 0), b = pts.filter((_, i) => i % 2 === 1);
-  scatter(ctx, geo, keep(new THREE.MeshStandardMaterial({ color: 0x2a3a40, emissive: 0x4affe0, emissiveIntensity: 2.2, roughness: 0.6 })), a, { shadow: false });
-  scatter(ctx, geo, keep(new THREE.MeshStandardMaterial({ color: 0x302a40, emissive: 0xa070ff, emissiveIntensity: 2.2, roughness: 0.6 })), b, { shadow: false });
+  // 一叢 3～5 朵大小不一的菇：細柄＋圓頂菇傘＋傘下菌褶（較暗）
+  const cluster = (seed) => {
+    const parts = []; let s = seed;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const n = 3 + ((r() * 3) | 0);
+    for (let i = 0; i < n; i++) {
+      const sc = 0.5 + r() * 0.9, a = r() * TAU, d = i ? 0.08 + r() * 0.14 : 0, h = 0.16 * sc + r() * 0.08;
+      const st = new THREE.CylinderGeometry(0.012 * sc, 0.02 * sc, h, 6); st.translate(Math.cos(a) * d, h / 2, Math.sin(a) * d);
+      const cp = new THREE.SphereGeometry(0.07 * sc, 12, 6, 0, TAU, 0, Math.PI * 0.42); cp.scale(1, 0.75, 1); cp.translate(Math.cos(a) * d, h - 0.005, Math.sin(a) * d);
+      const gl = new THREE.CircleGeometry(0.065 * sc, 12); gl.rotateX(Math.PI / 2); gl.translate(Math.cos(a) * d, h - 0.004, Math.sin(a) * d);
+      parts.push(nm(st), nm(cp), nm(gl));
+    }
+    return mergeGeometries(parts);
+  };
+  const a = pts.filter((_, i) => i % 3 !== 2), b = pts.filter((_, i) => i % 3 === 2);
+  scatter(ctx, cluster(7), keep(new THREE.MeshStandardMaterial({ color: 0x2a4a48, emissive: 0x3affd0, emissiveIntensity: 1.1, roughness: 0.5 })), a, { shadow: false });
+  scatter(ctx, cluster(31), keep(new THREE.MeshStandardMaterial({ color: 0x3a2a4a, emissive: 0xa070ff, emissiveIntensity: 1.1, roughness: 0.5 })), b, { shadow: false });
+}
+
+// 蝙蝠：一群在洞頂附近繞飛
+export function bats(ctx, { x, y, z, n = 10, r = 8 }) {
+  const m = stdMat({ color: 0x15121a, roughness: 0.9, side: THREE.DoubleSide });
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.08, 0, 0, -0.06, 0.3, 0.02, -0.1, 0, 0, 0.08, 0.3, 0.02, -0.1, 0.24, 0, 0.1], 3)); wg.computeVertexNormals();
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.Group(); const L = new THREE.Mesh(wg, m), R = new THREE.Mesh(wg, m); R.scale.x = -1;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), m); body.scale.z = 1.8; g.add(body, L, R); ctx.root.add(g);
+    list.push({ g, L, R, a: Math.random() * TAU, sp: 0.6 + Math.random() * 0.6, rr: r * (0.5 + Math.random() * 0.7), hy: y + (Math.random() - 0.5) * 4, ph: Math.random() * 9 });
+  }
+  ctx.animate((t) => { for (const b of list) { const a = b.a + t * b.sp; b.g.position.set(x + Math.cos(a) * b.rr + Math.sin(t * 3 + b.ph) * 0.6, b.hy + Math.sin(t * 2.3 + b.ph) * 0.8, z + Math.sin(a) * b.rr); b.g.rotation.y = -a; const f = Math.sin(t * 22 + b.ph) * 0.9; b.L.rotation.z = f; b.R.rotation.z = -f; } });
+}
+
+// 鐘乳石滴水：從洞頂掉下的水滴，落到水面濺起漣漪
+export function drips(ctx, spots) {
+  const dm = new THREE.MeshBasicMaterial({ color: 0xd8fff8, transparent: true, opacity: 0.85 });
+  const geo = new THREE.SphereGeometry(0.03, 6, 4); geo.scale(1, 2, 1);
+  const list = spots.map((p) => { const m = new THREE.Mesh(geo, dm); ctx.root.add(m); return { ...p, m, t: Math.random() * 3 }; });
+  let last = 0;
+  ctx.animate((t) => {
+    const dt = Math.min(0.05, t - last); last = t;
+    for (const d of list) {
+      d.t += dt; const fall = d.t - 1.2;
+      if (fall < 0) { d.m.position.set(d.x, d.top - 0.05, d.z); d.m.scale.setScalar(0.4 + d.t * 0.5); continue; }
+      const y = d.top - 4.9 * fall * fall; d.m.scale.setScalar(1);
+      if (y <= d.bottom) { d.t = -Math.random() * 2; if (d.water) ctx.world.ripples?.spawn(d.x, 0.04, d.z, 1.6, 1.2, 0.25); d.m.position.y = -999; continue; }
+      d.m.position.set(d.x, y, d.z);
+    }
+  });
+}
+
+// 探險營地：帆布、背包、繩索、礦燈
+export function explorerCamp(ctx, { x, z, rot = 0 }) {
+  const g = new THREE.Group();
+  const y = ctx.heightAt(x, z);
+  const tarp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), stdMat({ color: 0xc86a2a, roughness: 0.9, side: THREE.DoubleSide })); tarp.rotation.x = -Math.PI / 2; tarp.position.y = 0.03; g.add(tarp);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.3), stdMat({ color: 0x3a5a3a, roughness: 0.9 })); pack.position.set(-0.6, 0.33, -0.3); pack.rotation.y = 0.3; g.add(pack);
+  const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.3, 4, 8), stdMat({ color: 0x2a4a8a, roughness: 0.8 })); bag.rotation.z = Math.PI / 2; bag.position.set(0.3, 0.2, 0.3); g.add(bag);
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 16), stdMat({ color: 0xd8b040 })); rope.rotation.x = Math.PI / 2; rope.position.set(0.8, 0.05, -0.5); g.add(rope);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, TAU, 0, Math.PI / 2), stdMat({ color: 0xe8c020, roughness: 0.4 })); helm.position.set(-0.1, 0.03, -0.5); g.add(helm);
+  const lampG = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), keep(new THREE.MeshBasicMaterial({ color: 0xfff0d0, toneMapped: false }))); lampG.position.set(-0.1, 0.12, -0.36); g.add(lampG);
+  g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
+  brassLantern(ctx, g, 1.0, 0.17, 0.6, true);
 }
 
 // ---------- 紅樹林：高腳屋（木牆、鐵皮屋頂、窗光、晾網、小碼頭與舢舨） ----------

@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -492,12 +492,13 @@ export const BUILDERS = {
       shaft.material.uniforms.uColor.value.copy(st.lightColor);
     });
     // 鐘乳石／石筍
-    const stal = new THREE.ConeGeometry(0.4, 3, 6); stal.rotateX(Math.PI); stal.translate(0, -1.5, 0);
+    const stal = new THREE.ConeGeometry(0.45, 3, 10, 8); displace(stal, 0.12, 2.5, 4); stal.rotateX(Math.PI); stal.translate(0, -1.5, 0);
     const sp = [];
     for (let i = 0; i < 90; i++) { const a = ctx.rnd() * TAU, r = 6 + ctx.rnd() * 26; const x = Math.cos(a) * r, z = -8 + Math.sin(a) * r; sp.push({ x, y: ceil(x, z) + 0.3, z, s: 0.5 + ctx.rnd() * 1.4, r: 0 }); }
     scatter(ctx, colorize(stal, 0x4a4a48), rockMat(), sp);
     const sgm = placeOnTerrain(ctx, 40, { x: 0, z: -8, w: 60, d: 60 }, (x, z, h) => h > 0.6 && h < 6 && Math.hypot(x, z - 4) > 4, 0.4, 1.2);
-    scatter(ctx, colorize(new THREE.ConeGeometry(0.5, 2.4, 6).translate(0, 1.1, 0), 0x55524c), rockMat(), sgm);
+    { const sg = new THREE.ConeGeometry(0.55, 2.4, 10, 8); displace(sg, 0.14, 2.2, 9); const sg2 = new THREE.ConeGeometry(0.3, 1.4, 8, 5); displace(sg2, 0.12, 3, 2); sg2.translate(0.45, -0.4, 0.2);
+      scatter(ctx, colorize(merge([sg.translate(0, 1.1, 0), sg2]), 0x6a665e), rockMat(), sgm); }
     sgm.forEach((p) => ctx.addCollider(p.x, p.z, 0.5 * p.s));
     plants(ctx, 'mossRock', 36, { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > -0.6 && h < 5 && Math.hypot(x, z - 6) > 5, 0.6, 1.8, { shadow: true, collide: true, tint: 0x8a9a8a });
     // 螢光苔蘚
@@ -518,6 +519,16 @@ export const BUILDERS = {
     glowworms(ctx, gw);
     const shroom = placeOnTerrain(ctx, 220 * F(), { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > 0.2 && h < 6 && Math.hypot(x, z - 4) > 3, 0.6, 1.8);
     glowShrooms(ctx, shroom, scatter);
+    // 天窗邊的地下瀑布落進深潭、鐘乳石滴水、蝙蝠、探險營地、潭面水霧
+    cascade(ctx, { x: 7, y: -0.3, z: -22, w: 2.2, h: 22, rot: -0.35, color: 0xd8fff4, glow: 0.2 });
+    ctx.scene.add(createParticles({ count: 60, area: [5, 2.5, 4], center: [7, 1, -21], color: 0xe8fff8, size: 1.4, mode: 2, speed: 0.6, additive: false, opacity: 0.2, soft: 1 }));
+    { let lr = 0; ctx.animate((t) => { if (t - lr > 0.5) { lr = t; ctx.world.ripples?.spawn(7 + (Math.random() - 0.5) * 2, 0.04, -21 + Math.random() * 1.5, 3, 1.6, 0.3); } }); }
+    const dsp = [];
+    for (let i = 0; i < 14; i++) { const a = ctx.rnd() * TAU, r = 3 + ctx.rnd() * 13; const x = Math.cos(a) * r, z = -14 + Math.sin(a) * r; const bh = ctx.heightAt(x, z); dsp.push({ x, z, top: ceil(x, z) - 1.5, bottom: Math.max(bh, 0), water: bh < 0 }); }
+    drips(ctx, dsp);
+    bats(ctx, { x: 0, y: 20, z: -8, n: 12, r: 9 });
+    explorerCamp(ctx, { x: 5, z: 7.5, rot: -0.5 });
+    ctx.scene.add(createParticles({ count: 50, area: [26, 1.5, 26], center: [0, 0.8, -14], color: 0xbff8f0, size: 5, mode: 2, speed: 0.1, additive: false, opacity: 0.05, soft: 1 }));
     ctx.scene.add(createParticles({ count: 260, area: [50, 20, 50], center: [0, 6, -8], color: 0x6affe0, size: 0.07, mode: 0, speed: 0.25 }));
     ctx.scene.add(createParticles({ count: 200, area: [10, 26, 10], center: [0, 12, -8], color: 0xfff4dc, size: 0.05, mode: 0, speed: 0.2 }));
   },

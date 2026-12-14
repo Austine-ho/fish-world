@@ -284,7 +284,8 @@ export class World {
     this.lightDir = st.lightDir.clone();
     this.hemi.color.copy(st.zenith).lerp(new THREE.Color(1, 1, 1), 0.3);
     this.hemi.groundColor.copy(st.ground);
-    this.hemi.intensity = map.cave ? 0.03 : st.ambient * 0.5;
+    this.hemi.intensity = map.cave ? 0.16 : st.ambient * 0.5;
+    if (map.cave) { this.hemi.color.setHex(0x4ad8c8); this.hemi.groundColor.setHex(0x183830); }
     const wu = this.waterU;
     wu.uZenith.value.copy(st.zenith); wu.uHorizon.value.copy(st.horizon);
     wu.uLight.value = map.cave ? 0.35 : Math.max(0.08, st.lightI * 0.22 + st.ambient * 0.6);
