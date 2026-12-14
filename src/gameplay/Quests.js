@@ -9,7 +9,7 @@ const hash = (str) => [...str].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0
 
 function generate(map) {
   const rnd = seeded(hash(dayKey() + map.id));
-  const fish = fishOfMap(map.id).filter((f) => !f.protected);
+  const fish = fishOfMap(map.id).filter((f) => !f.protected && !f.special);
   const commons = fish.filter((f) => f.rarity <= 1);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   const list = [];
@@ -19,7 +19,7 @@ function generate(map) {
   const big = pick(fish.filter((f) => f.len[1] >= 30) .length ? fish.filter((f) => f.len[1] >= 30) : fish);
   const L = Math.round(big.len[0] + (big.len[1] - big.len[0]) * 0.55);
   list.push({ id: 'q2', type: 'size', fish: big.id, len: L, need: 1, have: 0, reward: 300 + big.price * 2, text: `釣到 ${L} cm 以上的「${big.name}」` });
-  const spots = map.spots || [];
+  const spots = (map.spots || []).filter((s) => !s.special);
   const r = rnd();
   if (spots.length && r < 0.45) {
     const sp = pick(spots);

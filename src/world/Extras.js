@@ -2087,3 +2087,35 @@ export function auroraGlow(ctx, { x = 0, z = 0, r = 26, y } = {}) {
     mat.opacity = 0.42 * pulse * night;
   });
 }
+
+// 特殊釣點標記：水面上一圈慢慢轉、會呼吸的光環，中間往上飄的小光點，遠遠就看得到「這裡不一樣」
+const spotRingTex = () => once('spotRing', () => cnv(256, 256, (g) => {
+  const gr = g.createRadialGradient(128, 128, 60, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,.08)'); gr.addColorStop(0.8, 'rgba(255,255,255,.9)'); gr.addColorStop(0.88, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 6; i++) { g.save(); g.translate(128, 128); g.rotate(i / 6 * TAU); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(96, -9, 40, 18); g.restore(); }
+}));
+const sparkTex = () => once('spotSpark', () => cnv(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }));
+export function specialSpots(ctx, spots) {
+  for (const s of spots) {
+    if (!s.special) continue;
+    const col = new THREE.Color(s.special);
+    const g = new THREE.Group(); g.position.set(s.x, ctx.waterLevel, s.z);
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(s.r * 2, s.r * 2), keep(new THREE.MeshBasicMaterial({ map: spotRingTex(), color: col, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.renderOrder = 3; g.add(ring);
+    const inner = ring.clone(); inner.material = ring.material.clone(); inner.scale.setScalar(0.55); g.add(inner);
+    const N = 26, pos = new Float32Array(N * 3), ph = [];
+    for (let i = 0; i < N; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * s.r * 0.8; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 2] = Math.sin(a) * r; ph.push(Math.random() * 4); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(pg, keep(new THREE.PointsMaterial({ map: sparkTex(), color: col, size: 0.45, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })));
+    g.add(pts); ctx.scene.add(g);
+    ctx.animate((t) => {
+      g.position.y = ctx.world.waveAt(s.x, s.z, t) * 0.6 + ctx.waterLevel;
+      ring.rotation.z = t * 0.12; inner.rotation.z = -t * 0.2;
+      const b = 0.75 + Math.sin(t * 1.6) * 0.25; ring.material.opacity = 0.42 * b; inner.material.opacity = 0.3 * (1.5 - b);
+      for (let i = 0; i < N; i++) pos[i * 3 + 1] = ((t * 0.5 + ph[i]) % 4);
+      pg.attributes.position.needsUpdate = true;
+    });
+  }
+}

@@ -8,7 +8,7 @@ import { AudioEngine } from '../core/AudioEngine.js';
 import { createRain, RippleSystem, SplashSystem } from './Effects.js';
 import { mulberry, smooth } from './noise.js';
 import { BUILDERS } from './MapBuilder.js';
-import { addMeteors } from './Extras.js';
+import { addMeteors, specialSpots } from './Extras.js';
 
 const PALETTES = {
   forest: (h, s, wl, n) => (h < wl - 0.2 ? c(0x6e665c, n) : h < wl + 0.5 ? c(0x8a8276, n) : s > 0.55 ? c(0x5e5a55, n) : mix(0x4d6b2f, 0x3a5426, n)),
@@ -145,6 +145,7 @@ export class World {
     const ctx = this._ctx();
     (BUILDERS[map.id] || (() => {}))(ctx);
     if (!map.cave) addMeteors(ctx);
+    specialSpots(ctx, map.spots || []);
     this.vehicle = ctx.vehicle || null;
 
     this.time = map.time; this.weather = map.weather;

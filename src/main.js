@@ -402,12 +402,15 @@ class Game {
     const disp = new THREE.Group();
     const f = createFish(fish, { preview: true });
     const lenM = size.len / 100;
-    const s = Math.min(Math.max(lenM, 0.35), 1.5);
+    // 一般魚最多放大到 1.5 m；超過 3 m 的巨物（虎鯨、大王魷魚、鱷魚…）放大到 2.3 並撐滿整個畫面，再加鏡頭震動
+    const giant = lenM > 3;
+    const s = giant ? 2.3 : Math.min(Math.max(lenM, 0.35), 1.5);
     f.group.scale.setScalar(s);
     f.setSwim(16, 0.1);
     disp.add(f.group);
     const fill = new THREE.PointLight(0xfff0dd, 0.8, 3, 2); fill.position.set(-0.4, 0.4, 0.6); disp.add(fill);
-    disp.position.set(0, (innerHeight < 560 ? 0.21 : 0.17) + s * 0.06, -0.72 - s * 0.6);
+    disp.position.set(0, (innerHeight < 560 ? 0.21 : 0.17) + s * 0.06, -0.72 - s * (giant ? 0.72 : 0.6));
+    if (giant) this.player.shake = Math.max(this.player.shake || 0, 0.3);
     disp.rotation.set(0.08, 0, 0);
     this.world.camera.add(disp);
     this.player.fpRod.visible = false;
@@ -424,7 +427,10 @@ class Game {
       const reward = fish.protected ? Math.round(price * 0.35) : Math.round(price * 0.08);
       Save.addCoins(reward); AudioEngine.coin();
       this.world.splashes.burst(this.player.worldPos().x, this.world.waterLevel, this.player.worldPos().z, 20, 2);
-      this.toast(fish.protected ? `感謝守護生態！保育獎勵 🪙 ${reward}` : `放生成功 🪙 +${reward}`, 'ok'); finish();
+      this.toast(fish.protected ? `感謝守護生態！保育獎勵 🪙 ${reward}` : `放生成功 🪙 +${reward}`, 'ok');
+      // 特殊生物的回禮（例如美人魚）：每次放流都給，第一次另外給稱號
+      if (fish.gift) { const gf = fish.gift; setTimeout(() => { Reward.coins(this, gf.coins, `${gf.msg} +${gf.coins} 金幣`); if (gf.title && Reward.title(this, gf.title)) this.toast(`獲得稱號「${gf.title}」`, 'gold'); }, 1600); }
+      finish();
     };
     const finish = () => { this._closeCatch(true); this._checkMilestones(fish); done(); };
     this._catchDone = done;

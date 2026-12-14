@@ -160,7 +160,7 @@ export class FishingSystem {
       const r = 8 + Math.random() * Math.max(6, this.rod().cast - 6);
       const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
       if (!this._isWater(x, z) || w.waterDepth(x, z) < 1.2) continue;
-      const pool = fishOfMap(w.map.id).filter((f) => !f.protected && f.look && f.look.shape !== 'crab' && f.look.shape !== 'ray');
+      const pool = fishOfMap(w.map.id).filter((f) => !f.protected && !f.special && f.look && f.look.shape !== 'crab' && f.look.shape !== 'ray');
       const better = pool.filter((f) => f.rarity >= 1);
       const fishData = better.length ? better[Math.floor(Math.random() * better.length)] : pool[0];
       if (!fishData) return;
@@ -283,7 +283,7 @@ export class FishingSystem {
     if (this.fish?.item) return;
     const f = createFish(this.fish, { dark: false });
     const len = (this.fish.len[0] + this.fish.len[1]) / 200;
-    f.group.scale.setScalar(Math.min(len, 3.5));
+    f.group.scale.setScalar(Math.min(len, len > 3 ? 6 : 3.5));
     f.setSwim(5, 0.07);
     this.world.scene.add(f.group);
     const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 3;
