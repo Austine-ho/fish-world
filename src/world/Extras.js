@@ -1212,30 +1212,128 @@ export function stringLights(ctx, pts, colors = [0xffd890, 0xff8a5a, 0x8ad8ff, 0
 }
 
 // ================= 水上屋：茅草屋改造、插入式泳池、提基火把、躺椅毛巾、獨木舟、梯子、跳躍海豚、海面花瓣 =================
+// 水上屋：空心可進入。木門可開關、後牆大窗直接看出去是真的海；屋內柚木地板、竹牆、藤編天花板、
+// 掛蚊帳的床、藤椅、桌燈（可開關）、吊扇（可開關）、兩幅掛畫、地毯、角落木箱（打開有老漁夫的筆記）
+const FISHING_NOTES = [
+  '老漁夫的筆記：「拋進水面的氣泡圈，就是 Perfect Cast，魚會來得更快。」',
+  '老漁夫的筆記：「稀有魚挑時間也挑天氣，圖鑑裡的剪影提示要看仔細。」',
+  '老漁夫的筆記：「張力條變紅就鬆一下線，硬拉只會斷線。」',
+  '老漁夫的筆記：「魚跳出水面甩頭時，往反方向壓竿。」',
+  '老漁夫的筆記：「每張地圖都有絕美取景點，走過去拍張明信片吧。」',
+];
 export function villaHut(ctx, { x, y, z, rot = 0 }) {
   const g = new THREE.Group();
   const wallM = photoMat('planks', 2, 1, { color: 0xd8aa80, emissive: 0x3a2412, emissiveIntensity: 0.6 });
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 4), wallM); wall.position.y = 1.3; g.add(wall);
+  const W = 5, D = 4, H = 2.6, T = 0.12;
+  const box = (w, h, d, px, py, pz, m = wallM) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  // 外牆：前牆（門洞 1.1 m）、後牆（大窗 2.6×1.2）、左右牆
+  box(1.95, H, T, -1.525, H / 2, D / 2); box(1.95, H, T, 1.525, H / 2, D / 2); box(1.1, H - 2.05, T, 0, (H + 2.05) / 2, D / 2);
+  box(W, 0.8, T, 0, 0.4, -D / 2); box(W, H - 2.0, T, 0, 2.0 + (H - 2.0) / 2, -D / 2); box(1.2, 1.2, T, -1.9, 1.4, -D / 2); box(1.2, 1.2, T, 1.9, 1.4, -D / 2);
+  box(T, H, D, -W / 2, H / 2, 0); box(T, H, D, W / 2, H / 2, 0);
+  // 室內面材
+  const bamboo = photoMat('bamboo_wall', 2.4, 1.2, { color: 0xe8d8b8 });
+  const inner = (w, h, px, py, pz, ry) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bamboo); o.position.set(px, py, pz); o.rotation.y = ry; o.receiveShadow = true; g.add(o); return o; };
+  inner(D - 0.2, H, -W / 2 + 0.07, H / 2, 0, Math.PI / 2); inner(D - 0.2, H, W / 2 - 0.07, H / 2, 0, -Math.PI / 2);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, D - 0.2), photoMat('teak_floor', 2, 1.6, { roughness: 0.4 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.025; floor.receiveShadow = true; g.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, D - 0.2), photoMat('rattan', 3, 2.4, { color: 0xd8c8a8 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H - 0.02; g.add(ceil);
+  // 屋頂
   const tt = thatchTex().clone(); tt.repeat.set(5, 2); tt.needsUpdate = true;
   const roofG = new THREE.ConeGeometry(4.4, 2.8, 4, 3); roofG.rotateY(Math.PI / 4); roofG.scale(1, 1, 0.8);
-  const roof = new THREE.Mesh(roofG, stdMat({ map: tt, roughness: 1 })); roof.position.y = 4; g.add(roof);
+  const roof = new THREE.Mesh(roofG, stdMat({ map: tt, roughness: 1 })); roof.position.y = 4; roof.castShadow = true; g.add(roof);
   const eave = new THREE.Mesh(new THREE.ConeGeometry(4.6, 0.4, 4, 1, true), stdMat({ map: tt, roughness: 1, side: THREE.DoubleSide })); eave.rotation.y = Math.PI / 4; eave.scale.set(1, 1, 0.8); eave.position.y = 2.75; g.add(eave);
   const frameM = stdMat({ color: 0x4a3020, roughness: 0.8 });
-  const winT = once('villaWin', () => cnv(64, 64, (gg, w, h) => { const gr = gg.createRadialGradient(32, 40, 2, 32, 36, 40); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(0.5, '#e08a40'); gr.addColorStop(1, '#5a2a10'); gg.fillStyle = gr; gg.fillRect(0, 0, w, h); gg.fillStyle = 'rgba(250,240,220,.75)'; gg.beginPath(); gg.moveTo(0, 0); gg.quadraticCurveTo(14, 30, 6, 64); gg.lineTo(0, 64); gg.fill(); gg.beginPath(); gg.moveTo(64, 0); gg.quadraticCurveTo(50, 30, 58, 64); gg.lineTo(64, 64); gg.fill(); gg.fillStyle = 'rgba(40,20,10,.8)'; gg.fillRect(24, 44, 16, 3); gg.fillRect(30, 30, 3, 14); gg.beginPath(); gg.ellipse(31, 28, 7, 5, 0, 0, Math.PI * 2); gg.fillStyle = 'rgba(255,240,200,.9)'; gg.fill(); }));
+  // 前牆窗（從外面看是拉上窗簾、透出暖光）
+  const winT = once('villaWin', () => cnv(64, 64, (gg, w, h) => { const gr = gg.createRadialGradient(32, 40, 2, 32, 36, 40); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(0.5, '#e08a40'); gr.addColorStop(1, '#5a2a10'); gg.fillStyle = gr; gg.fillRect(0, 0, w, h); gg.fillStyle = 'rgba(250,240,220,.75)'; gg.beginPath(); gg.moveTo(0, 0); gg.quadraticCurveTo(14, 30, 6, 64); gg.lineTo(0, 64); gg.fill(); gg.beginPath(); gg.moveTo(64, 0); gg.quadraticCurveTo(50, 30, 58, 64); gg.lineTo(64, 64); gg.fill(); }));
   const winM = keep(new THREE.MeshStandardMaterial({ map: winT, emissiveMap: winT, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 }));
   for (const wx of [-1.4, 1.4]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), winM); w.position.set(wx, 1.5, 2.01); g.add(w);
-    const fh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.06), frameM); fh.position.set(wx, 1.5, 2.04); g.add(fh);
-    const fv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.06), frameM); fv.position.set(wx, 1.5, 2.04); g.add(fv);
-    for (const sx of [-0.75, 0.75]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.05), photoMat('planks', 0.3, 1, { color: 0x3a7a8a })); sh.position.set(wx + sx, 1.5, 2.05); g.add(sh); }
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), winM); w.position.set(wx, 1.5, D / 2 + T / 2 + 0.005); g.add(w);
+    const fh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.06), frameM); fh.position.set(wx, 1.5, D / 2 + 0.1); g.add(fh);
+    const fv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.06), frameM); fv.position.set(wx, 1.5, D / 2 + 0.1); g.add(fv);
+    for (const sx of [-0.75, 0.75]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.05), photoMat('planks', 0.3, 1, { color: 0x3a7a8a })); sh.position.set(wx + sx, 1.5, D / 2 + 0.11); g.add(sh); }
+    const wi = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), stdMat({ color: 0xf0e8d8, roughness: 1 })); wi.position.set(wx, 1.5, D / 2 - T / 2 - 0.005); wi.rotation.y = Math.PI; g.add(wi); // 室內看是窗簾
   }
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), photoMat('planks', 0.4, 1, { color: 0x7a5034 })); door.position.set(0, 1, 2.015); g.add(door);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), stdMat({ color: 0xc8a040, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.35, 1, 2.05); g.add(knob);
-  const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), keep(new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false }))); sconce.position.set(0.75, 2.2, 2.15); g.add(sconce);
-  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
-  const lp = new THREE.Vector3(0.75, 2.2, 2.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(g.position);
-  ctx.addLight(lp, 0xffb070, 4, 7);
-  ctx.addCollider(x, z, 2.8);
+  // 後牆大窗框（沒有玻璃，直接看海）
+  for (const [fw, fh2, fx, fy] of [[2.7, 0.08, 0, 2.0], [2.7, 0.08, 0, 0.8], [0.08, 1.2, -1.32, 1.4], [0.08, 1.2, 1.32, 1.4], [0.06, 1.2, 0, 1.4]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(fw, fh2, 0.18), frameM); f.position.set(fx, fy, -D / 2); g.add(f); }
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.06, 0.4), photoMat('teak_floor', 1, 0.2)); sill.position.set(0, 0.82, -D / 2 + 0.12); g.add(sill);
+  // 門：鉸鏈在左側，可以開關
+  const doorPivot = new THREE.Group(); doorPivot.position.set(-0.52, 0, D / 2); g.add(doorPivot);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.04, 2.04, 0.06), photoMat('planks', 0.4, 1, { color: 0x7a5034 })); door.position.set(0.52, 1.02, 0); door.castShadow = true; doorPivot.add(door);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), stdMat({ color: 0xc8a040, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.9, 1, 0.06); doorPivot.add(knob);
+  const knob2 = knob.clone(); knob2.position.z = -0.06; doorPivot.add(knob2);
+  const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), keep(new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false }))); sconce.position.set(0.85, 2.2, D / 2 + 0.15); g.add(sconce);
+  // ---- 室內 ----
+  const teak = photoMat('teak_floor', 0.6, 0.6, { color: 0xc89870 });
+  const linen = photoMat('linen', 1, 1, { color: 0xfffaf0 });
+  // 床（靠左後角）＋枕頭＋毯子＋蚊帳
+  const bx = -1.35, bz = -0.75;
+  box(1.6, 0.32, 2.1, bx, 0.18, bz, teak); box(1.5, 0.2, 2.0, bx, 0.44, bz, linen);
+  for (const px of [-0.38, 0.38]) { const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.38, 4, 8), linen); pl.rotation.z = Math.PI / 2; pl.position.set(bx + px, 0.62, bz - 0.8); g.add(pl); }
+  box(1.52, 0.04, 0.7, bx, 0.56, bz + 0.55, stdMat({ color: 0x2a8ab0, roughness: 0.9 }));
+  const headboard = box(1.6, 0.9, 0.08, bx, 0.75, bz - 1.04, photoMat('rattan', 1, 0.6, { color: 0xd8b888 }));
+  const net = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.1, 16, 1, true), keep(new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }))); net.position.set(bx, 1.55, bz); g.add(net);
+  // 床頭桌＋桌燈（藤編燈罩）
+  box(0.45, 0.5, 0.4, bx + 1.05, 0.25, bz - 0.75, teak);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.25, 14, 1, true), keep(new THREE.MeshStandardMaterial({ map: photoMat('rattan', 0.5, 0.3).map, color: 0xffffff, emissive: 0xffa850, emissiveIntensity: 1.2, side: THREE.DoubleSide }))); shade.position.set(bx + 1.05, 0.82, bz - 0.75); g.add(shade);
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.22, 8), frameM); lampStem.position.set(bx + 1.05, 0.6, bz - 0.75); g.add(lampStem);
+  // 藤椅＋小茶几
+  const rat = photoMat('rattan', 0.6, 0.6, { color: 0xd8b888 });
+  const chair = new THREE.Group(); chair.position.set(1.55, 0, -1.2); chair.rotation.y = -0.6; g.add(chair);
+  { const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.42, 16), rat); seat.position.y = 0.21; chair.add(seat);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.75, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9), keep(new THREE.MeshStandardMaterial({ map: rat.map, color: 0xd8b888, side: THREE.DoubleSide }))); back.position.y = 0.75; chair.add(back);
+    const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), stdMat({ color: 0xe86a4a, roughness: 1 })); cush.position.y = 0.46; chair.add(cush); }
+  box(0.5, 0.45, 0.5, 0.75, 0.225, -1.45, teak);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 12), stdMat({ color: 0xf0f0e8, roughness: 0.3 })); cup.position.set(0.7, 0.5, -1.45); g.add(cup);
+  // 掛畫
+  const artM = (n) => keep(new THREE.MeshStandardMaterial({ map: decorTex('art_' + n), roughness: 0.6 }));
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), artM('seascape')); p1.position.set(-W / 2 + 0.09, 1.6, 0.6); p1.rotation.y = Math.PI / 2; g.add(p1);
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.73), artM('fish_print')); p2.position.set(W / 2 - 0.09, 1.6, 0.3); p2.rotation.y = -Math.PI / 2; g.add(p2);
+  for (const [pp, w2, h2] of [[p1, 1.2, 0.8], [p2, 1.1, 0.73]]) { const fr = new THREE.Mesh(new THREE.BoxGeometry(w2 + 0.08, h2 + 0.08, 0.03), frameM); fr.position.copy(pp.position); fr.rotation.copy(pp.rotation); fr.translateZ(-0.02); g.add(fr); }
+  // 地毯
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), stdMat({ map: weaveTex(), color: 0xc87a4a, roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0.6, 0.03, 0.3); g.add(rug);
+  // 吊扇
+  const fan = new THREE.Group(); fan.position.set(0.3, H - 0.35, 0.1); g.add(fan);
+  { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), frameM); rod.position.y = 0.17; fan.add(rod);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12), frameM); fan.add(hub);
+    for (let k = 0; k < 4; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.015, 0.16), rat); bl.position.set(Math.cos(k * Math.PI / 2) * 0.45, -0.02, Math.sin(k * Math.PI / 2) * 0.45); bl.rotation.y = -k * Math.PI / 2; bl.rotation.x = 0.15; fan.add(bl); } }
+  // 木箱（藏寶箱）
+  const chest = new THREE.Group(); chest.position.set(1.85, 0, 1.25); chest.rotation.y = -Math.PI / 2; g.add(chest);
+  const chestM = photoMat('wood_crate', 0.6, 0.4, { color: 0x9a6a40 });
+  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.42, 0.5), chestM); body.position.y = 0.21; chest.add(body);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.52), stdMat({ color: 0x3a3a3a, metalness: 0.7 })); band.position.y = 0.3; chest.add(band); }
+  const lid = new THREE.Group(); lid.position.set(0, 0.42, -0.25); chest.add(lid);
+  { const lt = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.8, 12, 1, false, 0, Math.PI), chestM); lt.rotation.z = Math.PI / 2; lt.position.z = 0.25; lid.add(lt); }
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), keep(new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false }))); glint.position.set(0, 0.38, 0); glint.visible = false; chest.add(glint);
+  g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g); g.updateMatrixWorld(true);
+  const W2 = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyMatrix4(g.matrixWorld);
+  // 燈：門燈（外）＋室內暖光（桌燈）
+  const lp = W2(0.85, 2.2, D / 2 + 0.8); ctx.addLight(lp, 0xffb070, 4, 7);
+  const inL = ctx.addLight(W2(-0.2, 1.6, -0.5), 0xffb468, 3.2, 6);
+  // 牆的碰撞（沿牆一排小圓，門洞另外一顆，開門時移除）
+  const wallPts = [];
+  for (let t = -W / 2; t <= W / 2 + 0.01; t += 0.35) { wallPts.push([t, -D / 2]); if (Math.abs(t) > 0.62) wallPts.push([t, D / 2]); }
+  for (let t = -D / 2; t <= D / 2 + 0.01; t += 0.35) { wallPts.push([-W / 2, t]); wallPts.push([W / 2, t]); }
+  for (const [lx, lz] of wallPts) { const p = W2(lx, 0, lz); ctx.addCollider(p.x, p.z, 0.12); }
+  { const p = W2(bx, 0, bz); ctx.addCollider(p.x, p.z, 0.75); const q = W2(bx, 0, bz + 0.55); ctx.addCollider(q.x, q.z, 0.6); }
+  { const p = W2(1.55, 0, -1.2); ctx.addCollider(p.x, p.z, 0.35); }
+  const dp = W2(0, 0, D / 2); const doorCol = { x: dp.x, z: dp.z, r: 0.5, parent: null }; ctx.world.colliders.push(doorCol);
+  // ---- 互動 ----
+  const st = { door: false, doorT: 0, lamp: true, fan: true, chest: false, chestT: 0 };
+  const toast = (game, m) => game.hud?.toast?.(m) ?? game.toast?.(m);
+  const di = W2(0, 0, D / 2 + 0.2);
+  ctx.addInteract({ x: di.x, z: di.z, r: 1.7, label: () => (st.door ? '關門' : '開門'), use: () => { st.door = !st.door; doorCol.r = st.door ? 0 : 0.5; } });
+  const li = W2(bx + 1.05, 0, bz - 0.4);
+  ctx.addInteract({ x: li.x, z: li.z, r: 1.3, label: () => (st.lamp ? '關掉桌燈' : '打開桌燈'), use: () => { st.lamp = !st.lamp; shade.material.emissiveIntensity = st.lamp ? 1.2 : 0.05; if (inL) inL.visible = st.lamp; } });
+  const fi = W2(0.3, 0, 0.4);
+  ctx.addInteract({ x: fi.x, z: fi.z, r: 0.9, label: () => (st.fan ? '關掉吊扇' : '打開吊扇'), use: () => { st.fan = !st.fan; } });
+  const ci = W2(1.3, 0, 1.25);
+  ctx.addInteract({ x: ci.x, z: ci.z, r: 1.1, label: () => (st.chest ? '蓋上木箱' : '打開木箱'), use: (game) => { st.chest = !st.chest; if (st.chest) toast(game, FISHING_NOTES[(Math.random() * FISHING_NOTES.length) | 0]); } });
+  let fanV = 1;
+  ctx.animate((t, dt = 1 / 60) => {
+    st.doorT += ((st.door ? 1 : 0) - st.doorT) * 0.12; doorPivot.rotation.y = st.doorT * 1.65;
+    st.chestT += ((st.chest ? 1 : 0) - st.chestT) * 0.12; lid.rotation.x = -st.chestT * 1.9; glint.visible = st.chestT > 0.3; glint.scale.setScalar(0.8 + Math.sin(t * 6) * 0.2);
+    fanV += ((st.fan ? 1 : 0) - fanV) * 0.02; fan.rotation.y += fanV * 0.12;
+    net.rotation.y = Math.sin(t * 0.8) * 0.02 * (0.3 + fanV);
+  });
 }
 export function plungePool(ctx, { x, y, z, w = 3, d = 2 }) {
   const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), stdMat({ color: 0xe8e0d0, roughness: 0.6 })); rim.position.set(x, y + 0.2, z); ctx.root.add(rim);
