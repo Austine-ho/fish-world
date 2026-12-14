@@ -1277,14 +1277,69 @@ const crackTex = () => once('lavaCrack', () => cnv(256, 256, (g, w, h) => {
     for (let i = 0; i < 6; i++) { const x = r() * w, y = r() * h; g.save(); Math.random = r; vein(x, y, r() * TAU, 22, 1.7 * mul); Math.random = st; g.restore(); }
   }
 }));
-export function lavaCracks(ctx, list) {
-  const mat = keep(new THREE.MeshBasicMaterial({ map: crackTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  for (const [x, z, s] of list) {
-    const geo = new THREE.PlaneGeometry(s, s, 10, 10); geo.rotateX(-Math.PI / 2); geo.rotateY(Math.random() * TAU);
-    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ctx.heightAt(x + p.getX(i), z + p.getZ(i)) + 0.04);
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, 0, z); m.renderOrder = 3; ctx.root.add(m);
+// 熔岩裂縫：鋸齒狀的裂縫（含分岔），底部是會流動的熔岩、兩側翻起深色岩殼、外圈一層熱光暈，偶爾冒火星
+const lavaFlowTex = () => once('lavaFlow', () => cnv(256, 64, (g, w, h) => {
+  g.fillStyle = '#ff5a10'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const x = Math.random() * w, y = Math.random() * h, r = 2 + Math.random() * 9; const gr = g.createRadialGradient(x, y, 0, x, y, r); const hot = Math.random() < 0.5; gr.addColorStop(0, hot ? 'rgba(255,240,150,.95)' : 'rgba(120,20,0,.7)'); gr.addColorStop(1, hot ? 'rgba(255,180,40,0)' : 'rgba(90,10,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(60,8,0,.85)'); gr.addColorStop(0.3, 'rgba(0,0,0,0)'); gr.addColorStop(0.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,8,0,.85)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}));
+const haloTex = () => once('lavaHalo', () => cnv(16, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,80,10,0)'); gr.addColorStop(0.5, 'rgba(255,110,30,1)'); gr.addColorStop(1, 'rgba(255,80,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+function ribbon(ctx, pts, widthFn, lift) {
+  const pos = [], uv = [], idx = []; let L = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
+    const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d;
+    if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
+    const w = widthFn(i / (pts.length - 1));
+    for (const s of [-1, 1]) { const x = p.x + nx * w * s, z = p.z + nz * w * s; pos.push(x, ctx.heightAt(x, z) + lift, z); uv.push(L / 2, s < 0 ? 0 : 1); }
+    if (i) { const A = (i - 1) * 2; idx.push(A, A + 2, A + 1, A + 1, A + 2, A + 3); }
   }
-  ctx.animate((t) => { mat.opacity = 0.6 + Math.sin(t * 0.8) * 0.2; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+export function lavaCracks(ctx, list) {
+  const flowT = lavaFlowTex().clone(); flowT.wrapS = flowT.wrapT = THREE.RepeatWrapping; flowT.needsUpdate = true;
+  const flowM = keep(new THREE.MeshBasicMaterial({ map: flowT, toneMapped: false, color: 0xd8d8d8, side: THREE.DoubleSide }));
+  const haloM = keep(new THREE.MeshBasicMaterial({ map: haloTex(), side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const crustM = stdMat({ color: 0x1a1614, roughness: 0.95, emissive: 0x3a0a00, emissiveIntensity: 0.5 });
+  const crustG = displace(new THREE.IcosahedronGeometry(0.13, 1), 0.08, 4, 2); crustG.scale(1.5, 0.45, 1);
+  const crusts = [], sparks = [];
+  list.forEach(([x, z, s], ci) => {
+    // 主裂縫＋1～2 條分岔
+    const paths = [];
+    const mk = (x0, z0, a0, len, n) => { const pts = []; let a = a0, px = x0, pz = z0; for (let i = 0; i <= n; i++) { pts.push({ x: px, z: pz }); a += (Math.random() - 0.5) * 0.9; px += Math.cos(a) * len / n; pz += Math.sin(a) * len / n; } return pts; };
+    const a0 = Math.random() * TAU, main = mk(x - Math.cos(a0) * s / 2, z - Math.sin(a0) * s / 2, a0, s, 14); paths.push([main, 0.32 * Math.min(1.4, s / 7)]);
+    for (let k = 0; k < 1 + (ci % 2); k++) { const at = main[4 + ((Math.random() * 8) | 0)]; paths.push([mk(at.x, at.z, a0 + (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.6), s * 0.45, 7), 0.16]); }
+    for (const [pts, W] of paths) {
+      const taper = (t) => W * Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.92)) * (0.75 + 0.25 * Math.sin(t * 17));
+      const f = new THREE.Mesh(ribbon(ctx, pts, taper, 0.03), flowM); f.renderOrder = 2; ctx.root.add(f);
+      const h = new THREE.Mesh(ribbon(ctx, pts, (t) => (taper(t) * 4 + 0.35) * Math.sin(Math.PI * Math.min(1, 0.02 + t * 0.96)), 0.06), haloM); h.renderOrder = 3; ctx.root.add(h);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p = pts[i], q = pts[i + 1], d = Math.hypot(q.x - p.x, q.z - p.z) || 1, nx = -(q.z - p.z) / d, nz = (q.x - p.x) / d, w = taper(i / (pts.length - 1)) + 0.12;
+        for (const sd of [-1, 1]) if (Math.random() < 0.8) { const cx = p.x + nx * w * sd, cz = p.z + nz * w * sd; crusts.push([cx, ctx.heightAt(cx, cz) + 0.02, cz, 0.6 + Math.random() * 0.8, Math.atan2(nz, nx)]); }
+      }
+    }
+    if (ci % 2 === 0) ctx.addLight(new THREE.Vector3(x, ctx.heightAt(x, z) + 0.6, z), 0xff5a18, 6, 8);
+    sparks.push(...main.filter((_, i) => i % 4 === 2));
+  });
+  const im = new THREE.InstancedMesh(crustG, crustM, crusts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  crusts.forEach(([cx, cy, cz, sc, r], i) => { e.set((Math.random() - 0.5) * 0.5, r, (Math.random() - 0.5) * 0.6); q.setFromEuler(e); m4.compose(new THREE.Vector3(cx, cy, cz), q, new THREE.Vector3(sc, sc, sc)); im.setMatrixAt(i, m4); });
+  im.castShadow = true; im.receiveShadow = true; ctx.root.add(im);
+  // 火星：從裂縫裡偶爾跳出來
+  const spM = new THREE.PointsMaterial({ map: glowDot(), color: 0xffa040, size: 0.14, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const N = sparks.length * 4, sp = new Float32Array(N * 3), life = new Float32Array(N);
+  const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.BufferAttribute(sp, 3)); ctx.root.add(new THREE.Points(spG, spM));
+  const vel = new Float32Array(N * 3);
+  ctx.animate((t) => {
+    flowT.offset.x = t * 0.05; flowT.offset.y = Math.sin(t * 0.3) * 0.03;
+    haloM.opacity = 0.26 + Math.sin(t * 0.9) * 0.07 + Math.sin(t * 2.3) * 0.03;
+    for (let i = 0; i < N; i++) {
+      life[i] -= 1 / 60;
+      if (life[i] <= 0) { if (Math.random() < 0.01) { const p = sparks[i % sparks.length]; sp[i * 3] = p.x; sp[i * 3 + 1] = ctx.heightAt(p.x, p.z) + 0.05; sp[i * 3 + 2] = p.z; vel[i * 3] = (Math.random() - 0.5) * 0.8; vel[i * 3 + 1] = 1.2 + Math.random() * 1.5; vel[i * 3 + 2] = (Math.random() - 0.5) * 0.8; life[i] = 1.2; } else { sp[i * 3 + 1] = -999; continue; } }
+      vel[i * 3 + 1] -= 3 / 60; sp[i * 3] += vel[i * 3] / 60; sp[i * 3 + 1] += vel[i * 3 + 1] / 60; sp[i * 3 + 2] += vel[i * 3 + 2] / 60;
+    }
+    spG.attributes.position.needsUpdate = true;
+  });
 }
 // 硫磺口：黃色結晶堆＋藍色硫磺火焰（夜裡才看得到的藍火）＋白煙
 export function sulfurVent(ctx, { x, z, s = 1 }) {
