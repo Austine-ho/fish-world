@@ -631,7 +631,7 @@ export const BUILDERS = {
     placePalms(ctx, palms, scatter);
     dateClusters(ctx, palms);
     // 遠方沙丘：駝隊剪影走過稜線、土磚古堡、稜線風沙；營地旁水井與陶罐
-    caravan(ctx, { z: -78, x0: -110, x1: 110, n: 6, speed: 1.1 });
+    caravan(ctx, { z: -60, x0: -50, x1: 50, n: 6, speed: 1.0 });
     ksar(ctx, { x: -62, z: -92, rot: 0.55, s: 1.1 });
     ksar(ctx, { x: 85, z: -120, rot: -0.5, s: 0.8 });
     { const cr = []; for (let k = 0; k < 400 && cr.length < 7; k++) { const a = -Math.PI / 2 + (ctx.rnd() - 0.5) * 2.6, r = 70 + ctx.rnd() * 70; const x = Math.cos(a) * r, z = -24 + Math.sin(a) * r; const h = ctx.heightAt(x, z); if (h > ctx.heightAt(x, z + 4) + 0.8 && h > ctx.heightAt(x, z - 4) + 0.3) cr.push({ x, y: h, z }); } sandPlumes(ctx, cr); }
@@ -946,7 +946,7 @@ export const BUILDERS = {
       if (hh > 0.5 && hh < 5 && Math.abs(hh - hh2) < 0.8) { chineseHouse(ctx, { x: hx, z: hz, rot: side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 4 + ctx.rnd() * 3, lit: ctx.rnd() > 0.3 }); hc++; }
     }
     // 江中水牛、遠方石拱橋、岸邊涼亭
-    for (const [bx, bz, br] of [[-14, -34, 0.8], [-17, -37, 2.2], [-12.5, -39, -0.4]]) { const xx = bx + Math.sin(bz * 0.012) * 18; waterBuffalo(ctx, { x: xx, z: bz, rot: br }); }
+    for (const [bx, bz, br] of [[-9, -17, 0.8], [-12, -20, 2.2], [-7.5, -22, -0.4]]) { const xx = bx + Math.sin(bz * 0.012) * 18; waterBuffalo(ctx, { x: xx, z: bz, rot: br }); }
     archBridge(ctx, { x: Math.sin(-150 * 0.012) * 18, z: -150, span: 30, rot: 0.05, rise: 10 });
     { for (let k = 0; k < 300; k++) { const pz = -50 - ctx.rnd() * 60, px = Math.sin(pz * 0.012) * 18 + 32 + ctx.rnd() * 8; const h = ctx.heightAt(px, pz); if (h > 0.6 && h < 3 && Math.abs(h - ctx.heightAt(px + 3, pz)) < 0.6) { pavilion(ctx, { x: px, z: pz, rot: 0.3 }); break; } } }
     // 遠處另一艘竹筏

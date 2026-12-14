@@ -740,7 +740,7 @@ function walkerCamel(fur, rider) {
 export function caravan(ctx, { z = -150, x0 = -140, x1 = 140, n = 5, speed = 0.9 }) {
   const fur = stdMat({ color: 0x5a3a24, roughness: 1 }), rider = stdMat({ color: 0x2a2030, roughness: 1 });
   const list = [];
-  for (let i = 0; i < n; i++) { const c = walkerCamel(fur, i % 2 === 0 ? rider : null); c.g.scale.setScalar(1.15); ctx.root.add(c.g); list.push({ ...c, off: i * 3.4 }); }
+  for (let i = 0; i < n; i++) { const c = walkerCamel(fur, i % 2 === 0 ? rider : null); c.g.scale.setScalar(1.15); c.g.name = 'caravanCamel'; ctx.root.add(c.g); list.push({ ...c, off: i * 3.4 }); }
   const span = x1 - x0;
   ctx.animate((t) => {
     for (const c of list) {
@@ -1132,15 +1132,20 @@ export function villaHut(ctx, { x, y, z, rot = 0 }) {
   const roof = new THREE.Mesh(roofG, stdMat({ map: tt, roughness: 1 })); roof.position.y = 4; g.add(roof);
   const eave = new THREE.Mesh(new THREE.ConeGeometry(4.6, 0.4, 4, 1, true), stdMat({ map: tt, roughness: 1, side: THREE.DoubleSide })); eave.rotation.y = Math.PI / 4; eave.scale.set(1, 1, 0.8); eave.position.y = 2.75; g.add(eave);
   const frameM = stdMat({ color: 0x4a3020, roughness: 0.8 });
-  const winM = keep(new THREE.MeshStandardMaterial({ color: 0x302018, emissive: 0xffb060, emissiveIntensity: 0.75 }));
+  const winT = once('villaWin', () => cnv(64, 64, (gg, w, h) => { const gr = gg.createRadialGradient(32, 40, 2, 32, 36, 40); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(0.5, '#e08a40'); gr.addColorStop(1, '#5a2a10'); gg.fillStyle = gr; gg.fillRect(0, 0, w, h); gg.fillStyle = 'rgba(250,240,220,.75)'; gg.beginPath(); gg.moveTo(0, 0); gg.quadraticCurveTo(14, 30, 6, 64); gg.lineTo(0, 64); gg.fill(); gg.beginPath(); gg.moveTo(64, 0); gg.quadraticCurveTo(50, 30, 58, 64); gg.lineTo(64, 64); gg.fill(); gg.fillStyle = 'rgba(40,20,10,.8)'; gg.fillRect(24, 44, 16, 3); gg.fillRect(30, 30, 3, 14); gg.beginPath(); gg.ellipse(31, 28, 7, 5, 0, 0, Math.PI * 2); gg.fillStyle = 'rgba(255,240,200,.9)'; gg.fill(); }));
+  const winM = keep(new THREE.MeshStandardMaterial({ map: winT, emissiveMap: winT, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 }));
   for (const wx of [-1.4, 1.4]) {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), winM); w.position.set(wx, 1.5, 2.01); g.add(w);
     const fh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.06), frameM); fh.position.set(wx, 1.5, 2.04); g.add(fh);
     const fv = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.06), frameM); fv.position.set(wx, 1.5, 2.04); g.add(fv);
     for (const sx of [-0.75, 0.75]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.05), photoMat('planks', 0.3, 1, { color: 0x3a7a8a })); sh.position.set(wx + sx, 1.5, 2.05); g.add(sh); }
   }
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), keep(new THREE.MeshStandardMaterial({ color: 0x302018, emissive: 0xffa050, emissiveIntensity: 0.45 }))); door.position.set(0, 1, 2.015); g.add(door);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), photoMat('planks', 0.4, 1, { color: 0x7a5034 })); door.position.set(0, 1, 2.015); g.add(door);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), stdMat({ color: 0xc8a040, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.35, 1, 2.05); g.add(knob);
+  const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), keep(new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false }))); sconce.position.set(0.75, 2.2, 2.15); g.add(sconce);
   g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  const lp = new THREE.Vector3(0.75, 2.2, 2.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(g.position);
+  ctx.addLight(lp, 0xffb070, 4, 7);
   ctx.addCollider(x, z, 2.8);
 }
 export function plungePool(ctx, { x, y, z, w = 3, d = 2 }) {
@@ -1216,12 +1221,12 @@ export function petals(ctx, { n = 80, r = 14, cx = 0, cz = -4 }) {
 
 // ================= 桂林：水牛、石拱橋、涼亭 =================
 export function waterBuffalo(ctx, { x, z, rot = 0 }) {
-  const g = new THREE.Group(); const hide = stdMat({ color: 0x2e2a28, roughness: 0.55 });
+  const g = new THREE.Group(); g.name = 'buffalo'; const hide = stdMat({ color: 0x2e2a28, roughness: 0.55 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hide); body.scale.set(0.75, 0.55, 1.3); g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), hide); head.scale.set(0.9, 0.85, 1.2); head.position.set(0, 0.35, 1.35); g.add(head);
   const hornM = stdMat({ color: 0x8a7a68, roughness: 0.6 });
   for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 5, 12, Math.PI * 0.85), hornM); h.position.set(sx * 0.25, 0.65, 1.2); h.rotation.set(-0.3, sx * 0.25, sx > 0 ? -0.2 : Math.PI + 0.2); g.add(h); }
-  ctx.root.add(g); const ph = Math.random() * 6;
+  g.scale.setScalar(1.3); ctx.root.add(g); const ph = Math.random() * 6;
   ctx.animate((t) => { g.position.set(x, -0.15 + Math.sin(t * 0.7 + ph) * 0.04, z); g.rotation.y = rot + Math.sin(t * 0.15 + ph) * 0.3; head.rotation.x = Math.sin(t * 0.4 + ph) * 0.12; });
   let lr = 0; ctx.animate((t) => { if (t - lr > 2.5) { lr = t; ctx.world.ripples?.spawn(x, 0.04, z, 3, 1.6, 0.3); } });
 }
