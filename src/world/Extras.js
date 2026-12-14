@@ -146,7 +146,15 @@ export function hammock(ctx, a, b, h = 1.2) {
   const ya = ctx.heightAt(a.x, a.z), yb = ctx.heightAt(b.x, b.z);
   gH.position.set((a.x + b.x) / 2, (ya + yb) / 2 + h, (a.z + b.z) / 2); gH.rotation.y = Math.atan2(dx, dz);
   ctx.root.add(gH);
-  ctx.animate((t) => { gH.rotation.z = Math.sin(t * 0.9) * 0.05; });
+  // 互動：躺上吊床看天空（鏡頭躺平往上看、跟著吊床搖），再按一次起來
+  let lying = null, back = null, rockAmp = 0.05;
+  const mid = gH.position;
+  ctx.addInteract({ fun: 'hammock', x: mid.x, z: mid.z, r: 1.8, label: () => (lying ? '從吊床上起來' : '躺上吊床晃一下'), use: (game) => {
+    const p = game.player;
+    if (!lying) { lying = p; back = p.pos.clone(); p.frozen = true; p.pos.set(mid.x, mid.y - 1.87, mid.z); p.pitch = 1.0; rockAmp = 0.12; game.toast?.(['椰子葉在頭頂沙沙作響，雲慢慢飄過去。', '海風好舒服，差點睡著。'][(Math.random() * 2) | 0]); }
+    else { p.frozen = false; p.pos.copy(back); p.pitch = 0; lying = null; rockAmp = 0.05; }
+  } });
+  ctx.animate((t) => { gH.rotation.z = Math.sin(t * 0.9) * rockAmp; if (lying) { lying.pos.x = mid.x + Math.sin(t * 0.9) * 0.1; lying.pos.y = mid.y - 1.87; } });
 }
 
 // ---------- 沙漠綠洲：貝都因帳篷、地毯、坐墊、金屬鏤空燈籠、駱駝 ----------
@@ -675,10 +683,21 @@ export function eagle(ctx, { x, z, y = 60, r = 70 }) {
 }
 
 // 疊石堆
-export function cairn(ctx, { x, z, n = 6 }) {
+export function cairn(ctx, { x, z, n = 6, interact = false }) {
   const m = stdMat({ color: 0x9a9690, roughness: 0.9 }, { surface: { flat: 'rock', steep: 'rock', scale: 3, photo: 0.6 } });
   let y = ctx.heightAt(x, z);
   for (let i = 0; i < n; i++) { const s = 0.32 - i * 0.04; const st = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), m); st.scale.set(1, 0.45, 0.85); y += s * 0.45; st.position.set(x + (Math.random() - 0.5) * 0.05, y, z); st.rotation.y = Math.random() * 3; y += s * 0.4; st.castShadow = true; ctx.root.add(st); }
+  // 互動：撿一顆扁石頭疊上去（最多疊 4 顆，會留在上面）
+  if (interact) {
+    let top = y, added = 0;
+    const lines = ['你小心地把石頭疊上去，祈求一路平安。', '又高了一點，風吹過也沒倒。', '石堆越疊越高，路過的登山客會知道這裡有人來過。', '已經很高了，再疊就要倒囉！'];
+    ctx.addInteract({ fun: 'cairn', x, z, r: 1.8, label: () => (added < 4 ? '撿一顆石頭疊上去' : '石堆已經夠高了'), use: (game) => {
+      if (added >= 4) return;
+      const s = 0.13 - added * 0.015; const st = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), m); st.scale.set(1, 0.45, 0.85); top += s * 0.9; st.position.set(x + (Math.random() - 0.5) * 0.04, top + 0.6, z); st.rotation.y = Math.random() * 6; st.castShadow = true; ctx.root.add(st);
+      const target = top; let k = 0; ctx.animate(() => { if (k > 1) return; k += 1 / 25; st.position.y = target + (1 - Math.min(1, k)) * 0.6; });
+      game.toast?.(lines[added]); added++; AudioEngine.plop?.();
+    } });
+  }
 }
 
 // 經幡：兩根竿子之間一串五色旗，隨風飄
@@ -1412,10 +1431,12 @@ export function geyser(ctx, { x, z, every = 9, h = 9 }) {
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), stdMat({ color: 0x3ab0c8, roughness: 0.05, emissive: 0x0a4050, emissiveIntensity: 0.6 })); pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.08, z); ctx.root.add(pool);
   const tex = once('steamPuff', () => null);
   const ps = []; for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(s); ps.push({ s, v: new THREE.Vector3(), life: 0 }); }
-  let last = -every + 2, lastT = 0, burst = 0;
+  let last = -every + 2, lastT = 0, burst = 0, wait = -1, waitGame = null;
+  ctx.addInteract({ fun: 'geyser', x: x + 1.8, z, r: 2.2, label: () => (wait >= 0 ? '泉口在咕嘟咕嘟冒泡…' : '蹲下來等間歇泉噴發'), use: (game) => { if (wait >= 0) return; wait = 2.5; waitGame = game; game.toast?.('泉口開始咕嘟咕嘟冒泡，地面微微震動…'); game.player.shake = 0.02; } });
   ctx.animate((t) => {
     const dt = Math.min(0.05, t - lastT); lastT = t;
-    if (t - last > every) { last = t; burst = 2.2; }
+    if (wait >= 0) { wait -= Math.min(0.05, t - lastT); pool.position.y = y + 0.08 + Math.sin(t * 30) * 0.02; if (wait < 0) { last = t; burst = 3.2; if (waitGame) { waitGame.player.shake = 0.06; waitGame.toast?.('轟！熱水柱直衝天空，水花灑了你一身。'); } } }
+    if (t - last > every && wait < 0) { last = t; burst = 2.2; }
     if (burst > 0) { burst -= dt; for (let k = 0; k < 3; k++) { const p = ps.find((q) => q.life <= 0); if (!p) break; p.life = 1; p.s.position.set(x, y + 0.3, z); p.v.set((Math.random() - 0.5) * 1.4, h * (0.9 + Math.random() * 0.4), (Math.random() - 0.5) * 1.4); } }
     for (const p of ps) { if (p.life <= 0) { p.s.material.opacity = 0; continue; } p.life -= dt * 0.45; p.v.y -= 9.8 * dt * 0.8; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(0.5 + (1 - p.life) * 4); p.s.material.opacity = p.life * 0.6; }
   });

@@ -7,11 +7,35 @@ import { AudioEngine } from '../core/AudioEngine.js';
 
 export const FIND_COINS = 50, ALL_FOUND_COINS = 1000, BUFF_CASTS = 3;
 // 全部可發現的小互動（地圖:代號）
-export const FUNS = [
-  '01:campfire', '02:campfire', '04:headlamp', '05:vending', '06:campfire', '06:tea', '06:well', '06:camelride', '06:camelpat',
-  '07:horn', '08:waterlantern', '09:radio', '10:campfire', '11:campfire', '11:reindeer', '12:door', '12:lamp',
-  '12:fan', '12:chest', '13:flute', '14:chair', '15:skylantern',
-];
+// 小趣味收集冊：地圖:代號 -> 名稱、還沒找到時的提示
+export const FUN_INFO = {
+  '01:campfire': ['添柴火', '溪邊營地的火快熄了'],
+  '02:campfire': ['添柴火', '冰湖邊的山屋前有營火'],
+  '02:cairn': ['疊一顆石頭', '登山客會在路邊疊石堆祈福'],
+  '03:hammock': ['躺上吊床', '兩棵椰子樹之間掛著什麼？'],
+  '04:headlamp': ['探險者的頭燈', '洞裡有人留下了營地'],
+  '05:vending': ['販賣機買飲料', '碼頭邊有台會發光的機器'],
+  '06:campfire': ['添柴火', '綠洲邊的營火'],
+  '06:tea': ['喝薄荷茶', '游牧帳篷裡有人在泡茶'],
+  '06:well': ['打一桶井水', '綠洲中央的老井'],
+  '06:camelride': ['騎駱駝繞一圈', '有一隻駱駝坐著等人'],
+  '06:camelpat': ['摸摸駱駝', '站著吃東西的駱駝'],
+  '07:horn': ['拉響汽笛', '駕駛艙前面有條拉繩'],
+  '08:waterlantern': ['放水燈許願', '在小船上就能做'],
+  '09:radio': ['收聽倖存者廣播', '高架橋上的營地有台收音機'],
+  '10:campfire': ['添柴火', '帳篷旁的營火'],
+  '10:geyser': ['等間歇泉噴發', '冒著蒸氣的泉口'],
+  '11:campfire': ['添柴火', '冰原營地的營火'],
+  '11:reindeer': ['摸摸馴鹿', '樹林邊有幾頭在低頭吃東西'],
+  '12:door': ['水上屋的門', '水上屋可以進去'],
+  '12:lamp': ['床頭桌燈', '水上屋裡的床邊'],
+  '12:fan': ['天花板吊扇', '水上屋屋頂下'],
+  '12:chest': ['角落的木箱', '水上屋角落有個舊木箱'],
+  '13:flute': ['吹竹笛', '站在竹筏上就能做'],
+  '14:chair': ['坐上搏魚椅', '遊艇甲板上的大椅子'],
+  '15:skylantern': ['放飛天燈', '發光靈樹下'],
+};
+export const FUNS = Object.keys(FUN_INFO);
 export const TREATS = {
   treat_tea: '薄荷茶提神（咬鉤更快）', treat_fire: '營火暖身（收線更有力）', treat_wish: '許願加持（稀有魚機率↑）',
   treat_flute: '笛聲引魚（咬鉤更快）', treat_drink: '冰飲提神（收線更有力）',

@@ -388,7 +388,7 @@ export const BUILDERS = {
     }
     // 阿爾卑斯山屋（陽台花箱、煙囪炊煙）、石堆、經幡
     chalet(ctx, { x: 17, z: 6, rot: -0.35 });
-    cairn(ctx, { x: 4.5, z: 3.5 }); cairn(ctx, { x: -16, z: -4, n: 5 });
+    cairn(ctx, { x: 4.5, z: 3.5, interact: true }); cairn(ctx, { x: -16, z: -4, n: 5 });
     prayerFlags(ctx, { x: -3, z: 12 }, { x: 9, z: 14 });
     // 遠岸岩壁瀑布：一片岩壁從湖邊升起，水流從缺口落進湖面，底部水霧與漣漪
     {

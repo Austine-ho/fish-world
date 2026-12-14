@@ -1,6 +1,6 @@
 // 遊戲主循環與狀態機：Lobby / Play / Catch / Photo
 import { License } from './core/License.js';
-import { Reward } from './gameplay/Rewards.js';
+import { Reward, FUNS, FUN_INFO, FIND_COINS, ALL_FOUND_COINS } from './gameplay/Rewards.js';
 import * as THREE from 'three';
 import './ui/ui.css';
 import { Quality, isTouch } from './core/Quality.js';
@@ -270,11 +270,30 @@ class Game {
       b('box', `漁獲箱（${this.save.cooler.length}）・就地出售`, () => { wrap.remove(); this.openShop('sell'); }),
       b('book', '漁獲圖鑑', () => { wrap.remove(); this.openDex(); }),
       b('fire', '營火烤魚', () => { wrap.remove(); this.openCooking(); }),
+      b('eye', `小趣味收集冊（${(this.save.found || []).filter((k) => FUNS.includes(k)).length} / ${FUNS.length}）`, () => { wrap.remove(); this.openFuns(); }),
       b('shop', '更換釣具與魚餌', () => { wrap.remove(); this.openShop('rod'); }),
       b('gear', '設定', () => { wrap.remove(); this.lobby.openSettings(true); }),
       b('back', '返回大廳', () => { wrap.remove(); this.enterLobby(); }));
     root().append(wrap);
     this.pauseWrap = wrap;
+  }
+
+  // 小趣味收集冊：每張圖找到了哪些互動，沒找到的給提示
+  openFuns() {
+    Input.unlockPointer();
+    const found = new Set(this.save.found || []);
+    const { wrap, body } = panel({ title: `小趣味收集冊 ${FUNS.filter((k) => found.has(k)).length} / ${FUNS.length}`, onClose: () => wrap.remove() });
+    wrap.querySelector('.panel').style.width = 'min(560px, 100%)';
+    body.append(h('p', { class: 'muted', style: { margin: '0 0 10px' } }, `走近東西時畫面下方會出現按鈕。每找到一個 +${FIND_COINS} 金幣，全部找到再 +${ALL_FOUND_COINS} 金幣與稱號「好奇的旅人」。`));
+    const byMap = new Map();
+    for (const k of FUNS) { const mid = k.slice(0, 2); if (!byMap.has(mid)) byMap.set(mid, []); byMap.get(mid).push(k); }
+    for (const [mid, keys] of byMap) {
+      const m = MAP_BY_ID[mid];
+      body.append(h('div', { class: 'fun-map' }, h('h3', {}, `${mid} ${m ? m.name : ''}`),
+        ...keys.map((k) => { const [nm, hint] = FUN_INFO[k]; const ok = found.has(k);
+          return h('div', { class: 'fun-row' + (ok ? ' ok' : '') }, h('span', { class: 'fun-mark' }, ok ? '✓' : '？'), h('span', {}, ok ? nm : `提示：${hint}`)); })));
+    }
+    root().append(wrap);
   }
 
   onGearChanged() {
