@@ -188,6 +188,9 @@ class AudioEngineClass {
   jump() { this._noiseBurst(0.6, 'lowpass', 3000, 400, 0.35); }
   coin() { this._tone(1318, 0.08, 'square', 0.05); this._tone(1760, 0.18, 'square', 0.05, this.sfxGain, 0.07); }
   shutter() { this._noiseBurst(0.05, 'highpass', 3000, 2000, 0.25); this._noiseBurst(0.06, 'highpass', 2500, 1800, 0.2, this.sfxGain, 0.09); }
+  horn() { this._tone(98, 2.2, 'sawtooth', 0.11); this._tone(123, 2.2, 'sawtooth', 0.08); this._tone(147, 2.0, 'square', 0.03, this.sfxGain, 0.05); }
+  crackle() { for (let i = 0; i < 6; i++) this._noiseBurst(0.05 + Math.random() * 0.06, 'bandpass', 2500 + Math.random() * 2000, 900, 0.12, this.sfxGain, i * 0.09 + Math.random() * 0.05); this._noiseBurst(0.8, 'lowpass', 900, 200, 0.12); }
+  flute(notes) { notes.forEach(([f, d, w]) => { this._tone(f, d, 'sine', 0.09, this.sfxGain, w); this._tone(f * 2, d, 'sine', 0.015, this.sfxGain, w); }); }
   thunder() { this._noiseBurst(2.5, 'lowpass', 600, 40, 0.7); }
   fanfare(rarity = 0) {
     const scales = [[523, 659, 784], [523, 659, 784, 1046], [587, 740, 880, 1175], [659, 831, 988, 1318], [523, 659, 784, 1046, 1318, 1568]];

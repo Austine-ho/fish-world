@@ -1,3 +1,4 @@
+import { AudioEngine } from '../core/AudioEngine.js';
 // 地標道具（寫實版）：營地帳篷、營火（火焰粒子＋火星＋煙）、原木椅、委託告示板、倒木、木造划艇
 import * as THREE from 'three';
 import { stdMat, physMat } from '../shaders/common.glsl.js';
@@ -127,21 +128,30 @@ export function campfireReal(ctx, { x, z, y = null, bare = false, power = 1, ran
   ctx.root.add(g); if (!bare) ctx.addCollider(x, z, 0.8);
   g.traverse((c) => { if (c.isMesh && c !== embers) c.castShadow = true; });
   const light = ctx.addLight(new THREE.Vector3(x, y + 0.8, z), 0xff8030, 10, range);
+  // 互動：添一根柴（火一下子竄高、火星四濺，幾秒後慢慢退回來）
+  let boost = 0;
+  if (!bare) ctx.addInteract({ x, z, r: 2.0, label: '添一根柴火', use: (game) => {
+    boost = 1; AudioEngine.crackle?.();
+    for (const p of sparks) { p.t = 0.6 + Math.random() * 1.6; p.s.position.set((Math.random() - 0.5) * 0.3, 0.4, (Math.random() - 0.5) * 0.3); p.vx = (Math.random() - 0.5) * 1.6; p.vz = (Math.random() - 0.5) * 1.6; }
+    game.toast?.(['火劈啪一聲竄了起來，暖呼呼的。', '火星往夜空飛上去，像小小的流星。', '木頭的香味飄過來，好想烤棉花糖。'][(Math.random() * 3) | 0]);
+  } });
   let last = 0;
   ctx.animate((t) => {
     const dt = Math.min(0.05, t - last || 0.016); last = t;
+    if (boost > 0) { boost = Math.max(0, boost - dt / 6); }
+    const bk = 1 + boost * 0.9;
     for (const f of flames) {
       f.t += dt * f.sp; if (f.t > 1) { f.t = 0; f.ox = (Math.random() - 0.5) * 0.3; f.oz = (Math.random() - 0.5) * 0.3; }
       const k = f.t;
       f.s.position.set(f.ox * (1 - k), 0.25 + k * 0.9, f.oz * (1 - k));
-      const sc = (0.55 - k * 0.35) * (1 + Math.sin(t * 20 + f.sp * 9) * 0.1);
+      const sc = (0.55 - k * 0.35) * (1 + Math.sin(t * 20 + f.sp * 9) * 0.1) * bk;
       f.s.scale.set(sc, sc * 1.5, 1);
       f.s.material.opacity = Math.sin(k * Math.PI) * 0.9;
     }
     for (const p of sparks) {
       p.t -= dt;
       if (p.t <= 0) { p.t = 1.2 + Math.random() * 1.8; p.s.position.set((Math.random() - 0.5) * 0.3, 0.4, (Math.random() - 0.5) * 0.3); p.vx = (Math.random() - 0.5) * 0.4; p.vz = (Math.random() - 0.5) * 0.4; }
-      p.s.position.x += p.vx * dt + Math.sin(t * 3 + p.vx * 10) * dt * 0.2; p.s.position.z += p.vz * dt; p.s.position.y += dt * 1.4;
+      p.s.position.x += p.vx * dt + Math.sin(t * 3 + p.vx * 10) * dt * 0.2; p.s.position.z += p.vz * dt; p.s.position.y += dt * (1.4 + boost * 1.8);
       p.s.material.opacity = Math.min(1, p.t);
     }
     for (const p of smoke) {
@@ -151,7 +161,7 @@ export function campfireReal(ctx, { x, z, y = null, bare = false, power = 1, ran
       p.s.scale.setScalar(0.5 + k * 2.2);
       p.s.material.opacity = Math.sin(k * Math.PI) * 0.22;
     }
-    if (light) light.intensity = 30 * power * (0.85 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.07);
+    if (light) light.intensity = 30 * power * (1 + boost * 1.3) * (0.85 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.07);
   });
   return g;
 }

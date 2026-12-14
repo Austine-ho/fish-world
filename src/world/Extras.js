@@ -1162,6 +1162,17 @@ export function propRoots(ctx, pts) {
 }
 // 漂流水燈：紙燈在水面慢慢漂、上下輕晃，燈芯閃爍
 export function floatLanterns(ctx, { n = 24, r = 30 }) {
+  // 互動：從船上放一盞水燈（船上用船身本地座標）
+  const mine = [];
+  const myBox = new THREE.CylinderGeometry(0.16, 0.2, 0.22, 6); myBox.translate(0, 0.13, 0);
+  const myM = keep(new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffa848, emissiveIntensity: 2.6, roughness: 0.8 }));
+  ctx.addInteract({ x: 0, z: 0, r: 4, label: '放一盞水燈許願', when: () => mine.length < 8, use: (game) => {
+    const cam = ctx.world.camera, f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+    const m = new THREE.Mesh(myBox, myM); const px = cam.position.x + f.x * 1.6, pz = cam.position.z + f.z * 1.6;
+    m.position.set(px, 0, pz); ctx.root.add(m); mine.push({ m, vx: f.x * 0.25, vz: f.z * 0.25, ph: Math.random() * 6 });
+    game.toast?.('水燈慢慢漂走了，燭光在水面上搖啊搖。');
+  } });
+  ctx.animate((t) => { for (const L of mine) { L.m.position.x += L.vx / 60; L.m.position.z += L.vz / 60; L.vx *= 0.999; L.vz *= 0.999; L.m.position.y = ctx.world.waveAt(L.m.position.x, L.m.position.z, t) - 0.02; L.m.rotation.y += 0.002; } });
   const box = new THREE.CylinderGeometry(0.16, 0.2, 0.22, 6); box.translate(0, 0.13, 0);
   const lm = keep(new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xff9a40, emissiveIntensity: 2.2, roughness: 0.8, transparent: true, opacity: 0.92 }));
   const base = new THREE.CylinderGeometry(0.24, 0.24, 0.04, 6);
@@ -1626,6 +1637,14 @@ export function sportfishGear(ctx, g) {
   const fbar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), chrome); fbar.rotation.x = Math.PI / 2 - 0.6; fbar.position.set(0, 0.5, -0.4); ch.add(fbar);
   const gimbal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), chrome); gimbal.position.set(0, 0.75, -0.35); ch.add(gimbal);
   ch.position.set(0, 1.5, -4.2); ch.rotation.y = Math.PI; g.add(ch);
+  // 互動：坐上搏魚椅（面向開闊的海面）
+  let seated = null, back0 = null;
+  ctx.addInteract({ x: 0, z: -4.2, r: 1.5, label: () => (seated ? '離開搏魚椅' : '坐上搏魚椅'), use: (game) => {
+    const p = game.player;
+    if (!seated) { back0 = p.pos.clone(); seated = p; p.pos.set(0, 1.4, -4.25); p.yaw = 0; p.pitch = -0.05; p.frozen = true; game.toast?.('坐上搏魚椅，腳踩踏板、竿子插進中間的竿座，等大魚！'); }
+    else { p.frozen = false; p.pos.copy(back0); seated = null; }
+  } });
+  ctx.animate(() => { if (seated && seated.frozen) { seated.pos.x = 0; seated.pos.z = -4.25; seated.pos.y = 1.4; } });
   // 外伸桿（左右各一根，斜向外上方）
   for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 9, 6), chrome); o.geometry.translate(0, 4.5, 0); o.position.set(sx * 1.95, 3.4, 4.2); o.rotation.set(0.3, 0, sx * -0.42); g.add(o); }
   // 塔架（飛橋上方）
