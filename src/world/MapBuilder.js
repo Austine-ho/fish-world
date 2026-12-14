@@ -656,7 +656,7 @@ export const BUILDERS = {
     stoneWell(ctx, { x: -4, z: 3 });
     potteryJars(ctx, [[-6.2, 0.6, 1.2], [-6.8, 1.2, 0.9], [-5.8, 1.5, 0.7, 1.4], [-12.5, 0.5, 1.1], [-13, 1.2, 0.8]]);
     // 水邊草叢＋沙地乾灌木（取代一根根直線的蘆葦）
-    grass(ctx, 220, { x: 0, z: -24, w: 64, d: 64 }, (x, z, h) => h > 0.15 && h < 0.9 && D(x, z) < 30 && !(Math.abs(x) < 4 && z > -6), 0x8a8a4a, 0.7);
+    grass(ctx, 220, { x: 0, z: -24, w: 64, d: 64 }, (x, z, h) => h > 0.15 && h < 0.9 && D(x, z) < 30 && !(Math.abs(x) < 4 && z > -6) && Math.hypot(x + 10, z + 2) > 4.8 && Math.hypot(x + 4, z - 3) > 1.8, 0x8a8a4a, 0.7);
     trees(ctx, 'dryBush', 50, { x: 0, z: -24, w: 110, d: 110 }, (x, z, h) => D(x, z) > 22 && h > 0.4 && !(Math.abs(x) < 6 && z > -8), 0.8, 1.5);
     addBirds(ctx, { x: 0, z: -40, y: 30, n: 6, r: 40 });
     heronNear(ctx, 0, -24, 40);
@@ -719,7 +719,10 @@ export const BUILDERS = {
     floatLanterns(ctx, { n: 26, r: 28 });
     // 同步閃爍的螢火蟲樹、水邊反光的動物眼睛、水面低霧
     fireflyTrees(ctx, mangPts.filter((p) => { const d = Math.hypot(p.x, p.z); return d > 12 && d < 34; }).slice(0, 7).map((p) => ({ ...p, y: -0.5 })));
-    { const eyes = []; for (let k = 0; k < 400 && eyes.length < 9; k++) { const a = ctx.rnd() * TAU, r = 10 + ctx.rnd() * 18, x = Math.cos(a) * r, z = Math.sin(a) * r; const h = ctx.heightAt(x, z); if (h > -0.6 && h < 0.4) eyes.push([x, Math.max(h, 0) + (eyes.length % 3 === 0 ? 0.08 : 0.5 + ctx.rnd() * 1.2), z, eyes.length % 3 === 0 ? 0.24 : 0.14, eyes.length % 3 === 0 ? 1 : 0]); } nightEyes(ctx, eyes); }
+    // 動物眼睛：鱷魚貼著水面（紅）、樹上的貓頭鷹與猴子（黃），都在紅樹林樹下或樹枝間
+    { const eyes = []; const cand = mangPts.filter((p) => { const d = Math.hypot(p.x, p.z); return d > 9 && d < 42; });
+      cand.slice(0, 14).forEach((p, i) => { const a = ctx.rnd() * TAU, croc = i % 3 === 0; const ox = Math.cos(a) * (croc ? 1.8 : 0.6), oz = Math.sin(a) * (croc ? 1.8 : 0.6); eyes.push([p.x + ox, croc ? 0.1 : 1.6 + ctx.rnd() * 2, p.z + oz, croc ? 0.26 : 0.15, croc ? 1 : 0]); });
+      nightEyes(ctx, eyes); }
     waterMist(ctx, { r: 55, y: 0.25, n: 3, opacity: 0.3 });
     ctx.scene.add(createParticles({ count: 160, area: [24, 3, 24], center: [0, 1.2, 0], color: 0xe8ff6a, size: 0.16, mode: 3, speed: 0.5, follow: true }));
   },

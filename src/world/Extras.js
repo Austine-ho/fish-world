@@ -186,14 +186,17 @@ export function bedouinTent(ctx, { x, z, rot = 0 }) {
   for (const sx of [-1, 1]) { const side = new THREE.Mesh(new THREE.PlaneGeometry(D, 1.2), cloth); side.rotation.y = Math.PI / 2; side.position.set(sx * W / 2, 0.6, 0); g.add(side); }
   const poleM = stdMat({ color: 0x5a4030 });
   for (const px of [-W / 2 + 0.2, -1.2, 1.2, W / 2 - 0.2]) for (const pz of [-D / 2 + 0.1, D / 2 - 0.1]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.5, 6), poleM); pl.position.set(px, 0.75, pz); g.add(pl); }
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3), stdMat({ map: rugTex(), roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.03, 0.2); g.add(rug);
-  const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), stdMat({ map: rugTex(), roughness: 1 })); rug2.rotation.set(-Math.PI / 2, 0, 0.2); rug2.position.set(1.8, 0.025, 2.6); g.add(rug2);
+  const rugG = new THREE.PlaneGeometry(4.2, 3, 16, 12); rugG.rotateX(-Math.PI / 2); const rug = new THREE.Mesh(rugG, stdMat({ map: rugTex(), roughness: 1 })); rug.position.set(0, 0.03, 0.2); g.add(rug);
+  const rug2G = new THREE.PlaneGeometry(2, 3, 8, 12); rug2G.rotateX(-Math.PI / 2); const rug2 = new THREE.Mesh(rug2G, stdMat({ map: rugTex(), roughness: 1 })); rug2.rotation.y = -0.2; rug2.position.set(1.8, 0.025, 2.6); g.add(rug2);
   const cushCols = [0xc83a2a, 0xd8a040, 0x2a4a7a, 0x6a2a5a];
   for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), stdMat({ color: cushCols[i % 4], roughness: 0.9 })); c.scale.set(1.2, 0.45, 0.8); c.position.set(-1.8 + i * 0.72, 0.18, -1.4); g.add(c); }
   const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), stdMat({ color: 0xc09040, metalness: 0.9, roughness: 0.3 })); tray.position.set(0, 0.32, 0.3); g.add(tray);
   const tleg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.3, 8), poleM); tleg.position.set(0, 0.15, 0.3); g.add(tleg);
   const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.09, 0.01], [0.11, 0.08], [0.05, 0.16], [0.03, 0.26]].map(([a, b]) => new THREE.Vector2(a, b)), 12), stdMat({ color: 0xc8a050, metalness: 0.9, roughness: 0.25 })); pot.position.set(0.1, 0.34, 0.3); g.add(pot);
   g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);
+  // 地毯貼著起伏的沙地（不讓地面穿出來）
+  g.updateMatrixWorld(true);
+  for (const r of [rug, rug2]) { const p = r.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).setY(0).applyMatrix4(r.matrixWorld); p.setY(i, Math.max(0, ctx.heightAt(v.x, v.z) - y) + 0.03 - r.position.y + 0.02); } p.needsUpdate = true; r.geometry.computeVertexNormals(); }
   brassLantern(ctx, g, -2.2, 1.3, D / 2 - 0.1, true);
   brassLantern(ctx, g, 2.2, 1.3, D / 2 - 0.1, false);
   for (const [lx, lz] of [[-1, 2.9], [2.6, 3.4], [-3.2, 2.4]]) brassLantern(ctx, g, lx, 0.17, lz, false);
@@ -223,22 +226,61 @@ export function bedouinTent(ctx, { x, z, rot = 0 }) {
   return g;
 }
 // 駱駝（坐臥或站立的剪影級造型）
+// 駝毛貼圖：沙褐底色、順著身體方向的細毛紋與深淺斑
+const camelFurTex = () => once('camelFur', () => cnv(256, 256, (g, w, h) => {
+  g.fillStyle = '#b8905e'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${Math.random() < 0.5 ? '90,60,30' : '220,190,140'},.18)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+  for (let i = 0; i < 3500; i++) { const x = Math.random() * w, y = Math.random() * h, v = Math.random() < 0.5; g.strokeStyle = v ? 'rgba(80,52,26,.22)' : 'rgba(235,205,160,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 2, y + 3 + Math.random() * 5); g.stroke(); }
+}));
+// 依中心曲線放樣、半徑可變的管子（駱駝脖子、尾巴）
+function taperTube(curve, rFn, seg = 16, rad = 10) {
+  const geo = new THREE.TubeGeometry(curve, seg, 1, rad, false), p = geo.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) { curve.getPointAt(i / seg, c); const r = rFn(i / seg); for (let k = 0; k <= rad; k++) { const j = i * (rad + 1) + k; v.fromBufferAttribute(p, j).sub(c).multiplyScalar(r).add(c); p.setXYZ(j, v.x, v.y, v.z); } }
+  geo.computeVertexNormals(); return geo;
+}
+// 單峰駱駝：桶狀身體、單駝峰、S 形長脖子、有口鼻耳朵眼睛的頭、細長腿與寬腳掌、尾巴；駝峰上綁著彩色鞍毯
 export function camel(ctx, { x, z, rot = 0, sit = false }) {
   const g = new THREE.Group();
-  const fur = stdMat({ color: 0xb08a5a, roughness: 1 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), fur); body.scale.set(0.8, 0.75, 1.6); g.add(body);
-  const hump = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 10), fur); hump.scale.set(0.8, 0.9, 1); hump.position.set(0, 0.45, -0.05); g.add(hump);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.2, 8), fur); neck.position.set(0, 0.45, 0.95); neck.rotation.x = 0.75; g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fur); head.scale.set(0.8, 0.8, 1.6); head.position.set(0, 0.92, 1.38); g.add(head);
-  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.7), stdMat({ map: rugTex(), roughness: 1 })); saddle.position.set(0, 0.32, -0.55); saddle.rotation.x = 0.15; g.add(saddle);
+  const ft = camelFurTex().clone(); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(2, 2); ft.needsUpdate = true;
+  const fur = stdMat({ map: ft, color: 0xffffff, roughness: 1 });
+  const dark = stdMat({ color: 0x5a3e26, roughness: 1 });
+  const bodyG = new THREE.CapsuleGeometry(0.44, 0.95, 6, 16); bodyG.rotateX(Math.PI / 2); bodyG.scale(0.92, 1.0, 1);
+  { const p = bodyG.attributes.position; for (let i = 0; i < p.count; i++) { const zz = p.getZ(i), yy = p.getY(i); if (yy < 0) p.setY(i, yy * (0.85 + 0.15 * Math.abs(zz))); if (zz > 0.3) p.setY(i, p.getY(i) + (zz - 0.3) * 0.18); } bodyG.computeVertexNormals(); }
+  const body = new THREE.Mesh(bodyG, fur); g.add(body);
+  const humpG = new THREE.SphereGeometry(0.42, 18, 12, 0, TAU, 0, Math.PI / 2); humpG.scale(0.82, 1.15, 1.25);
+  const hump = new THREE.Mesh(humpG, fur); hump.position.set(0, 0.3, -0.08); g.add(hump);
+  // 脖子：從胸前往前下彎、再往上抬到頭
+  const neck = new THREE.Group(); neck.position.set(0, 0.12, 0.72); g.add(neck);
+  const nc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.05, 0.38), new THREE.Vector3(0, 0.28, 0.72), new THREE.Vector3(0, 0.78, 0.86)]);
+  neck.add(new THREE.Mesh(taperTube(nc, (t) => 0.27 - t * 0.14), fur));
+  const head = new THREE.Group(); head.position.set(0, 0.82, 0.88); neck.add(head);
+  const skull = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.2, 4, 10), fur); skull.rotation.x = Math.PI / 2 - 0.25; skull.position.set(0, 0.02, 0.1); head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), fur); muzzle.scale.set(0.95, 0.85, 1.25); muzzle.position.set(0, -0.04, 0.32); head.add(muzzle);
+  const lip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 6), dark); lip.scale.set(1.2, 0.5, 1); lip.position.set(0, -0.1, 0.37); head.add(lip);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 6), fur); ear.position.set(sx * 0.08, 0.13, -0.02); ear.rotation.z = -sx * 0.5; head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), stdMat({ color: 0x120c08, roughness: 0.2 })); eye.position.set(sx * 0.1, 0.06, 0.14); head.add(eye);
+    const nos = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), dark); nos.position.set(sx * 0.04, -0.01, 0.45); head.add(nos);
+  }
+  // 尾巴
+  const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.15, -0.9), new THREE.Vector3(0, -0.05, -1.0), new THREE.Vector3(0, -0.4, -0.98)]);
+  const tail = new THREE.Mesh(taperTube(tc, (t) => 0.05 - t * 0.03, 8, 6), fur); g.add(tail);
+  const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), dark); tuft.position.set(0, -0.48, -0.98); tuft.rotation.x = Math.PI; g.add(tuft);
+  // 駝峰上的鞍毯、流蘇與鞍座
+  const saddle = new THREE.Group(); saddle.position.set(0, 0.72, -0.08); g.add(saddle);
+  { const blanket = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.75, 18, 1, true, -Math.PI / 2 - 1.1, 2.2), stdMat({ map: rugTex(), roughness: 1, side: THREE.DoubleSide })); blanket.rotation.x = Math.PI / 2; blanket.rotation.y = Math.PI / 2; blanket.position.y = -0.22; blanket.scale.set(1, 1, 0.95); saddle.add(blanket);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.5), stdMat({ color: 0x7a2a1a, roughness: 0.8 })); seat.position.y = 0.02; saddle.add(seat);
+    const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.25, 6), photoMat('planks', 0.1, 0.3, { color: 0x6a4a2a })); horn.position.set(0, 0.15, 0.26); saddle.add(horn);
+    const tasM = stdMat({ color: 0xd8a030 }); for (let k = 0; k < 6; k++) { const ts = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.14, 4), tasM); const sx = k < 3 ? -1 : 1; ts.position.set(sx * 0.47, -0.42, -0.25 + (k % 3) * 0.25); saddle.add(ts); } }
   // 四條腿（膝蓋可彎：坐下時摺起來）
   const legs = [];
   for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) {
     const hip = new THREE.Group(); hip.position.set(lx, -0.2, lz); g.add(hip);
-    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.62, 6), fur); up.position.y = -0.31; hip.add(up);
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.13, 0.62, 8), fur); up.position.y = -0.31; hip.add(up);
     const knee = new THREE.Group(); knee.position.y = -0.62; hip.add(knee);
-    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.62, 6), fur); lo.position.y = -0.31; knee.add(lo);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 8), fur); foot.position.y = -0.62; knee.add(foot);
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), fur); knee.add(kn);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.6, 8), fur); lo.position.y = -0.31; knee.add(lo);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 6, 0, TAU, 0, Math.PI / 2), dark); foot.scale.set(1, 0.45, 1.2); foot.position.y = -0.64; knee.add(foot);
     legs.push({ hip, knee, front: lz > 0, side: lx > 0 ? 1 : -1 });
   }
   const STAND = 1.15 + 0.42, SIT = 0.42;
@@ -275,7 +317,7 @@ export function camel(ctx, { x, z, rot = 0, sit = false }) {
     const h = SIT + (STAND - SIT) * (upB * 0.5 + upF * 0.5);
     g.position.set(st.x, ctx.heightAt(st.x, st.z) + h + (moving ? Math.abs(Math.sin(walk)) * 0.06 : 0), st.z);
     g.rotation.y = st.ride || ang ? st.yaw : rot; g.rotation.x = (upB - upF) * -0.25;
-    head.position.y = 0.92 + Math.sin(t * 0.6 + ph) * 0.05; neck.rotation.x = 0.75 + Math.sin(t * 0.6 + ph) * 0.04;
+    neck.rotation.x = Math.sin(t * 0.6 + ph) * 0.06; head.rotation.x = Math.sin(t * 0.9 + ph) * 0.12; head.rotation.y = Math.sin(t * 0.3 + ph) * 0.25; tail.rotation.z = Math.sin(t * 1.7 + ph) * 0.15;
     it.x = st.x; it.z = st.z;
     if (st.ride && rider) { const sp = saddle.getWorldPosition(new THREE.Vector3()); rider.pos.set(sp.x, sp.y - 0.75, sp.z); }
     // 騎完一圈自動回到原位坐下
@@ -1948,11 +1990,16 @@ export function fireflyTrees(ctx, pts, { n = 90 } = {}) {
 export function nightEyes(ctx, list) {
   const m = keep(new THREE.MeshBasicMaterial({ color: 0xffd84a, toneMapped: false, transparent: true }));
   const red = keep(new THREE.MeshBasicMaterial({ color: 0xff6a3a, toneMapped: false, transparent: true }));
-  const g0 = new THREE.SphereGeometry(0.045, 8, 6);
+  const g0 = new THREE.SphereGeometry(0.055, 8, 6);
+  const haloY = new THREE.SpriteMaterial({ map: glowDot(), color: 0xffc830, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
+  const haloR = new THREE.SpriteMaterial({ map: glowDot(), color: 0xff5020, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
   const pairs = [];
   list.forEach(([x, y, z, gap = 0.16, kind = 0], i) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0, y, 0);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(g0, kind ? red : m); e.position.x = s * gap / 2; g.add(e); }
+    for (const s of [-1, 1]) {
+      const e = new THREE.Mesh(g0, kind ? red : m); e.position.x = s * gap / 2; g.add(e);
+      const halo = new THREE.Sprite(kind ? haloR : haloY); halo.position.x = s * gap / 2; halo.scale.setScalar(0.42); g.add(halo);
+    }
     ctx.root.add(g); pairs.push({ g, ph: Math.random() * 20, sp: 0.7 + Math.random() * 0.6 });
   });
   let night = 1;
