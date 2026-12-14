@@ -1570,7 +1570,7 @@ export function sulfurVent(ctx, { x, z, s = 1 }) {
   ctx.animate((t) => { for (const f of fl) { const k = 0.8 + Math.sin(t * 9 + f.ph) * 0.25 + Math.sin(t * 23 + f.ph) * 0.1; f.sp.scale.set(0.6 * k, 1.6 * k, 1); } if (l) l.intensity = 4 * (0.85 + Math.sin(t * 11) * 0.15); });
   ctx.scene.add(createSteam(ctx, x, y, z));
 }
-function createSteam(ctx, x, y, z) {
+export function createSteam(ctx, x, y, z) {
   const tex = once('steamPuff', () => cnv(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }));
   const grp = new THREE.Group(); const ps = [];
   for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xf0eee8, transparent: true, depthWrite: false })); grp.add(s); ps.push({ s, ph: i / 10 }); }

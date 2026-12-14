@@ -8,6 +8,21 @@ const sea = [W(10, 32, 0.12), W(40, 18, 0.1), W(-25, 9, 0.08), W(75, 5, 0.06), W
 const storm = [W(0, 70, 0.22), W(25, 42, 0.2), W(-30, 24, 0.16), W(60, 12, 0.12), W(100, 6, 0.08), W(-80, 3.5, 0.05)];
 
 const n1 = makeNoise(11), n2 = makeNoise(22), n3 = makeNoise(33), n4 = makeNoise(44), n5 = makeNoise(55);
+// 10 火山地熱硫磺湖的原始地形（MapRegistry 裡再把池子底下整平）
+function volcanoH(x, z) {
+        const d = Math.hypot(x, z + 30);
+        let h = d < 28 ? -6 * (1 - (d / 28) ** 2) : (d - 28) * 0.12;
+        h += n4.ridge(x * 0.08, z * 0.08, 3) * 1.4 * smooth(26, 32, d);
+        // 主火山：放射狀侵蝕溝＋鋸齒火山口；旁邊一座小火山渣錐；湖四周的破火山口壁
+        const dv = Math.hypot(x - 70, z + 190), av = Math.atan2(z + 190, x - 70);
+        const gully = 1 - Math.abs(Math.sin(av * 7 + n4.fbm(x * 0.02, z * 0.02, 2) * 3)) ** 3 * 0.22 * smooth(14, 40, dv);
+        h += Math.max(0, 85 - dv * 0.9 + n4.fbm(x * 0.03, z * 0.03, 3) * 6 * smooth(10, 30, dv)) * gully * (dv < 16 ? 0.75 + dv / 64 + Math.sin(av * 5) * 0.04 : 1);
+        const dc = Math.hypot(x + 70, z + 150);
+        h += Math.max(0, 30 - dc * 0.75) * (dc < 7 ? 0.8 + dc / 35 : 1);
+        const cv = (x * 70 + (z + 30) * -160) / (Math.hypot(x, z + 30) * 174.6 + 1e-6); // 朝主火山方向的 cos：那一側留缺口
+        h += smooth(80, 150, d) * (n4.ridge(x * 0.012, z * 0.012, 4) * 34 + 6) * (1 - smooth(0.55, 0.85, cv));
+        return h;
+}
 
 export const MAPS = [
   {
@@ -234,14 +249,12 @@ export const MAPS = [
     time: 22.5, weather: 'clear', weathers: ['clear', 'fog'],
     sky: { azimuth: 0.2, clouds: 0.25, moon: 3.6, milky: true, nightAmb: 0.5 },
     fog: { density: 0.006, height: 0, falloff: 0.08, color: 0x4a3030, colorMix: 0.5 },
-    water: { level: 0, waves: calm, speed: 0.5, absorb: [0.9, 0.5, 1.6], scatter: [0.018, 0.028, 0.008], detail: 0.45 },
+    water: { level: 0, waves: calm, speed: 0.5, absorb: [0.7, 0.35, 1.5], scatter: [0.05, 0.065, 0.012], detail: 0.45 },
     terrain: {
       size: 600, height: (x, z) => {
-        const d = Math.hypot(x, z + 30);
-        let h = d < 28 ? -6 * (1 - (d / 28) ** 2) : (d - 28) * 0.12;
-        h += n4.ridge(x * 0.08, z * 0.08, 3) * 1.4 * smooth(26, 32, d);
-        const dv = Math.hypot(x - 70, z + 190);
-        h += Math.max(0, 85 - dv * 0.9) * (dv < 16 ? 0.75 + dv / 64 : 1);
+        // 彩虹溫泉與泥漿池底下整平成一小塊台地，池面才看得到
+        let h = volcanoH(x, z);
+        for (const [cx, cz, r0, r1] of [[8, 14, 6.2, 10], [-11, 17, 4.5, 7.5]]) h += (volcanoH(cx, cz) - 0.15 - h) * (1 - smooth(r0, r1, Math.hypot(x - cx, z - cz)));
         return h;
       },
       palette: 'volcanic',

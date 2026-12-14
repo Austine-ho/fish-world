@@ -116,6 +116,7 @@ export const MEALS = [
   { id: 'treat_wish', name: '許願加持', buff: { rare: 1.15 } },
   { id: 'treat_flute', name: '笛聲引魚', buff: { wait: 0.88 } },
   { id: 'treat_drink', name: '冰飲提神', buff: { reel: 1.1 } },
+  { id: 'treat_egg', name: '溫泉蛋補元氣', buff: { reel: 1.1, rare: 1.08 } },
 ];
 
 export const PERK_NAMES = { bubble: '完美拋竿範圍↑', jump: '壓竿時間↑', size: '大魚機率↑', calm: '暴衝預警↑', coin: '收購價 +10%', escape: '不易脫鉤', luck: '寶物機率 ×2' };

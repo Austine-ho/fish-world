@@ -25,7 +25,7 @@ export const FUN_INFO = {
   '09:radio': ['收聽倖存者廣播', '高架橋上的營地有台收音機'],
   '10:campfire': ['添柴火', '帳篷旁的營火'],
   '10:geyser': ['等間歇泉噴發', '冒著蒸氣的泉口'],
-  '11:campfire': ['添柴火', '冰原營地的營火'],
+  '10:onsenegg': ['煮一顆溫泉蛋', '彩虹溫泉邊有個竹籃'], '10:mudpot': ['往泥漿池丟石頭', '灰色的泥池在冒泡'], '10:terrace': ['摸摸石灰華梯田的溫水', '湖邊白色的階梯'], '11:campfire': ['添柴火', '冰原營地的營火'],
   '11:shanty': ['走進冰釣小屋', '紅色的冰釣小屋門沒鎖'], '11:stove': ['點燃小屋的火爐', '冰釣小屋裡有個鐵爐'], '11:reindeer': ['摸摸馴鹿', '樹林邊有幾頭在低頭吃東西'],
   '12:door': ['水上屋的門', '水上屋可以進去'],
   '12:lamp': ['床頭桌燈', '水上屋裡的床邊'],
@@ -38,7 +38,7 @@ export const FUN_INFO = {
 export const FUNS = Object.keys(FUN_INFO);
 export const TREATS = {
   treat_tea: '薄荷茶提神（咬鉤更快）', treat_fire: '營火暖身（收線更有力）', treat_wish: '許願加持（稀有魚機率↑）',
-  treat_flute: '笛聲引魚（咬鉤更快）', treat_drink: '冰飲提神（收線更有力）',
+  treat_flute: '笛聲引魚（咬鉤更快）', treat_drink: '冰飲提神（收線更有力）', treat_egg: '溫泉蛋補元氣（收線更有力、稀有魚↑）',
 };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const refresh = (game) => { try { game.hud?.update?.(); } catch (e) {} };

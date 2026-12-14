@@ -11,6 +11,7 @@ import {
 } from './Props.js';
 import { createParticles, createLightShaft } from './Effects.js';
 import { paintTex } from './Paint.js';
+import { prismaticSpring, mudPots, sinterTerraces, fumarole, boardwalk, warnSign } from './Volcano.js';
 import { placeTrees, isTreeKind } from './RealTrees.js';
 import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
@@ -851,11 +852,22 @@ export const BUILDERS = {
     for (let i = 0; i < 7; i++) { const pl = new THREE.Sprite(glowMat(0.35 - i * 0.035)); const s = 30 + i * 14; pl.scale.set(s, s * 0.8, 1); pl.position.set(70 - i * 6, peakY + 14 + i * 13, -192 - i * 2); ctx.root.add(pl); }
     ctx.addLight(new THREE.Vector3(70, peakY + 10, -175), 0xff5a1a, 60, 120);
     // 岸邊岩縫熔岩紋、藍色硫磺火焰與硫磺結晶、間歇泉、玄武岩柱、火山口噴火山彈
-    lavaCracks(ctx, [[3, 7, 7], [-9, 9, 8], [9, 3, 6], [-14, -2, 7], [14, -10, 8], [0, 13, 9], [-20, 6, 9], [20, 2, 8]]);
+    lavaCracks(ctx, [[3, 7, 7], [-9, 9, 8], [9, 3, 6], [-14, -2, 7], [14, -10, 8], [-2, 23, 7], [-20, 6, 9], [20, 2, 8]]);
     sulfurVent(ctx, { x: 7.5, z: -1.5, s: 1.1 }); sulfurVent(ctx, { x: -11, z: -4, s: 1.3 }); sulfurVent(ctx, { x: 22, z: -20, s: 1.6 }); sulfurVent(ctx, { x: -24, z: -18, s: 1.5 });
     geyser(ctx, { x: 14, z: 4, every: 8, h: 10 });
     basaltColumns(ctx, { x: -16, z: 8, n: 22, r: 3.2 }); basaltColumns(ctx, { x: 18, z: 12, n: 16, r: 2.6 });
     lavaBombs(ctx, { x: 70, y: peakY + 4, z: -190 });
+    // 地熱景觀（參考黃石與冰島 Hverir）：彩虹溫泉＋木棧道、冒泡泥漿池、白色石灰華梯田、硫磺噴氣孔
+    const pc = [8, 14], pr = 3.2;
+    const poolY = prismaticSpring(ctx, { x: pc[0], z: pc[1], r: pr });
+    const bw0 = [1.5, 5.5], bdir = [(pc[0] - bw0[0]) / Math.hypot(pc[0] - bw0[0], pc[1] - bw0[1]), (pc[1] - bw0[1]) / Math.hypot(pc[0] - bw0[0], pc[1] - bw0[1])];
+    const bw1 = [pc[0] - bdir[0] * (pr + 1.2), pc[1] - bdir[1] * (pr + 1.2)];
+    boardwalk(ctx, [bw0, bw1], { minY: (x, z) => poolY + 0.08 - Math.max(0, Math.hypot(x - pc[0], z - pc[1]) - (pr + 0.8)) * 0.3 });
+    warnSign(ctx, { x: bw0[0] - 1.1, z: bw0[1] + 0.2, rot: Math.PI + 0.4 });
+    mudPots(ctx, { x: -11, z: 16 });
+    sinterTerraces(ctx, { x: -30, z: -6, toward: [0, -30], n: 5 });
+    for (const [fx, fz, fs] of [[30, 8, 1], [-34, 12, 1.1], [32, -36, 1.2], [-36, -30, 1.2], [-4, 26, 0.9], [62, 30, 2.4], [-72, -8, 2.6], [-50, -78, 2.2], [48, -96, 2.4]]) fumarole(ctx, { x: fx, z: fz, s: fs });
+    for (const [fx, fz] of [[7.5, -1.5], [-11, -4], [22, -20], [-24, -18]]) fumarole(ctx, { x: fx, z: fz, s: 0.8, smoke: false });
     ctx.scene.add(createParticles({ count: 110, area: [56, 6, 50], center: [0, 2, -36], color: 0xeae4e0, size: 5, mode: 2, speed: 0.4, additive: false, opacity: 0.06, soft: 1 }));
     ctx.scene.add(createParticles({ count: 200, area: [80, 30, 80], center: [40, 15, -120], color: 0xff7a2a, size: 0.25, mode: 2, speed: 0.8 }));
     ctx.scene.add(createParticles({ count: 80, area: [4, 3, 4], center: [10, 0.5, -38], color: 0xfff0a0, size: 0.1, mode: 2, speed: 1.5, additive: false, opacity: 0.7 }));
