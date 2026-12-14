@@ -9,7 +9,7 @@ class InputManager {
     this.run = false;
     this.primary = false;            // 拋竿蓄力／收線（按住）
     this.secondary = false;
-    this.handlers = {};              // 事件：primaryDown, primaryUp, secondaryDown, dir(left/right), toggleView, photo, menu, time, weather
+    this.handlers = {};              // 事件：primaryDown, primaryUp, secondaryDown, reelIn（R 收竿）, dir(left/right), toggleView, photo, menu, time, weather
     this.enabled = false;            // 遊戲中才啟用
     this.canvas = null;
     this.isTouch = isTouch;
@@ -33,6 +33,7 @@ class InputManager {
         case 'KeyT': this.emit('time'); break;
         case 'KeyY': this.emit('weather'); break;
         case 'Escape': this.emit('menu'); break;
+        case 'KeyR': this.emit('reelIn'); break;
         case 'ArrowLeft': case 'KeyQ': this.emit('dir', 'left'); break;
         case 'ArrowRight': case 'KeyE': this.emit('dir', 'right'); break;
       }

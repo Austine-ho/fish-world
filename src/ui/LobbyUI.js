@@ -22,7 +22,7 @@ export class LobbyUI {
     this.profile = h('div', { class: 'profile glass' });
     el.append(this.profile);
     this.refreshProfile();
-    const item = (ic, label, sub, fn, main) => h('button', { class: 'menu-item' + (main ? ' main' : ''), onclick: () => { AudioEngine.unlock(); AudioEngine.click(); fn(); } }, h('span', { html: icon(ic) }), h('span', {}, label, h('small', {}, sub)));
+    const item = (ic, label, sub, fn, main) => h('button', { class: 'menu-item' + (main ? ' main' : ''), onclick: () => { if (document.querySelector('#ui .panel-wrap, .home, .wmap, .cook-game') || this._busy) return; this._busy = true; setTimeout(() => (this._busy = false), 600); AudioEngine.unlock(); AudioEngine.click(); fn(); } }, h('span', { html: icon(ic) }), h('span', {}, label, h('small', {}, sub)));
     el.append(h('div', { class: 'lobby-menu glass' },
       item('map', '出發釣魚', '選擇 15 大光影水境', () => this.game.openMapSelect(), true),
       item('book', '漁獲圖鑑', `已收集 ${Object.keys(d.dex).length} 種`, () => this.game.openDex()),

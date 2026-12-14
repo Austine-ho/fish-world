@@ -205,6 +205,7 @@ class Game {
     Input.on('primaryDown', () => this.onPrimaryDown());
     Input.on('primaryUp', () => this.onPrimaryUp());
     Input.on('secondaryDown', () => this.onSecondaryDown());
+    Input.on('reelIn', () => this.reelIn());
     Input.on('dir', (d) => this.mode === 'play' && this.fishing.direction(d));
     Input.on('swipe', (d) => this.mode === 'play' && this.fishing.direction(d));
     Input.on('toggleView', () => this.toggleView());
@@ -216,6 +217,8 @@ class Game {
   }
   onPrimaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.primaryDown(); }
   onPrimaryUp() { if (this.mode === 'play') this.fishing.primaryUp(); }
+  // 拋出去後反悔：直接收竿回到可以重拋
+  reelIn() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.cancel(); }
   onSecondaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.secondaryDown(); }
 
   toggleView() {

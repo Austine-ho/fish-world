@@ -195,8 +195,11 @@ export class FishingSystem {
     if (this.state === 'waiting') this.strike();
   }
   direction(dir) { if (this.state === 'fighting' && this.tg) this.tg.press(dir); }
+  // 反悔收竿：蓄力中、飛行中、等魚咬時都可以收回來重拋（上鉤後就要搏魚了）
   cancel() {
-    if (['waiting', 'flying', 'charging'].includes(this.state)) this._reset('收線完成');
+    if (!['waiting', 'flying', 'charging'].includes(this.state)) return;
+    AudioEngine.click();
+    this._reset(this.state === 'charging' ? null : '收竿了，換個地方再拋吧');
   }
 
   // ---------- 拋竿 ----------
@@ -232,7 +235,7 @@ export class FishingSystem {
     const tip = this.player.rodTipWorld(new THREE.Vector3());
     const to = new THREE.Vector3(land.x, this.world.waterLevel, land.z);
     this.flight = { from: tip.clone(), to, t: 0, dur: 0.45 + land.dist / 38, h: Math.max(1.5, land.dist * 0.28), dist: land.dist };
-    this.state = 'flying';
+    this.state = 'flying'; this.hud.canReel(true);
     this.bobber.visible = true; this.line.visible = true;
     AudioEngine.cast(this.power);
     Save.data.stats.casts++;
@@ -273,7 +276,7 @@ export class FishingSystem {
     this._finder();
     this.hud.pip(true);
     this.player.frozen = true;
-    this.hud.setStatus(this.game.input.isTouch ? '盯著浮標特寫：沉過黃線就按「揚竿」！點「收線」抽竿誘魚、按住收線' : '盯著浮標特寫：沉過黃線就按 右鍵／F 揚竿！左鍵點一下抽竿、按住收線');
+    this.hud.setStatus(this.game.input.isTouch ? '盯著浮標特寫：沉過黃線就按「揚竿」！點「收線」抽竿誘魚、按住收線' : '盯著浮標特寫：沉過黃線就按 右鍵／F 揚竿！左鍵點一下抽竿、按住收線、R 收竿');
     this.hud.setActions('wait');
     this._spawnShadow();
   }
@@ -370,7 +373,7 @@ export class FishingSystem {
     this.player.lookLocked = false;
     if (this.player.avatar) this.player.avatar.pose = 'fight';
     this.hud.setStatus(this.game.input.isTouch ? '按住「收線」拉近，張力過高時放開！' : '按住左鍵／空白鍵收線，張力變紅就放開！');
-    this.hud.setActions('fight');
+    this.hud.setActions('fight'); this.hud.canReel(false);
     // 以咬鉤點為起點的掙扎方向
     this.fightDir = _b.copy(this.bobPos).sub(this.player.worldPos(_a)).setY(0).normalize().clone();
     if (this.shadowFish) { this.shadowFish.group.visible = true; this.shadowFish.setSwim(14, 0.12); }
@@ -386,7 +389,7 @@ export class FishingSystem {
     this.tg = null;
     this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null); this.hud.pip(false); this.act = null; this.sink = 0;
     AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
-    this.hud.setActions('cast');
+    this.hud.setActions('cast'); this.hud.canReel(false);
     this.hud.setStatus(msg || (this.game.input.isTouch ? '按住「拋竿」蓄力，放開拋出' : '按住 左鍵／空白鍵 蓄力拋竿'));
   }
 

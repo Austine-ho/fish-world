@@ -80,6 +80,10 @@ export class HUD {
     el.append(this.scenicBtn);
     this.actBtn = h('button', { class: 'btn primary act-btn hidden', onclick: () => g.useAct() }, '');
     el.append(this.actBtn);
+    // 拋出去後反悔 → 收竿（電腦按 R）
+    this.reelBtn = h('button', { class: 'btn glass reel-btn hidden' + (Input.isTouch ? ' touch' : ''), onpointerdown: (e) => e.stopPropagation(), onmousedown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); g.reelIn(); } },
+      '↩ 收竿', Input.isTouch ? null : h('small', {}, 'R'));
+    el.append(this.reelBtn);
     // 觸控
     if (Input.isTouch) {
       const touch = h('div', { class: 'hud-touch' });
@@ -169,6 +173,8 @@ export class HUD {
     this.mainBtn.classList.toggle('flash', mode === 'bite');
     this.secBtn.classList.toggle('flash', mode === 'bite');
   }
+
+  canReel(on) { this.reelBtn?.classList.toggle('hidden', !on); }
 
   power(v) {
     if (!this.powerEl) return;

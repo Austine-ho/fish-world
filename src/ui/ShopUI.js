@@ -54,7 +54,7 @@ export function openShop(game, tab = 'sell') {
           h('span', {}, `漁獲箱 ${d.cooler.length} 條・總值 `, h('span', { class: 'coin' }, `🪙 ${fmt(total)}`)),
           h('button', { class: 'btn primary', onclick: () => { Save.addCoins(total); d.cooler = []; Save.save(); AudioEngine.coin(); game.toast(`全部售出，獲得 🪙 ${fmt(total)}`); draw(); } }, '全部出售')));
         d.cooler.forEach((c, i) => body.append(fishRow(c, i, [
-          h('button', { class: 'btn small', onclick: () => { d.aquarium.push(c); d.cooler.splice(i, 1); Save.save(); draw(); } }, '放入水族箱'),
+          h('button', { class: 'btn small', onclick: () => { const lv = d.home?.level || 1; if (d.aquarium.length >= TANK_CAP[lv]) { game.toast(lv < 3 ? '水族箱滿了！升級魚缸可以養更多' : '水族箱滿了'); return; } d.aquarium.push(c); d.cooler.splice(i, 1); Save.save(); draw(); } }, '放入水族箱'),
           h('button', { class: 'btn small primary', onclick: () => { Save.addCoins(c.price); d.cooler.splice(i, 1); Save.save(); AudioEngine.coin(); draw(); } }, '出售'),
         ])));
         break;

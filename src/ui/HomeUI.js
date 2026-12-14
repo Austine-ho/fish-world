@@ -70,6 +70,7 @@ export function openHome(game) {
 
   function buildTank() {
     tank.clear(); plants = []; anim = [];
+    pellets.forEach((p) => { if (p.userData.ent) p.userData.ent.food = null; }); pellets = [];
     const [W, Hh, D] = TANK[H.level] || TANK[1]; dims = { W, H: Hh, D };
     const gold = H.level >= 3;
     // 底櫃
@@ -113,6 +114,7 @@ export function openHome(game) {
     // 裝飾
     (H.decorOn || []).forEach((id) => { const m = DECOR[id]?.(W, D, Hh); if (m) { tank.add(m); if (m.userData.tick) anim.push(m.userData.tick); } });
     ledColorCycle = (H.decorOn || []).includes('decor_lights');
+    lastSig = sig();
     // 水體＋玻璃
     const water = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, Hh * 0.92, D - 0.02), new THREE.MeshPhysicalMaterial({ color: 0x5ac0e8, transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false }));
     water.position.y = 0.05 + Hh * 0.46; water.renderOrder = 2; water.name = 'water'; tank.add(water);
@@ -152,10 +154,12 @@ export function openHome(game) {
   function bounds(s) { const m = 0.08 + s * 0.45; return { x0: -dims.W / 2 + m, x1: dims.W / 2 - m, y0: 0.22 + s * 0.15, y1: 0.05 + dims.H * 0.85 - s * 0.15, z0: -dims.D / 2 + 0.08 + s * 0.2, z1: dims.D / 2 - 0.08 - s * 0.2 }; }
   function pickTarget(ent) { const b = bounds(ent.s); ent.tgt.set(THREE.MathUtils.randFloat(b.x0, b.x1), THREE.MathUtils.randFloat(b.y0, b.y1), THREE.MathUtils.randFloat(b.z0, b.z1)); ent.t = 3 + Math.random() * 5; }
   function rebuildFish() {
+    pellets.forEach((p) => tank.remove(p)); pellets = [];
     fishes.forEach((x) => { tank.remove(x.e.group); x.e.dispose(); }); fishes = [];
     const ids = [...new Set(d.aquarium.map((c) => c.id))].filter((id) => skinIcon(id));
     loadSkins(ids).then(() => { if (!wrap.isConnected) return; fishes.forEach((x) => { tank.remove(x.e.group); x.e.dispose(); }); fishes = []; d.aquarium.forEach(addFish); }).catch(() => {});
     d.aquarium.forEach(addFish);
+    lastFish = [...d.aquarium];
   }
 
   // ── 鏡頭與版面 ──
@@ -225,7 +229,7 @@ export function openHome(game) {
   }
 
   // ── DOM 介面 ──
-  let foodSel = 'food_flakes';
+  let foodSel = 'food_flakes', opening = false;
   const head = h('div', { class: 'home-head' });
   const card = h('div', { class: 'home-card glass' }); card.style.display = 'none';
   const bar = h('div', { class: 'home-bar glass' });
@@ -251,7 +255,7 @@ export function openHome(game) {
       h('button', { class: 'btn small', onclick: openDecor }, h('img', { class: 'bi', src: `${BASE}shop/decor_coral.webp`, alt: '' }), '裝飾'),
       ...(H.level < 3 ? [h('button', { class: 'btn small', onclick: upgrade }, h('img', { class: 'bi', src: `${BASE}shop/aqua_lv3.webp`, alt: '' }), '升級魚缸')] : []),
       h('button', { class: 'btn small', onclick: (e) => { e.stopPropagation(); viewMode = true; ui.classList.add('hide'); game.toast('觀賞模式：點一下畫面回來'); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_view.webp`, alt: '' }), '觀賞'),
-      h('button', { class: 'btn small', onclick: async () => { const { openShop } = await import('./ShopUI.js'); openShop(game, 'aqua'); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_shop.webp`, alt: '' }), '商店'));
+      h('button', { class: 'btn small', onclick: async () => { if (opening || document.querySelector('.panel-wrap')) return; opening = true; try { const { openShop } = await import('./ShopUI.js'); if (wrap.isConnected && !document.querySelector('.panel-wrap')) openShop(game, 'aqua'); } finally { opening = false; } } }, h('img', { class: 'bi', src: `${BASE}ui/icon_shop.webp`, alt: '' }), '商店'));
   }
   wrap.addEventListener('click', () => { if (viewMode) { viewMode = false; ui.classList.remove('hide'); } });
 
@@ -270,12 +274,14 @@ export function openHome(game) {
       h('div', { class: 'hc-stat' }, h('span', {}, '狀態'), h('b', {}, left ? `吃飽了（${left} 秒後會餓）` : '肚子餓了，可以餵')),
       h('div', { class: 'hc-btns' },
         h('button', { class: 'btn small primary', onclick: () => { const ent = fishes.find((x) => x.c === c); if (ent) dropFood(foodSel, [ent]); } }, `餵${ITEM[foodSel].name.replace('綜合', '')}`),
-        h('button', { class: 'btn small', onclick: () => confirmBox(`以 🪙 ${fmt(c.price)} 賣掉${f.name}？`, () => { Save.addCoins(c.price); d.aquarium.splice(d.aquarium.indexOf(c), 1); Save.save(); AudioEngine.coin(); select(null); rebuildFish(); drawHead(); }, '出售') }, '出售'),
+        h('button', { class: 'btn small', onclick: () => !document.querySelector('.panel-wrap') && confirmBox(`以 🪙 ${fmt(c.price)} 賣掉${f.name}？`, () => { Save.addCoins(c.price); d.aquarium.splice(d.aquarium.indexOf(c), 1); Save.save(); AudioEngine.coin(); select(null); rebuildFish(); drawHead(); }, '出售') }, '出售'),
         h('button', { class: 'btn small', onclick: () => select(null) }, '關閉')));
   }
 
   function sheet(title, build) {
-    const s = h('div', { class: 'home-sheet glass' }, h('div', { class: 'hs-head' }, h('b', {}, title), h('button', { class: 'btn small', onclick: () => { s.remove(); drawList = null; } }, '完成')));
+    const old = ui.querySelector('.home-sheet');
+    if (old) { const same = old.dataset.title === title; old.remove(); drawList = null; if (same) return null; }
+    const s = h('div', { class: 'home-sheet glass', 'data-title': title }, h('div', { class: 'hs-head' }, h('b', {}, title), h('button', { class: 'btn small', onclick: () => { s.remove(); drawList = null; } }, '完成')));
     const body = h('div', { class: 'hs-body' }); s.append(body); ui.append(s);
     const draw = () => { body.innerHTML = ''; build(body, draw); }; draw(); return draw;
   }
@@ -290,7 +296,7 @@ export function openHome(game) {
       if (!d.cooler.length) b.append(h('p', { class: 'muted' }, '漁獲箱是空的，去釣魚吧！釣到的魚不賣就能養在家裡。'));
       d.cooler.forEach((c) => b.append(row(c, [h('button', { class: 'btn small primary', onclick: () => {
         if (d.aquarium.length >= cap) { game.toast(H.level < 3 ? '魚缸滿了！升級魚缸可以養更多' : '魚缸滿了'); return; }
-        d.cooler.splice(d.cooler.indexOf(c), 1); c.seen = Date.now(); d.aquarium.push(c); Save.save(); addFish(c); AudioEngine.splash?.(0.3); drawHead(); draw();
+        d.cooler.splice(d.cooler.indexOf(c), 1); c.seen = Date.now(); d.aquarium.push(c); lastFish = [...d.aquarium]; Save.save(); addFish(c); AudioEngine.splash?.(0.3); drawHead(); draw();
       } }, '放進魚缸')])));
     });
   }
@@ -306,6 +312,7 @@ export function openHome(game) {
     });
   }
   function buyItem(it, done) {
+    if (document.querySelector('.panel-wrap')) return;
     if (d.coins < it.price) { game.toast(`金幣不足，還差 ${fmt(it.price - d.coins)}`); return; }
     confirmBox(`花費 🪙 ${fmt(it.price)} 購買「${it.name}」？`, () => { Save.addCoins(-it.price); done(); Save.save(); AudioEngine.coin(); drawHead(); }, '購買');
   }
@@ -356,7 +363,17 @@ export function openHome(game) {
   }
 
   // 商店等面板關掉後，刷新金幣與飼料數量
-  const mo = new MutationObserver(() => { if (wrap.isConnected) { drawHead(); drawBar(); } });
+  // 商店裡也能買裝飾、升級魚缸、賣掉或放入魚 → 關掉商店後魚缸要跟著更新
+  const sig = () => `${H.level}|${(H.decorOn || []).join(',')}`;
+  let lastSig = sig(), lastFish = [...d.aquarium];
+  const mo = new MutationObserver(() => {
+    if (!wrap.isConnected) return;
+    const s = sig(), fishChanged = lastFish.length !== d.aquarium.length || lastFish.some((c, i) => c !== d.aquarium[i]);
+    if (s !== lastSig) { lastSig = s; buildTank(); rebuildFish(); }
+    else if (fishChanged) rebuildFish();
+    if (fishChanged) { lastFish = [...d.aquarium]; if (selected && !d.aquarium.includes(selected)) select(null); }
+    drawHead(); drawBar(); drawList?.();
+  });
   mo.observe(root(), { childList: true });
   buildTank(); rebuildFish(); drawHead(); drawBar(); loop();
   if (grewAway) setTimeout(() => game.toast(`你不在家的時候，有 ${grewAway} 條魚長大了！`), 400);
