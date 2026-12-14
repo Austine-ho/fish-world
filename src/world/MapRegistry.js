@@ -329,7 +329,7 @@ export const MAPS = [
     spots: [{ x: 0, z: -25, r: 10, tag: 'deep', name: '江心深流' }],
     scenic: [{ x: 0, z: -1.5, name: '煙雨峰林', yaw: 0 }],
     ambience: [['stream', 0.6], ['birds', 0.6]],
-    grade: { sat: 0.72, contrast: 1.02, bloom: 0.3, tint: [0.97, 1.02, 1.0], lift: [0.02, 0.025, 0.02] },
+    grade: { sat: 0.85, contrast: 1.05, bloom: 0.3, tint: [0.97, 1.02, 1.0], lift: [0.02, 0.025, 0.02] },
   },
   {
     id: '14', name: '深海沉船海溝游艇', type: '豪華海釣遊艇甲板', price: 15500, vehicle: 'yacht',

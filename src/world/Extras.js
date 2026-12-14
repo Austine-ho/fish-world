@@ -1213,3 +1213,39 @@ export function petals(ctx, { n = 80, r = 14, cx = 0, cz = -4 }) {
   const m4 = new THREE.Matrix4();
   ctx.animate((t) => { L.forEach((p, i) => { const a = p.a + t * p.sp; const x = cx + Math.cos(a) * p.r, z = cz + Math.sin(a) * p.r; m4.makeRotationY(p.ry + t * 0.05); m4.setPosition(x, ctx.world.waveAt(x, z, t) + 0.03, z); ims[i % 3].setMatrixAt(i / 3 | 0, m4); }); ims.forEach((m) => (m.instanceMatrix.needsUpdate = true)); });
 }
+
+// ================= 桂林：水牛、石拱橋、涼亭 =================
+export function waterBuffalo(ctx, { x, z, rot = 0 }) {
+  const g = new THREE.Group(); const hide = stdMat({ color: 0x2e2a28, roughness: 0.55 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hide); body.scale.set(0.75, 0.55, 1.3); g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), hide); head.scale.set(0.9, 0.85, 1.2); head.position.set(0, 0.35, 1.35); g.add(head);
+  const hornM = stdMat({ color: 0x8a7a68, roughness: 0.6 });
+  for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 5, 12, Math.PI * 0.85), hornM); h.position.set(sx * 0.25, 0.65, 1.2); h.rotation.set(-0.3, sx * 0.25, sx > 0 ? -0.2 : Math.PI + 0.2); g.add(h); }
+  ctx.root.add(g); const ph = Math.random() * 6;
+  ctx.animate((t) => { g.position.set(x, -0.15 + Math.sin(t * 0.7 + ph) * 0.04, z); g.rotation.y = rot + Math.sin(t * 0.15 + ph) * 0.3; head.rotation.x = Math.sin(t * 0.4 + ph) * 0.12; });
+  let lr = 0; ctx.animate((t) => { if (t - lr > 2.5) { lr = t; ctx.world.ripples?.spawn(x, 0.04, z, 3, 1.6, 0.3); } });
+}
+export function archBridge(ctx, { x, z, span = 26, rot = 0, rise = 9 }) {
+  const shape = new THREE.Shape();
+  const hw = span / 2 + 4;
+  shape.moveTo(-hw, -3); shape.lineTo(-hw, rise + 1.2); shape.lineTo(hw, rise + 1.2); shape.lineTo(hw, -3); shape.lineTo(span / 2, -3);
+  shape.absarc(0, -3, span / 2, 0, Math.PI, false); shape.lineTo(-hw, -3);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 4, bevelEnabled: false, curveSegments: 24 }); geo.translate(0, 0, -2);
+  const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.12, uv.getY(i) * 0.12);
+  const m = new THREE.Mesh(geo, photoMat('rock', 1, 1, { color: 0xb8b4a8 })); m.castShadow = true;
+  const g = new THREE.Group(); g.add(m);
+  const railM = photoMat('rock', 0.5, 0.2, { color: 0xa8a498 });
+  for (const sz of [-1.9, 1.9]) { const r = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.7, 0.25), railM); r.position.set(0, rise + 1.55, sz); g.add(r); }
+  g.position.set(x, 0, z); g.rotation.y = rot; ctx.root.add(g);
+}
+export function pavilion(ctx, { x, z, rot = 0 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const red = stdMat({ color: 0x9a2a1a, roughness: 0.6 }), tile = stdMat({ color: 0x2a3a3a, roughness: 0.7 });
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.5, 6), photoMat('rock', 1, 0.3, { color: 0xc8c0b0 })); plat.position.y = 0.25; g.add(plat);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 8), red); c.position.set(Math.cos(a) * 2, 1.8, Math.sin(a) * 2); g.add(c); }
+  const roofG = new THREE.ConeGeometry(3.4, 1.6, 6, 3, true); const rp = roofG.attributes.position; for (let i = 0; i < rp.count; i++) { const yy = rp.getY(i); const rr = Math.hypot(rp.getX(i), rp.getZ(i)); rp.setY(i, yy + Math.pow(rr / 3.4, 3) * 0.6 - (rr / 3.4) * 0.2); } roofG.computeVertexNormals();
+  const roof = new THREE.Mesh(roofG, stdMat({ color: 0x2a3a3a, roughness: 0.7, side: THREE.DoubleSide })); roof.position.y = 3.8; g.add(roof);
+  const fin = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), stdMat({ color: 0xc8a040, metalness: 0.7, roughness: 0.3 })); fin.position.y = 4.7; g.add(fin);
+  const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), keep(new THREE.MeshStandardMaterial({ color: 0xc8301a, emissive: 0xff4a1a, emissiveIntensity: 0.9 }))); lan.scale.y = 0.8; lan.position.y = 2.7; g.add(lan);
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+}

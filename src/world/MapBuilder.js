@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -240,7 +240,7 @@ function raft(ctx) {
   const ropeM = stdMat({ color: 0x8a7048, roughness: 1 });
   for (const z of [-2, 0, 2]) for (let k = 0; k < 3; k++) { const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), ropeM); tie.rotation.z = Math.PI / 2; tie.position.set(0, 0.13, z + (k - 1) * 0.06); g.add(tie); }
   // 竹篷（編織竹蓆）
-  const wt = weaveTex().clone(); wt.repeat.set(3, 2); wt.needsUpdate = true;
+  const wt = weaveTex().clone(); wt.repeat.set(9, 6); wt.needsUpdate = true;
   const canopy = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.6, 20, 1, true, 0, Math.PI), stdMat({ map: wt, roughness: 1, side: THREE.DoubleSide }));
   canopy.rotation.x = Math.PI / 2; canopy.rotation.y = Math.PI / 2; canopy.rotation.z = Math.PI / 2; canopy.position.set(0, 0.6, 2.0); canopy.castShadow = true; g.add(canopy);
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), photoMat('planks', 0.3, 0.3, { color: 0x8a6a48 })); stool.position.set(0.6, 0.3, 0.2); g.add(stool);
@@ -924,6 +924,8 @@ export const BUILDERS = {
       const s = 18 + ctx.rnd() * 26;
       peaks.push({ x, y: -6, z, s, sy: 1.6 + ctx.rnd() * 1.2, r: ctx.rnd() * TAU });
     }
+    // 靠近河道的幾座高峰：近、中、遠三層剪影，霧中層層疊疊
+    for (let i = 0; i < 16; i++) { const z = -30 - i * 22 - ctx.rnd() * 10, side = i % 2 ? 1 : -1; const x = Math.sin(z * 0.012) * 18 + side * (34 + ctx.rnd() * 16); peaks.push({ x, y: -5, z, s: 12 + ctx.rnd() * 10, sy: 2.4 + ctx.rnd() * 1.4, r: ctx.rnd() * TAU }); }
     scatter(ctx, pg, stdMat({ vertexColors: true, roughness: 0.95 }, Quality.level === 'low' ? {} : { surface: { flat: 'moss', steep: 'cliff', scale: 0.08, photo: 0.35 } }), peaks, { shadow: false });
     const bam = placeOnTerrain(ctx, 60 * F(), { x: 0, z: -100, w: 200, d: 300 }, (x, z, h) => h > 0.4, 0.8, 1.3);
     scatter(ctx, bambooGeo(), foliageMaterial(), bam);
@@ -942,6 +944,10 @@ export const BUILDERS = {
       const hh = ctx.heightAt(hx, hz), hh2 = ctx.heightAt(hx + 3, hz + 3);
       if (hh > 0.5 && hh < 5 && Math.abs(hh - hh2) < 0.8) { chineseHouse(ctx, { x: hx, z: hz, rot: side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 4 + ctx.rnd() * 3, lit: ctx.rnd() > 0.3 }); hc++; }
     }
+    // 江中水牛、遠方石拱橋、岸邊涼亭
+    for (const [bx, bz, br] of [[-14, -34, 0.8], [-17, -37, 2.2], [-12.5, -39, -0.4]]) { const xx = bx + Math.sin(bz * 0.012) * 18; waterBuffalo(ctx, { x: xx, z: bz, rot: br }); }
+    archBridge(ctx, { x: Math.sin(-150 * 0.012) * 18, z: -150, span: 30, rot: 0.05, rise: 10 });
+    { for (let k = 0; k < 300; k++) { const pz = -50 - ctx.rnd() * 60, px = Math.sin(pz * 0.012) * 18 + 32 + ctx.rnd() * 8; const h = ctx.heightAt(px, pz); if (h > 0.6 && h < 3 && Math.abs(h - ctx.heightAt(px + 3, pz)) < 0.6) { pavilion(ctx, { x: px, z: pz, rot: 0.3 }); break; } } }
     // 遠處另一艘竹筏
     const far = new THREE.Group();
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5, 10), stdMat({ map: bambooTex(), roughness: 0.6 })); b.rotation.x = Math.PI / 2; b.position.x = -0.65 + i * 0.26; far.add(b); }
