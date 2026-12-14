@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -438,7 +438,8 @@ export const BUILDERS = {
     plants(ctx, 'shrub', 40, { x: 0, z: 2, w: 26, d: 24 }, (x, z, h) => h > 0.6 && !(Math.abs(x) < 4 && z < -3), 2.2, 3.6, { tint: 0xa8c088 });
     addBirds(ctx, { x: 0, z: -20, y: 22, n: 7, r: 30 });
     heronNear(ctx, 10, -12, 24);
-    const corals = placeOnTerrain(ctx, 160 * F(), { x: 0, z: 0, w: 120, d: 120 }, (x, z, h) => h < -0.8 && h > -3, 0.6, 1.6);
+    const corals = placeOnTerrain(ctx, 200 * F(), { x: 0, z: 0, w: 120, d: 120 }, (x, z, h) => h < -1.25 && h > -3, 0.5, 1.0);
+    corals.forEach((p) => { p.y -= 0.15; p.s = Math.min(p.s, (-p.y - 0.35) / 1.2); });
     scatter(ctx, coralGeo(), stdMat({ vertexColors: true, roughness: 0.7 }), corals, { shadow: false });
     rocks(ctx, 12, { x: 0, z: 0, w: 34, d: 34 }, (x, z, h) => h > -0.3 && h < 0.4, 0x8a8478, 0.3, 0.8);
     grass(ctx, 80, { x: 0, z: 0, w: 24, d: 24 }, (x, z, h) => h > 0.7, 0x6a8a3a, 0.5);
@@ -463,6 +464,15 @@ export const BUILDERS = {
     const lm = stdMat({ color: 0xf4f0e8, roughness: 0.9 });
     for (const [lx, lz, lr] of [[-1.8, 3.2, 0.3], [-4.2, 3.4, 0.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 1.9), lm); l.position.set(lx, ctx.heightAt(lx, lz) + 0.3, lz); l.rotation.set(0.12, lr, 0); l.castShadow = true; ctx.root.add(l); }
     brassLantern(ctx, ctx.root, -2.2, ctx.heightAt(-2.2, 1.2) + 0.15, 1.2, true);
+    // 潟湖裡的海龜、魟魚；沙灘海星貝殼；邊架艇；礁緣碎浪；遠方帆船；軍艦鳥
+    seaTurtle(ctx, { x: 4, z: -26, r: 7 }); seaTurtle(ctx, { x: -22, z: -8, r: 5, speed: 0.06 }); seaTurtle(ctx, { x: 18, z: 20, r: 6, y: -1.3 });
+    stingray(ctx, { x: -8, z: -30, r: 9 }); stingray(ctx, { x: 26, z: -4, r: 6, y: -1.5 });
+    const bits = []; for (let i = 0; i < 40; i++) { const a = ctx.rnd() * TAU, r = 12.5 + ctx.rnd() * 3; bits.push({ x: Math.cos(a) * r, z: Math.sin(a) * r }); }
+    beachBits(ctx, bits.filter((p) => ctx.heightAt(p.x, p.z) > 0.05));
+    outrigger(ctx, { x: 6.5, z: -10.5, rot: 0.9 });
+    reefSurf(ctx, { r: 58.5, w: 4 });
+    sailboat(ctx, { x: -100, z: -260, dir: 1, speed: 0.7 }); sailboat(ctx, { x: 150, z: -330, dir: -1, speed: 0.5 });
+    addBirds(ctx, { x: 20, z: -60, y: 26, n: 4, r: 40 });
   },
 
   '04'(ctx) {

@@ -477,3 +477,100 @@ export function stream(ctx, pts, w = 3) {
   ctx.animate((t) => { _streamMat.uniforms.uTime.value = t; });
   return m;
 }
+
+// ================= 海島：海龜、魟魚、海星貝殼、邊架艇、遠方帆船、礁緣浪花 =================
+const shellTex = () => once('turtleShell', () => cnv(128, 128, (g, w, h) => {
+  g.fillStyle = '#4a3a1e'; g.fillRect(0, 0, w, h);
+  const s = 22;
+  for (let y = 0; y < h + s; y += s * 0.86) for (let x = ((y / (s * 0.86)) | 0) % 2 ? s / 2 : 0; x < w + s; x += s) {
+    g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; g.lineTo(x + Math.cos(a) * s * 0.5, y + Math.sin(a) * s * 0.5); } g.closePath();
+    const gr = g.createRadialGradient(x, y, 0, x, y, s * 0.5); gr.addColorStop(0, '#a8823a'); gr.addColorStop(1, '#5a4220'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = '#2a1e10'; g.lineWidth = 2; g.stroke();
+  }
+}));
+export function seaTurtle(ctx, { x, z, y = -1.1, r = 6, speed = 0.08 }) {
+  const g = new THREE.Group();
+  const skin = stdMat({ color: 0x6a7a5a, roughness: 0.8 });
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 10, 0, TAU, 0, Math.PI / 2), stdMat({ map: shellTex(), roughness: 0.6 })); shell.scale.set(0.8, 0.45, 1); g.add(shell);
+  const belly = new THREE.Mesh(new THREE.CircleGeometry(0.44, 16), stdMat({ color: 0xc8b890 })); belly.rotation.x = Math.PI / 2; belly.scale.set(0.8, 1, 1); g.add(belly);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), skin); head.scale.set(0.9, 0.8, 1.3); head.position.set(0, 0.02, 0.52); g.add(head);
+  const fl = [];
+  for (const [sx, sz, len] of [[1, 0.22, 0.55], [-1, 0.22, 0.55], [1, -0.3, 0.25], [-1, -0.3, 0.25]]) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), skin); f.scale.set(len, 0.05, 0.16); f.position.set(sx * (0.3 + len * 0.4), 0, sz); const p = new THREE.Group(); p.add(f); g.add(p); fl.push({ p, sx, front: sz > 0 });
+  }
+  ctx.root.add(g);
+  const ph = Math.random() * TAU;
+  ctx.animate((t) => {
+    const a = t * speed + ph;
+    g.position.set(x + Math.cos(a) * r, y + Math.sin(t * 0.5 + ph) * 0.2, z + Math.sin(a) * r * 0.7);
+    g.rotation.y = -a; g.rotation.z = Math.sin(t * 0.9) * 0.08;
+    for (const f of fl) f.p.rotation.z = f.sx * Math.sin(t * (f.front ? 1.8 : 1.8) + (f.front ? 0 : 1)) * (f.front ? 0.5 : 0.25);
+  });
+}
+export function stingray(ctx, { x, z, y = -1.3, r = 8 }) {
+  const geo = new THREE.CircleGeometry(0.7, 24); geo.rotateX(-Math.PI / 2); geo.scale(1.3, 1, 1);
+  const p = geo.attributes.position;
+  const m = new THREE.Mesh(geo, stdMat({ color: 0x5a6a6a, roughness: 0.7, side: THREE.DoubleSide }));
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.03, 1.2, 4), m.material); tail.rotation.x = Math.PI / 2; tail.position.z = -1.2;
+  const g = new THREE.Group(); g.add(m, tail); ctx.root.add(g);
+  const base = Float32Array.from(p.array), ph = Math.random() * 6;
+  ctx.animate((t) => {
+    for (let i = 0; i < p.count; i++) { const xx = base[i * 3], zz = base[i * 3 + 2]; p.setY(i, Math.sin(t * 2.4 - zz * 2.5 + ph) * Math.abs(xx) * 0.22); }
+    p.needsUpdate = true;
+    const a = -t * 0.06 + ph; g.position.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r); g.rotation.y = -a + Math.PI;
+  });
+}
+export function beachBits(ctx, pts) {
+  const star = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, rr = k % 2 ? 0.05 : 0.13; star[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+  const sg = new THREE.ExtrudeGeometry(star, { depth: 0.025, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); sg.rotateX(-Math.PI / 2);
+  const shell = new THREE.SphereGeometry(0.07, 10, 6, 0, TAU, 0, Math.PI / 2); shell.scale(1, 0.6, 1.3);
+  const cols = [0xe86a3a, 0xf0a040, 0xc84a6a];
+  pts.forEach((p, i) => {
+    const m = new THREE.Mesh(i % 3 === 2 ? shell : sg, stdMat({ color: i % 3 === 2 ? 0xf4e8d8 : cols[i % 3], roughness: 0.7 }));
+    m.position.set(p.x, ctx.heightAt(p.x, p.z) + 0.01, p.z); m.rotation.y = Math.random() * TAU; m.scale.setScalar(0.8 + Math.random() * 0.6); ctx.root.add(m);
+  });
+}
+// 邊架艇（獨木舟＋浮桿）
+export function outrigger(ctx, { x, z, rot = 0 }) {
+  const g = new THREE.Group();
+  const hullG = new THREE.SphereGeometry(1, 18, 8, 0, TAU, Math.PI / 2, Math.PI / 2); hullG.scale(0.34, 0.42, 2.5);
+  const hull = new THREE.Mesh(hullG, photoMat('planks', 0.5, 2, { color: 0x8a5a3a, side: THREE.DoubleSide })); hull.position.y = 0.42; g.add(hull);
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(1, 18), stdMat({ color: 0x3a2618 })); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.3, 2.4, 1); inner.position.y = 0.4; g.add(inner);
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 4, 32), stdMat({ color: 0xd83a2a })); stripe.rotation.x = Math.PI / 2; stripe.scale.set(0.34, 2.5, 1); stripe.position.y = 0.4; g.add(stripe);
+  const ama = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 8), stdMat({ color: 0xc8b088 })); ama.rotation.x = Math.PI / 2; ama.position.set(1.6, 0.12, 0); g.add(ama);
+  for (const zz of [-0.8, 0.8]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.7, 6), stdMat({ color: 0xa08868 })); b.rotation.z = Math.PI / 2 - 0.12; b.position.set(0.8, 0.42, zz); g.add(b); }
+  const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.02, 1.6), photoMat('planks', 0.2, 0.5, { color: 0xb08860 })); paddle.position.set(-0.1, 0.5, 0.4); paddle.rotation.y = 0.3; g.add(paddle);
+  g.position.set(x, ctx.heightAt(x, z), z); g.rotation.set(0, rot, 0.05); g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  ctx.addCollider(x, z, 1.2);
+}
+// 遠方帆船：沿水平線慢慢移動
+export function sailboat(ctx, { x, z, dir = 1, speed = 0.6 }) {
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, 7), stdMat({ color: 0xf4f4f0, roughness: 0.4 })); hull.position.y = 0.3; g.add(hull);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 10, 6), stdMat({ color: 0xc8c8c8 })); mast.position.y = 5.5; g.add(mast);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0.1, 0, 10, 0.1, 0, 1, -3.6, 0, 1, 0.3, 0, 8.5, 0.3, 0, 1, 2.8], 3)); sg.computeVertexNormals();
+  const sail = new THREE.Mesh(sg, stdMat({ color: 0xfaf8f0, roughness: 0.8, side: THREE.DoubleSide })); g.add(sail);
+  ctx.root.add(g);
+  ctx.animate((t) => { const xx = ((x + t * speed * dir + 400) % 800) - 400; g.position.set(xx, ctx.world.waveAt(xx, z, t) * 0.5, z); g.rotation.set(Math.sin(t * 0.7) * 0.05, dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(t * 0.9) * 0.08); });
+}
+// 礁緣碎浪：一圈白色浪花帶，持續翻湧
+export function reefSurf(ctx, { r = 58, w = 3, cx = 0, cz = 0 }) {
+  const geo = new THREE.RingGeometry(r - w / 2, r + w / 2, 160, 1); geo.rotateX(-Math.PI / 2);
+  const mat = keep(new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: 'varying vec3 vP; varying vec2 vUv; void main(){ vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uTime; varying vec3 vP;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){ float a = atan(vP.z, vP.x); float rr = length(vP.xz);
+        float k = (rr - ${(r - w / 2).toFixed(1)}) / ${w.toFixed(1)};
+        float wave = sin(a * 60.0 - uTime * 1.3) * 0.5 + 0.5;
+        float f = n(vec2(a * 90.0, k * 4.0 - uTime * 0.8)) * 0.7 + n(vec2(a * 240.0, k * 9.0 + uTime)) * 0.3;
+        float band = smoothstep(0.0, 0.35, k) * smoothstep(1.0, 0.55, k);
+        float alpha = band * smoothstep(0.35, 0.7, f * (0.6 + wave * 0.6)) * 0.85;
+        gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), alpha); }`,
+  }));
+  const m = new THREE.Mesh(geo, mat); m.position.set(cx, ctx.waterLevel + 0.08, cz); m.renderOrder = 6; ctx.root.add(m);
+  ctx.animate((t) => { mat.uniforms.uTime.value = t; });
+}
