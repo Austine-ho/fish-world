@@ -194,7 +194,7 @@ export function computeSkyState(hour, map, weather) {
     zenith: zen, horizon: hor, glow, ground, fogColor,
     fogDensity: (fog.density ?? 0.004) * fogMul * 0.6, fogHeight: fog.height ?? 0, fogFalloff: fog.falloff ?? 0.12,
     cloud, night, stars: Math.max(night, sky.alwaysStars ? 1 : 0) * (cloud > 0.85 ? 0.1 : 1),
-    milky: sky.milky ? 1 : 0.25, aurora: sky.aurora ? THREE.MathUtils.smoothstep(night, 0.3, 0.9) * 1.2 : 0,
+    milky: sky.milky ? 1 : 0.55, aurora: sky.aurora ? THREE.MathUtils.smoothstep(night, 0.3, 0.9) * 1.2 : 0,
     sunDisk: k.sun.clone().multiplyScalar(sunI > 0.1 ? 1 : 0),
     cloudColor, ambient: Math.max(0.12, (1 - night) * 0.55 * dark + night * (sky.nightAmb ?? 0.2)),
     horizonFog: Math.min(1, (fog.density ?? 0.004) * fogMul * 55),

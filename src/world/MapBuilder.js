@@ -14,6 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
+import { rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -253,6 +254,8 @@ function raft(ctx) {
   lan.position.set(1.05, 1.45, -2.6); g.add(lan);
   ctx.addLight(new THREE.Vector3(1.05, 1.45, -2.6), 0xff7a3a, 4, 7, g);
   ctx.animate((t) => { lan.rotation.z = Math.sin(t * 1.3) * 0.08; });
+  // 船頭站著兩隻鸕鶿
+  cormorant(g, -0.75, 0.13, -2.9, 0.3); cormorant(g, -0.25, 0.13, -3.1, -0.4);
   registerVehicle(ctx, g, { length: 6.4, beam: 2.4, draft: -0.04, pitchK: 0.5, rollK: 0.4, drift: true, rects: [{ x: 0, z: -0.6, y: 0.14, w: 2.2, d: 4.6 }] });
 }
 
@@ -413,6 +416,19 @@ export const BUILDERS = {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), stdMat({ color: 0xeeeeee })); pole.position.y = 1.2; um.add(pole);
     const top = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.5, 8, 1, true), stdMat({ map: fabricTex('#e84a5a', '#ffffff'), side: THREE.DoubleSide })); top.position.y = 2.3; um.add(top);
     um.position.set(-3, ctx.heightAt(-3, 2), 2); um.traverse((o) => (o.castShadow = true)); ctx.root.add(um);
+    // 度假水上屋：沿島外圍水深處擺三棟，木棧道接回沙灘
+    for (const a of [Math.PI * 0.15, Math.PI * 0.62, Math.PI * 1.05]) {
+      const w = rayToWater(ctx, 0, 0, a, 1.6);
+      if (!w) continue;
+      const bx = w.x + Math.cos(a) * 4, bz = w.z + Math.sin(a) * 4;
+      bungalow(ctx, { x: bx, z: bz, rot: Math.atan2(Math.cos(a), Math.sin(a)) + Math.PI, walkTo: w.shore });
+    }
+    // 椰樹間的吊床、沙灘躺椅
+    const pa = pts.find((p) => p.x === -7), pb = pts.find((p) => p.x === -11);
+    if (pa && pb) hammock(ctx, pa, pb, 1.1);
+    const lm = stdMat({ color: 0xf4f0e8, roughness: 0.9 });
+    for (const [lx, lz, lr] of [[-1.8, 3.2, 0.3], [-4.2, 3.4, 0.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 1.9), lm); l.position.set(lx, ctx.heightAt(lx, lz) + 0.3, lz); l.rotation.set(0.12, lr, 0); l.castShadow = true; ctx.root.add(l); }
+    brassLantern(ctx, ctx.root, -2.2, ctx.heightAt(-2.2, 1.2) + 0.15, 1.2, true);
   },
 
   '04'(ctx) {
@@ -452,6 +468,12 @@ export const BUILDERS = {
     scatter(ctx, mossG, stdMat({ color: 0x0a2a2a, emissive: 0x3affd8, emissiveIntensity: 1.8, roughness: 0.8 }), moss, { shadow: false });
     [[-14, 4, -12], [14, 4, -18], [0, 5, 10]].forEach(([x, y, z]) => ctx.addLight(new THREE.Vector3(x, y, z), 0x3affd8, 3, 14));
     for (const [x, z] of [[-7, -2], [8, 0], [-12, -22]]) for (let k = 0; k < 4; k++) crystal(ctx, { x: x + ctx.rnd() * 1.5, y: ctx.heightAt(x, z) + 0.6, z: z + ctx.rnd() * 1.5, color: k % 2 ? 0x6affff : 0x9a7aff, s: 0.5 + ctx.rnd() * 0.6 });
+    // 洞頂螢光蟲（像一片星空）＋地面螢光菇
+    const gw = [];
+    for (let i = 0; i < 1400 * F(); i++) { const a = ctx.rnd() * TAU, r = Math.sqrt(ctx.rnd()) * 30; const x = Math.cos(a) * r, z = -8 + Math.sin(a) * r; gw.push({ x, y: ceil(x, z) - 0.2, z }); }
+    glowworms(ctx, gw);
+    const shroom = placeOnTerrain(ctx, 220 * F(), { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > 0.2 && h < 6 && Math.hypot(x, z - 4) > 3, 0.6, 1.8);
+    glowShrooms(ctx, shroom, scatter);
     ctx.scene.add(createParticles({ count: 260, area: [50, 20, 50], center: [0, 6, -8], color: 0x6affe0, size: 0.07, mode: 0, speed: 0.25 }));
     ctx.scene.add(createParticles({ count: 200, area: [10, 26, 10], center: [0, 12, -8], color: 0xfff4dc, size: 0.05, mode: 0, speed: 0.2 }));
   },
@@ -531,6 +553,11 @@ export const BUILDERS = {
 
   '06'(ctx) {
     const D = (x, z) => Math.hypot(x, z + 24);
+    // 貝都因帳篷營地（地毯、坐墊、銅燈籠）與駱駝
+    bedouinTent(ctx, { x: -10, z: -2, rot: 0.9 });
+    camel(ctx, { x: 13, z: -5, rot: -1.2, sit: true });
+    camel(ctx, { x: 16.5, z: -8, rot: -2.2 });
+    camel(ctx, { x: -14.5, z: 4, rot: 2.4 });
     const palms = placeOnTerrain(ctx, 26, { x: 0, z: -24, w: 70, d: 70 }, (x, z, h) => D(x, z) > 21 && D(x, z) < 34 && h > 0.2 && !(Math.abs(x) < 5 && z > -6), 0.8, 1.3);
     placePalms(ctx, palms, scatter);
     // 水邊草叢＋沙地乾灌木（取代一根根直線的蘆葦）
@@ -540,7 +567,7 @@ export const BUILDERS = {
     heronNear(ctx, 0, -24, 40);
     rocks(ctx, 20, { x: 0, z: -24, w: 100, d: 100 }, (x, z, h) => D(x, z) > 22 && h > 0, 0xb08a5a, 0.5, 2.5);
     // 帳篷與燈籠
-    tentA(ctx, { x: 9, z: 7, rot: -0.7, color: '#b89a6a' });
+    // 營火旁改由貝都因帳篷營地代替原本的三角帳篷
     campfireReal(ctx, { x: 5.5, z: 5 });
     logSeat(ctx, { x: 5.6, z: 7, rot: -0.2 });
     const tg = new THREE.Group();
@@ -578,6 +605,13 @@ export const BUILDERS = {
     plants(ctx, 'mossRock', 24, { x: 0, z: 0, w: 90, d: 90 }, (x, z, h) => near(x, z) && h > -1.2, 0.6, 1.4, { minY: -0.3 });
     heronNear(ctx, 0, 0, 40);
     addDragonflies(ctx, { x: 4, z: -10, n: 5, r: 6 });
+    // 漁村高腳屋：找淺水處擺兩棟
+    let built = 0;
+    for (let k = 0; k < 400 && built < 2; k++) {
+      const a = ctx.rnd() * TAU, r = 14 + ctx.rnd() * 14, hx = Math.cos(a) * r, hz = Math.sin(a) * r - 6;
+      const hh = ctx.heightAt(hx, hz);
+      if (hh > -1.4 && hh < -0.3) { stiltHouse(ctx, { x: hx, z: hz, rot: Math.atan2(-hx, -hz) }); built++; }
+    }
     ctx.scene.add(createParticles({ count: 420, area: [70, 5, 70], center: [0, 1.6, 0], color: 0xd8ff6a, size: 0.12, mode: 3, speed: 0.6 }));
     ctx.scene.add(createParticles({ count: 120, area: [60, 2, 60], center: [0, 0.6, 0], color: 0xc8d0c8, size: 2.4, mode: 0, speed: 0.1, additive: false, opacity: 0.08, follow: true, soft: 1 }));
   },
@@ -794,11 +828,21 @@ export const BUILDERS = {
     addBirds(ctx, { x: 0, z: -80, y: 34, n: 8, r: 50 });
     addDucks(ctx, { x: 10, z: -40, n: 4, r: 6 });
     heronNear(ctx, 0, -60, 60);
+    // 岸邊白牆黛瓦民居：沿河兩岸找平緩處
+    let hc = 0;
+    for (let k = 0; k < 600 && hc < 9; k++) {
+      const hz = -20 - ctx.rnd() * 200, side = ctx.rnd() > 0.5 ? 1 : -1;
+      const hx = Math.sin(hz * 0.012) * 18 + side * (16 + ctx.rnd() * 40);
+      const hh = ctx.heightAt(hx, hz), hh2 = ctx.heightAt(hx + 3, hz + 3);
+      if (hh > 0.5 && hh < 5 && Math.abs(hh - hh2) < 0.8) { chineseHouse(ctx, { x: hx, z: hz, rot: side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 4 + ctx.rnd() * 3, lit: ctx.rnd() > 0.3 }); hc++; }
+    }
     // 遠處另一艘竹筏
     const far = new THREE.Group();
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5, 10), stdMat({ map: bambooTex(), roughness: 0.6 })); b.rotation.x = Math.PI / 2; b.position.x = -0.65 + i * 0.26; far.add(b); }
     const man = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.8, 3, 6), stdMat({ color: 0x2a2a2a })); man.position.y = 0.7; far.add(man);
     const hat = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.25, 12), stdMat({ color: 0xc0a060 })); hat.position.y = 1.3; far.add(hat);
+    cormorant(far, 0.4, 0.1, 1.6, 0.4); cormorant(far, -0.4, 0.1, -1.5, 2.6); cormorant(far, 0.3, 0.1, -0.9, -0.5);
+    const flan = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa050, toneMapped: false })); flan.position.set(0, 1.4, 2.3); far.add(flan);
     far.position.set(-14, 0.1, -60); far.rotation.y = 0.3; ctx.root.add(far);
     ctx.animate((t) => { far.position.y = ctx.world.waveAt(-14, -60, t) + 0.1; });
   },
