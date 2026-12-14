@@ -410,11 +410,13 @@ class Game {
     disp.add(f.group);
     const fill = new THREE.PointLight(0xfff0dd, 0.8, 3, 2); fill.position.set(-0.4, 0.4, 0.6); disp.add(fill);
     disp.position.set(0, (innerHeight < 560 ? 0.21 : 0.17) + s * 0.06, -0.72 - s * (giant ? 0.72 : 0.6));
-    if (giant) this.player.shake = Math.max(this.player.shake || 0, 0.3);
+    // 巨物：鏡頭稍微抬頭，船欄杆、甲板退到畫面下方，不會擋住整隻
+    let pitch0 = null;
+    if (giant) { this.player.shake = Math.max(this.player.shake || 0, 0.3); pitch0 = this.player.pitch; this.player.pitch = Math.max(this.player.pitch, 0.16); }
     disp.rotation.set(0.08, 0, 0);
     this.world.camera.add(disp);
     this.player.fpRod.visible = false;
-    this.catchDisp = { disp, f, t: 0, y0: disp.position.y };
+    this.catchDisp = { disp, f, t: 0, y0: disp.position.y, pitch0 };
     // 介面
     const r = RARITY[fish.rarity];
     const tags = [];
@@ -462,7 +464,7 @@ class Game {
   }
 
   _closeCatch(resume) {
-    if (this.catchDisp) { this.world.camera.remove(this.catchDisp.disp); this.catchDisp.f.dispose(); this.catchDisp = null; }
+    if (this.catchDisp) { if (this.catchDisp.pitch0 != null && this.player) this.player.pitch = this.catchDisp.pitch0; this.world.camera.remove(this.catchDisp.disp); this.catchDisp.f.dispose(); this.catchDisp = null; }
     this.catchUI?.remove(); this.catchUI = null;
     document.body.classList.remove('catching');
     if (this.player) { this.player.setView(this.player.view); this.player.frozen = false; }

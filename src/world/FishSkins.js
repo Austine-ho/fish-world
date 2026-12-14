@@ -79,7 +79,8 @@ export function photoBodyGeometry(skin, look) {
     const u = i / N, x = u - 0.5;
     // 尾鰭（u < 0.16）很薄；吻端收圓
     const body = THREE.MathUtils.smoothstep(u, 0.1, 0.3) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.02)), 0.35);
-    const W = Math.min(thickMax * body + 0.004, core[i] * 0.95 + 0.004);
+    // round：截面可以比體高寬多少（海龜、鱷魚這類扁寬的身體 > 1）
+    const W = Math.min(thickMax * body + 0.004, core[i] * (look.round ?? 0.95) + 0.004);
     for (let j = 0; j <= NV; j++) {
       const a = (j / NV) * Math.PI * 2;
       const sy = Math.sin(a), cz = Math.cos(a);
