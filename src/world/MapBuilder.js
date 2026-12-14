@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -858,8 +858,16 @@ export const BUILDERS = {
     trees(ctx, 'pineSnow', 30, { x: 0, z: 20, w: 120, d: 50 }, (x, z, h) => Math.hypot(x, z) > 16 && h < 20, 0.8, 1.3);
     rocks(ctx, 18, { x: 0, z: 0, w: 80, d: 80 }, (x, z, h) => Math.hypot(x, z) > 12, 0x8a8e96, 0.5, 1.6);
     for (const [x, z] of [[-7, -3], [9, -7]]) { const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2, 5), stdMat({ color: 0x444 })); fl.position.set(x, 1.3, z); ctx.root.add(fl); const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), stdMat({ color: 0xff5a2a, side: THREE.DoubleSide })); flag.position.set(x + 0.3, 2.1, z); ctx.root.add(flag); ctx.animate((t) => (flag.rotation.y = Math.sin(t * 3 + x) * 0.3)); }
-    lantern(ctx, { x: 2.6, y: 0.55, z: -2.4, color: 0xffc070, intensity: 1.2, range: 4, scale: 0.8 });
+    lantern(ctx, { x: 2.6, y: 0.55, z: -2.4, color: 0xffc070, intensity: 0.6, range: 4, scale: 0.8 });
     snowField(ctx);
+    // 極光玻璃屋、遠處冰釣小屋聚落（亮窗與煙囪煙）、馴鹿、雪地摩托、營地串燈、其他冰洞的小旗
+    glassIgloo(ctx, { x: -14, z: -14, r: 2.8 });
+    iceShanty(ctx, { x: 18, z: -22, color: '#c83a2a', rot: -0.5 }); iceShanty(ctx, { x: 27, z: -14, color: '#e0b030', rot: -1.1 }); iceShanty(ctx, { x: 10, z: -34, color: '#2a6ab0', rot: -0.2 });
+    reindeer(ctx, { x: -20, z: 8, rot: 1.2 }); reindeer(ctx, { x: -23, z: 11, rot: 2.2 }); reindeer(ctx, { x: -17.5, z: 12, rot: 0.4 });
+    snowmobile(ctx, { x: 9, z: 6.5, rot: 2.4 });
+    stringLights(ctx, [[7, 2.1, 3], [3, 2.4, 6], [-1.5, 2.3, 6.5], [-6, 2.2, 4.5]]);
+    { const pm = stdMat({ color: 0x5a4a3a }); for (const [px, pz] of [[3, 6], [-1.5, 6.5], [-6, 4.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 5), pm); p.position.set(px, ctx.heightAt(px, pz) + 1.1, pz); ctx.root.add(p); } }
+    for (const [hx, hz] of [[16, -18], [22, -26], [5, -28]]) { const hole = new THREE.Mesh(new THREE.CircleGeometry(0.4, 14), stdMat({ color: 0x0a1a2a, roughness: 0.05 })); hole.rotation.x = -Math.PI / 2; hole.position.set(hx, ctx.heightAt(hx, hz) + 0.02, hz); ctx.root.add(hole); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 4), stdMat({ color: 0x222 })); st.position.set(hx + 0.5, ctx.heightAt(hx, hz) + 0.45, hz); ctx.root.add(st); const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.18), stdMat({ color: 0xff3a1a, side: THREE.DoubleSide })); fl.position.set(hx + 0.62, ctx.heightAt(hx, hz) + 0.82, hz); ctx.root.add(fl); ctx.animate((t) => { fl.rotation.y = Math.sin(t * 3 + hx) * 0.5; }); }
     // 冰洞下的幽光
     const glow = new THREE.PointLight(0x3a8aff, 1.5, 4, 2); glow.position.set(0, -1.5, -5); ctx.scene.add(glow);
   },

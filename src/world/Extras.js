@@ -1048,3 +1048,76 @@ export function basaltColumns(ctx, { x, z, n = 18, r = 3 }) {
   im.castShadow = im.receiveShadow = true; ctx.root.add(im);
   ctx.addCollider(x, z, r * 0.8);
 }
+
+// ================= 極光冰原：玻璃屋、冰釣小屋、馴鹿、雪地摩托、串燈、冰洞旗 =================
+export function glassIgloo(ctx, { x, z, r = 2.6 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, TAU, 0, Math.PI / 2), keep(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.22, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+  g.add(glass);
+  const frame = new THREE.Mesh(new THREE.SphereGeometry(r * 1.005, 12, 6, 0, TAU, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a2a2a, wireframe: true })); g.add(frame);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.05, 0.5, 24), stdMat({ color: 0x6a5a4a, roughness: 0.9 })); base.position.y = 0.05; g.add(base);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 2), stdMat({ color: 0xf0ece4, roughness: 1 })); bed.position.set(0, 0.5, -0.3); g.add(bed);
+  const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 1.2), stdMat({ color: 0x8a2a2a, roughness: 1 })); blanket.position.set(0, 0.74, 0.1); g.add(blanket);
+  const lampM = keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false }));
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lampM); lamp.position.set(1, 0.9, -0.8); g.add(lamp);
+  const floorGlow = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 24), keep(new THREE.MeshBasicMaterial({ color: 0xffa050, transparent: true, opacity: 0.35, toneMapped: false }))); floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = 0.31; g.add(floorGlow);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.6), stdMat({ color: 0x4a3a2a })); door.position.set(0, 0.85, r - 0.1); g.add(door);
+  g.position.set(x, y, z); g.rotation.y = Math.atan2(-x, -z); ctx.root.add(g);
+  ctx.addLight(new THREE.Vector3(x, y + 1.2, z), 0xffa860, 5, 9);
+  ctx.addCollider(x, z, r);
+}
+export function iceShanty(ctx, { x, z, color = '#b83a2a', rot = 0 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const wall = stdMat({ map: photoMat('planks', 1, 1).map, color: new THREE.Color(color), roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2, 2), wall); body.position.y = 1; g.add(body);
+  const roofG = new THREE.CylinderGeometry(0.01, 1.8, 2.6, 4, 1); roofG.rotateY(Math.PI / 4); roofG.scale(1, 0.35, 0.85);
+  const roof = new THREE.Mesh(roofG, stdMat({ color: 0x2a2a2a, roughness: 0.7 })); roof.position.y = 2.4; g.add(roof);
+  const snowcap = new THREE.Mesh(roofG, stdMat({ color: 0xf4f8ff, roughness: 0.9 })); snowcap.scale.set(1.02, 0.6, 1.02); snowcap.position.y = 2.52; g.add(snowcap);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.5), keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false }))); win.position.set(0.5, 1.3, 1.01); g.add(win);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.4), stdMat({ color: 0x3a2a1a })); door.position.set(-0.6, 0.7, 1.01); g.add(door);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 6), stdMat({ color: 0x555, metalness: 0.6 })); pipe.position.set(0.8, 2.8, -0.4); g.add(pipe);
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  const wp = new THREE.Vector3(0.8, 3.3, -0.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(g.position);
+  ctx.root.add(createSteam(ctx, wp.x, wp.y - 0.8, wp.z));
+  ctx.addCollider(x, z, 1.6);
+}
+export function reindeer(ctx, { x, z, rot = 0 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const fur = stdMat({ color: 0x6a5240, roughness: 1 }), pale = stdMat({ color: 0xd8ccb8, roughness: 1 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.9, 4, 10), fur); body.rotation.x = Math.PI / 2; body.position.y = 1.05; g.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.7, 8), pale); neck.position.set(0, 1.35, 0.6); neck.rotation.x = 0.7; g.add(neck);
+  const hp = new THREE.Group(); hp.position.set(0, 1.55, 0.8); g.add(hp);
+  const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), fur); head.rotation.x = 1.3; head.position.set(0, 0, 0.15); hp.add(head);
+  const antM = stdMat({ color: 0xc8b090, roughness: 0.8 });
+  for (const sx of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 4, 10, Math.PI * 0.8), antM); a.position.set(sx * 0.12, 0.35, -0.05); a.rotation.set(0, sx * 1.3, 0.4 * sx); hp.add(a); const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.25, 4), antM); tine.position.set(sx * 0.2, 0.45, 0.1); tine.rotation.x = -0.5; hp.add(tine); }
+  for (const [lx, lz] of [[-0.18, 0.45], [0.18, 0.45], [-0.18, -0.45], [0.18, -0.45]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.85, 5), fur); l.position.set(lx, 0.45, lz); g.add(l); }
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  const ph = Math.random() * 9;
+  ctx.animate((t) => { const k = Math.sin(t * 0.25 + ph); const down = k > 0.2 ? 1 : 0; hp.position.y += ((down ? 0.6 : 1.55) - hp.position.y) * 0.03; hp.rotation.x += ((down ? 0.9 : 0) - hp.rotation.x) * 0.03; neck.rotation.x = 0.7 + (1.55 - hp.position.y) * 0.8; });
+  ctx.addCollider(x, z, 0.8);
+}
+export function snowmobile(ctx, { x, z, rot = 0 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const paint = stdMat({ color: 0xd8302a, roughness: 0.35, metalness: 0.3 }), dark = stdMat({ color: 0x1a1a1a, roughness: 0.6 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 2), paint); body.position.y = 0.55; g.add(body);
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.45, 0.9, 4), paint); nose.rotation.x = -Math.PI / 2; nose.rotation.y = Math.PI / 4; nose.position.set(0, 0.55, 1.35); nose.scale.set(1, 1, 0.6); g.add(nose);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 1), dark); seat.position.set(0, 0.9, -0.3); g.add(seat);
+  const shield = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4), keep(new THREE.MeshStandardMaterial({ color: 0x223040, transparent: true, opacity: 0.5, roughness: 0.05 }))); shield.position.set(0, 1.05, 0.55); shield.rotation.x = -0.5; g.add(shield);
+  for (const sx of [-0.45, 0.45]) { const ski = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.3), dark); ski.position.set(sx, 0.05, 1.1); g.add(ski); }
+  const track = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 1.4), dark); track.position.set(0, 0.2, -0.5); g.add(track);
+  const lightM = new THREE.Mesh(new THREE.CircleGeometry(0.1, 10), new THREE.MeshBasicMaterial({ color: 0xfff4d8, toneMapped: false })); lightM.position.set(0, 0.6, 1.72); g.add(lightM);
+  g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  ctx.addCollider(x, z, 1.1);
+}
+export function stringLights(ctx, pts, colors = [0xffd890, 0xff8a5a, 0x8ad8ff, 0xa8ff8a]) {
+  const bulbGeo = new THREE.SphereGeometry(0.06, 6, 4);
+  const mats = colors.map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  const lm = new THREE.LineBasicMaterial({ color: 0x222222 });
+  const bulbs = [];
+  for (let s = 0; s < pts.length - 1; s++) {
+    const a = pts[s], b = pts[s + 1], line = [];
+    for (let i = 0; i <= 20; i++) { const k = i / 20; const v = new THREE.Vector3(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 0.5, a[2] + (b[2] - a[2]) * k); line.push(v); if (i % 2 === 1) { const m = new THREE.Mesh(bulbGeo, mats[(i + s) % mats.length]); m.position.copy(v).y -= 0.07; ctx.root.add(m); bulbs.push(m); } }
+    ctx.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), lm));
+  }
+  ctx.animate((t) => { bulbs.forEach((b, i) => { b.visible = Math.sin(t * 1.5 + i * 0.7) > -0.85; }); });
+}
