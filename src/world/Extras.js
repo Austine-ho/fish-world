@@ -717,3 +717,101 @@ export function puddles(ctx, list) {
   const m = keep(new THREE.MeshStandardMaterial({ color: 0x14161e, roughness: 0.22, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }));
   for (const [x, y, z, s] of list) { const g = new THREE.CircleGeometry(1, 20); const p = g.attributes.position; for (let i = 1; i < p.count; i++) { const k = 0.7 + Math.random() * 0.4; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k * 0.7); } const mesh = new THREE.Mesh(g, m); mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = Math.random() * 3; mesh.scale.setScalar(s); mesh.position.set(x, y + 0.012, z); ctx.root.add(mesh); }
 }
+
+// ================= 沙漠綠洲：駱駝商隊、土磚古堡、水井、陶罐、椰棗、沙丘風沙 =================
+function walkerCamel(fur, rider) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), fur); body.scale.set(0.8, 0.75, 1.6); g.add(body);
+  const hump = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), fur); hump.scale.set(0.8, 0.9, 1); hump.position.set(0, 0.45, -0.05); g.add(hump);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.2, 6), fur); neck.position.set(0, 0.45, 0.95); neck.rotation.x = 0.75; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), fur); head.scale.set(0.8, 0.8, 1.6); head.position.set(0, 0.92, 1.38); g.add(head);
+  const legs = [];
+  for (const [lx, lz, ph] of [[-0.25, 0.6, 0], [0.25, 0.6, Math.PI], [-0.25, -0.6, Math.PI], [0.25, -0.6, 0]]) {
+    const pv = new THREE.Group(); pv.position.set(lx, -0.2, lz);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.35, 5), fur); l.position.y = -0.67; pv.add(l); g.add(pv); legs.push({ pv, ph });
+  }
+  if (rider) {
+    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.9, 8), rider); robe.position.set(0, 1.25, -0.1); g.add(robe);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), rider); hd.position.set(0, 1.8, -0.1); g.add(hd);
+  }
+  return { g, legs };
+}
+export function caravan(ctx, { z = -150, x0 = -140, x1 = 140, n = 5, speed = 0.9 }) {
+  const fur = stdMat({ color: 0x5a3a24, roughness: 1 }), rider = stdMat({ color: 0x2a2030, roughness: 1 });
+  const list = [];
+  for (let i = 0; i < n; i++) { const c = walkerCamel(fur, i % 2 === 0 ? rider : null); c.g.scale.setScalar(1.15); ctx.root.add(c.g); list.push({ ...c, off: i * 3.4 }); }
+  const span = x1 - x0;
+  ctx.animate((t) => {
+    for (const c of list) {
+      const x = x0 + ((t * speed - c.off) % span + span) % span;
+      const zz = z + Math.sin(x * 0.03) * 6;
+      c.g.position.set(x, ctx.heightAt(x, zz) + 1.75 + Math.abs(Math.sin(t * 2.4 + c.off)) * 0.05, zz);
+      c.g.rotation.y = Math.PI / 2 - Math.cos(x * 0.03) * 0.18;
+      for (const l of c.legs) l.pv.rotation.x = Math.sin(t * 2.4 + l.ph + c.off) * 0.35;
+    }
+  });
+}
+const adobeTex = () => once('adobe', () => cnv(256, 256, (g, w, h) => {
+  g.fillStyle = '#b07a48'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2500; i++) { const v = Math.random(); g.fillStyle = `rgba(${v > 0.5 ? '220,170,110' : '90,55,30'},${0.08 + Math.random() * 0.1})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 3); }
+  g.strokeStyle = 'rgba(70,40,20,.25)'; g.lineWidth = 1;
+  for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y + Math.random() * 2); g.lineTo(w, y + Math.random() * 2); g.stroke(); for (let x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); } }
+  for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(60,35,18,.4)'; g.lineWidth = 1.5; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 20; y += Math.random() * 14; g.lineTo(x, y); } g.stroke(); }
+}));
+// 土磚古堡（ksar）：方塔、垛口、拱窗，有幾扇窗透出燈光
+export function ksar(ctx, { x, z, rot = 0, s = 1 }) {
+  const g = new THREE.Group();
+  const wall = stdMat({ map: adobeTex(), roughness: 1 });
+  const winLit = keep(new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false })), winDark = stdMat({ color: 0x1a0e08 });
+  const blk = (w, h, d, px, py, pz) => { const geo = new THREE.BoxGeometry(w, h, d); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(w, d) / 6, uv.getY(i) * h / 6); const m = new THREE.Mesh(geo, wall); m.position.set(px, py + h / 2, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const crenel = (w, d, px, py, pz) => { for (let k = -w / 2 + 0.4; k <= w / 2 - 0.3; k += 1.1) { blk(0.55, 0.7, 0.55, px + k, py, pz + d / 2 - 0.27); blk(0.55, 0.7, 0.55, px + k, py, pz - d / 2 + 0.27); } };
+  // 主體牆＋四角塔（塔身微收）
+  blk(16, 6, 12, 0, 0, 0); crenel(16, 12, 0, 6, 0);
+  for (const [tx, tz, th] of [[-8, -6, 11], [8, -6, 9.5], [-8, 6, 10], [8, 6, 12]]) {
+    const geo = new THREE.CylinderGeometry(1.7, 2.3, th, 4, 1); geo.rotateY(Math.PI / 4);
+    const m = new THREE.Mesh(geo, wall); m.position.set(tx, th / 2, tz); m.castShadow = true; g.add(m);
+    crenel(2.6, 2.6, tx, th, tz);
+  }
+  // 拱窗：前牆一排
+  const arch = new THREE.Shape(); arch.moveTo(-0.35, 0); arch.lineTo(-0.35, 0.8); arch.absarc(0, 0.8, 0.35, Math.PI, 0, true); arch.lineTo(0.35, 0); arch.closePath();
+  const ag = new THREE.ShapeGeometry(arch, 6);
+  [[-5, 3.2], [-2.5, 3.2], [0, 3.2], [2.5, 3.2], [5, 3.2], [-3.7, 1], [3.7, 1]].forEach(([wx, wy], i) => { const m = new THREE.Mesh(ag, i % 3 === 1 ? winDark : winLit); m.position.set(wx, wy, 6.02); g.add(m); });
+  const gate = new THREE.Mesh(new THREE.ShapeGeometry(arch, 8), winDark); gate.scale.set(3, 2.4, 1); gate.position.set(0, 0, 6.03); g.add(gate);
+  g.position.set(x, ctx.heightAt(x, z) - 0.6, z); g.rotation.y = rot; g.scale.setScalar(s); ctx.root.add(g);
+}
+// 石砌水井＋木架滑輪＋水桶
+export function stoneWell(ctx, { x, z }) {
+  const g = new THREE.Group(); const y = ctx.heightAt(x, z);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1, 0.9, 16, 1, true), stdMat({ map: adobeTex(), roughness: 1, side: THREE.DoubleSide })); ring.position.y = 0.45; g.add(ring);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 6, 20), stdMat({ color: 0x9a7a5a, roughness: 1 })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.9; g.add(lip);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), stdMat({ color: 0x102018, roughness: 0.05 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.3; g.add(water);
+  const wood = photoMat('planks', 0.2, 1, { color: 0x8a6a4a });
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.4, 0.14), wood); p.position.set(sx * 1.05, 1.2, 0); g.add(p); }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.3, 8), wood); bar.rotation.z = Math.PI / 2; bar.position.y = 2.3; g.add(bar);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), stdMat({ color: 0xc8a870 })); rope.position.set(0, 1.75, 0); g.add(rope);
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.26, 10), stdMat({ color: 0x6a4a2a, roughness: 0.9 })); bucket.position.set(0, 1.15, 0); g.add(bucket);
+  g.position.set(x, y, z); g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
+  ctx.animate((t) => { const k = Math.sin(t * 0.8) * 0.05; bucket.rotation.z = k; rope.rotation.z = k * 0.5; });
+  ctx.addCollider(x, z, 1.2);
+}
+export function potteryJars(ctx, list) {
+  const prof = [[0, 0], [0.18, 0.02], [0.3, 0.2], [0.32, 0.4], [0.22, 0.62], [0.12, 0.7], [0.14, 0.78], [0.12, 0.8]].map(([a, b]) => new THREE.Vector2(a, b));
+  const geo = new THREE.LatheGeometry(prof, 16);
+  const mats = [0xa8542a, 0xc87a40, 0x8a4a2a].map((c) => stdMat({ color: c, roughness: 0.85 }));
+  list.forEach(([x, z, s, tilt], i) => { const m = new THREE.Mesh(geo, mats[i % 3]); m.scale.setScalar(s); m.position.set(x, ctx.heightAt(x, z) - 0.02, z); m.rotation.set(tilt || 0, Math.random() * 6, 0); m.castShadow = true; ctx.root.add(m); });
+}
+// 椰棗串：掛在棕櫚樹冠下方的橘紅果串
+export function dateClusters(ctx, palms) {
+  const parts = []; for (let k = 0; k < 18; k++) { const b = new THREE.SphereGeometry(0.06, 6, 4); b.scale(1, 1.4, 1); b.translate((Math.random() - 0.5) * 0.3, -k * 0.035 - Math.random() * 0.15, (Math.random() - 0.5) * 0.3); parts.push(b); }
+  const geo = mergeGeometries(parts); const mat = stdMat({ color: 0xd86a1a, roughness: 0.6 });
+  const n = palms.length * 2, im = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4();
+  palms.forEach((p, i) => { for (let k = 0; k < 2; k++) { const a = Math.random() * 6; m4.makeTranslation(p.x + Math.cos(a) * 0.35 * p.s, p.y + 7.2 * p.s, p.z + Math.sin(a) * 0.35 * p.s); im.setMatrixAt(i * 2 + k, m4); } });
+  ctx.root.add(im);
+}
+// 沙丘稜線上被風吹起的細沙
+export function sandPlumes(ctx, crests) {
+  const tex = once('sandPuff', () => cnv(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,170,.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }));
+  const list = [];
+  for (const c of crests) for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffc890, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(s); list.push({ s, c, ph: i / 6 }); }
+  ctx.animate((t) => { for (const p of list) { const k = (t * 0.12 + p.ph) % 1; p.s.position.set(p.c.x + k * 22, p.c.y + 0.5 + k * 3, p.c.z + Math.sin(k * 6 + p.ph * 9) * 2); p.s.scale.set(4 + k * 12, 1.5 + k * 4, 1); p.s.material.opacity = Math.sin(k * Math.PI) * 0.4; } });
+}

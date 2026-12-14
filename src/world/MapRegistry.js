@@ -157,10 +157,10 @@ export const MAPS = [
   {
     id: '06', name: '夕陽沙漠綠洲', type: '棕櫚樹沙岸', price: 2800, vehicle: null,
     desc: '火燒雲把天空染成橘紅，熱浪讓遠方沙丘微微扭曲，金色倒影鋪滿池面。',
-    time: 18.2, weather: 'clear', weathers: ['clear'],
+    time: 17.7, weather: 'clear', weathers: ['clear'],
     sky: { azimuth: Math.PI, clouds: 0.5, glow: 0xff4a10, horizon: 0xff8a3a, mix: 0.45 },
     fog: { density: 0.0028, height: 0, falloff: 0.03, color: 0xe8a060, colorMix: 0.4 },
-    water: { level: 0, waves: calm, speed: 0.7, absorb: [0.4, 0.15, 0.14], scatter: [0.03, 0.09, 0.07], detail: 0.25, mirror: 0.3 },
+    water: { level: 0, waves: calm, speed: 0.7, absorb: [0.4, 0.15, 0.14], scatter: [0.03, 0.09, 0.07], detail: 0.25, mirror: 0.3, foam: 0.15 },
     terrain: {
       size: 600, height: (x, z) => {
         const d = Math.hypot(x, z + 24);
@@ -177,7 +177,7 @@ export const MAPS = [
     spots: [{ x: 0, z: -26, r: 8, tag: 'deep', name: '綠洲深處' }],
     scenic: [{ x: 14, z: -10, name: '火燒雲倒影', yaw: 0.2 }, { x: -12, z: -4, name: '棕櫚剪影', yaw: -0.5 }],
     ambience: [['wind', 1], ['water', 0.4]],
-    grade: { sat: 1.15, contrast: 1.08, bloom: 0.5, haze: 0, tint: [1.05, 0.98, 0.9] },
+    grade: { sat: 1.12, contrast: 1.06, bloom: 0.5, haze: 0, exposure: 1.2, tint: [1.03, 0.99, 0.93] },
   },
   {
     id: '07', name: '暴風雨遠洋漁船', type: '搖晃的遠洋拖網船', price: 3800, vehicle: 'trawler',

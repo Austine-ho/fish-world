@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -626,6 +626,14 @@ export const BUILDERS = {
     camel(ctx, { x: -14.5, z: 4, rot: 2.4 });
     const palms = placeOnTerrain(ctx, 26, { x: 0, z: -24, w: 70, d: 70 }, (x, z, h) => D(x, z) > 21 && D(x, z) < 34 && h > 0.2 && !(Math.abs(x) < 5 && z > -6), 0.8, 1.3);
     placePalms(ctx, palms, scatter);
+    dateClusters(ctx, palms);
+    // 遠方沙丘：駝隊剪影走過稜線、土磚古堡、稜線風沙；營地旁水井與陶罐
+    caravan(ctx, { z: -78, x0: -110, x1: 110, n: 6, speed: 1.1 });
+    ksar(ctx, { x: -62, z: -92, rot: 0.55, s: 1.1 });
+    ksar(ctx, { x: 85, z: -120, rot: -0.5, s: 0.8 });
+    { const cr = []; for (let k = 0; k < 400 && cr.length < 7; k++) { const a = -Math.PI / 2 + (ctx.rnd() - 0.5) * 2.6, r = 70 + ctx.rnd() * 70; const x = Math.cos(a) * r, z = -24 + Math.sin(a) * r; const h = ctx.heightAt(x, z); if (h > ctx.heightAt(x, z + 4) + 0.8 && h > ctx.heightAt(x, z - 4) + 0.3) cr.push({ x, y: h, z }); } sandPlumes(ctx, cr); }
+    stoneWell(ctx, { x: -4, z: 3 });
+    potteryJars(ctx, [[-6.2, 0.6, 1.2], [-6.8, 1.2, 0.9], [-5.8, 1.5, 0.7, 1.4], [-12.5, 0.5, 1.1], [-13, 1.2, 0.8]]);
     // 水邊草叢＋沙地乾灌木（取代一根根直線的蘆葦）
     grass(ctx, 220, { x: 0, z: -24, w: 64, d: 64 }, (x, z, h) => h > 0.15 && h < 0.9 && D(x, z) < 30 && !(Math.abs(x) < 4 && z > -6), 0x8a8a4a, 0.7);
     trees(ctx, 'dryBush', 50, { x: 0, z: -24, w: 110, d: 110 }, (x, z, h) => D(x, z) > 22 && h > 0.4 && !(Math.abs(x) < 6 && z > -8), 0.8, 1.5);
