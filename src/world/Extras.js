@@ -1496,8 +1496,10 @@ export function hkShopfront(ctx, { x, z, y = 0, w = 5.5, floors = 4, rot = 0, ne
   const wallM = photoMat(tile, w / 2.2, H / 2.2, { color: [0xd8e8d8, 0xe8d8c8, 0xd0d8e8][seed % 3] });
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, H, 6), wallM); body.position.set(0, H / 2, -3); body.castShadow = true; g.add(body);
   // 一樓店面：內部發光盒、鐵捲門半開、雨遮
-  const shopIn = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, 2.6, 0.2), keep(new THREE.MeshStandardMaterial({ color: 0x302820, emissive: [0xffd8a0, 0xd8f0ff, 0xffb8a0][seed % 3], emissiveIntensity: 0.85 })));
-  shopIn.position.set(0, 1.35, 0.02); g.add(shopIn);
+  // 店內：從窗戶圖集取一格（洗衣店、辦公室、粉紅燈的小店…）當店內景象
+  { const cell = (seed * 5) % 16, cx = cell % 4, cy = (cell / 4) | 0; const pg = new THREE.PlaneGeometry(w - 0.6, 2.6); const uv = pg.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx + 0.08 + uv.getX(i) * 0.84) / 4, 1 - (cy + 0.08 + (1 - uv.getY(i)) * 0.84) / 4);
+    const shopIn = new THREE.Mesh(pg, keep(new THREE.MeshBasicMaterial({ map: decorTex('win_apartments_b'), color: 0xd8d8d8 }))); shopIn.position.set(0, 1.35, 0.03); g.add(shopIn); }
   const shutter = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.6, 1.1), photoMat('corrugated_metal', (w - 0.6) / 1.5, 0.7, { color: 0xb8c0c8, metalness: 0.5 })); shutter.position.set(0, 2.1, 0.14); g.add(shutter);
   const box = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.4, 0.4), stdMat({ color: 0x5a5a5e, metalness: 0.6, roughness: 0.5 })); box.position.set(0, 2.85, 0.2); g.add(box);
   const awning = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 1.4), photoMat('corrugated_metal', 2, 1, { color: 0x6a8aa0 })); awning.position.set(0, 3.15, 0.7); awning.rotation.x = 0.12; awning.castShadow = true; g.add(awning);
@@ -1518,9 +1520,11 @@ export function hkShopfront(ctx, { x, z, y = 0, w = 5.5, floors = 4, rot = 0, ne
       for (let c = 0; c < 3; c++) { const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.55), stdMat({ color: [0xd84a4a, 0x4a7ad8, 0xe8e0c8, 0x4aa86a][(r() * 4) | 0], side: THREE.DoubleSide, roughness: 1 })); cl.position.set(wx - 0.3, f * fh + 1.95, 0.3 + c * 0.42); cl.rotation.y = Math.PI / 2; g.add(cl); } }
   }
   // 直立霓虹招牌（伸出牆面，從側面看得到）
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 1.9), stdMat({ color: 0x1a1a1e, roughness: 0.6 })); blade.position.set(w / 2 - 0.4, 5.2, 1.0); g.add(blade);
-  neonImage(ctx, g, neon, { x: w / 2 - 0.33, y: 5.2, z: 1.0, s: 1.8, rot: Math.PI / 2 });
-  neonImage(ctx, g, neon, { x: w / 2 - 0.47, y: 5.2, z: 1.0, s: 1.8, rot: -Math.PI / 2 });
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3, 2.4), stdMat({ color: 0x1a1a1e, roughness: 0.6 })); blade.position.set(w / 2 - 0.4, 5.6, 1.3); g.add(blade);
+  neonImage(ctx, g, neon, { x: w / 2 - 0.33, y: 5.6, z: 1.3, s: 2.3, rot: Math.PI / 2 });
+  neonImage(ctx, g, neon, { x: w / 2 - 0.47, y: 5.6, z: 1.3, s: 2.3, rot: -Math.PI / 2 });
+  // 正面再掛一塊大的橫向霓虹（面向碼頭，一眼就看到）
+  neonImage(ctx, g, neon, { x: -w / 4, y: 3.75, z: 0.12, s: 1.5, rot: 0, flicker: 0.6 });
   // 屋頂水塔與天線
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.2, 12), stdMat({ color: 0x8a8a80, roughness: 0.8 })); tank.position.set(-w / 4, H + 0.6, -2); g.add(tank);
   g.position.set(x, y, z); g.rotation.y = rot; ctx.root.add(g);

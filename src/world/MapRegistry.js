@@ -145,7 +145,7 @@ export const MAPS = [
         if (z < -82) return 1.4;
         return -9 + n5.fbm(x * 0.05, z * 0.05, 2) * 1;
       },
-      palette: 'concrete', flatShading: false,
+      palette: 'harbor', flatShading: false,
     },
     spawn: { x: 0, z: 2, yaw: 0 },
     bounds: 40, minX: -38, maxX: 38,

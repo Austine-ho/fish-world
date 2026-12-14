@@ -19,6 +19,7 @@ const PALETTES = {
   desert: (h, s, wl, n) => (h < wl - 0.2 ? c(0x6a5a40, n) : h < wl + 0.6 ? c(0x9a8050, n) : mix(0xd8a868, 0xc8904e, n)),
   mud: (h, s, wl, n) => (h < wl ? c(0x3a3424, n) : mix(0x4a4a2a, 0x3e3a22, n)),
   road: (h, s, wl, n) => c(0x46484a, n),
+  harbor: (h, s, wl, n) => (h < wl ? c(0x1e201e, n) : mix(0x34363a, 0x2a2c30, n)),
   volcanic: (h, s, wl, n) => (h < wl - 0.2 ? mix(0x9a8a3a, 0x7a7030, n) : h > 60 ? c(0x2a1a16, n) : mix(0x1c1a1a, 0x2a2422, n)),
   snow: (h, s, wl, n) => (h < 0 ? c(0x3a4a5a, n) : h > 30 && s > 0.6 ? c(0x5a6070, n) : h < 0.45 ? mix(0xc8dcea, 0xdceaf4, n) : c(0xf2f6fb, n * 0.2)),
   karst: (h, s, wl, n) => (h < wl - 0.2 ? c(0x5a5a48, n) : mix(0x4a6a3a, 0x5a7a44, n)),
@@ -31,7 +32,8 @@ const SURFACES = {
   alpine:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.3 },
   atoll:    { flat: 'sand', steep: 'sand', scale: 0.3, photo: 0.6 },
   cave:     { flat: 'cave_floor', steep: 'cave_wet_rock', scale: 0.35, photo: 0.75 },
-  concrete: { flat: 'wet_asphalt', steep: 'concrete', scale: 0.25, photo: 0.65 },
+  concrete: { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.5 },
+  harbor:   { flat: 'wet_asphalt', steep: 'concrete', scale: 0.3, photo: 0.85 },
   desert:   { flat: 'sand', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.5 },
   mud:      { flat: 'mud', steep: 'mud', scale: 0.33, photo: 0.6 },
   road:     { flat: 'asphalt', steep: 'asphalt', scale: 0.2, photo: 0.5 },
@@ -191,7 +193,7 @@ export class World {
       colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const rough = { concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[t.palette] ?? 0.95;
+    const rough = { harbor: 0.3, concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[t.palette] ?? 0.95;
     const surf = SURFACES[t.palette] || SURFACES.forest;
     const mat = stdMat({ vertexColors: true, roughness: rough, metalness: 0 }, Quality.level === 'low' ? {} : { surface: { ...surf, shore: Quality.level === 'high' ? surf.shore : null } });
     if (t.hole) {
@@ -298,7 +300,7 @@ export class World {
     wu.uRain.value = rainy ? 1 : 0;
     if (this.rain) { this.rain.visible = rainy; this.rain.material.uniforms.uIntensity.value = this.weather === 'storm' ? 1 : 0.65; }
     WS.uWind.value = this.weather === 'storm' ? 3 : rainy ? 1.6 : 1;
-    if (this.terrainMat) this.terrainMat.roughness = rainy ? (this.wetRough ?? 0.45) : ({ concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[map.terrain?.palette] ?? 0.95);
+    if (this.terrainMat) this.terrainMat.roughness = rainy ? (this.wetRough ?? 0.45) : ({ harbor: 0.3, concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[map.terrain?.palette] ?? 0.95);
     AudioEngine.setRain(rainy);
     if (this.snow) this.snow.visible = this.weather === 'snow';
     this.scene.environmentIntensity = (map.envIntensity ?? 1) * (0.35 + (1 - st.night) * 0.65);
