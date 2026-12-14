@@ -77,7 +77,7 @@ export const MAPS = [
     spots: [{ x: 0, z: -60, r: 12, tag: 'deep', name: '湖心深水' }],
     scenic: [{ x: 0, z: -22, name: '鏡湖雪峰', yaw: 0 }, { x: 16, z: 3, name: '冰晶湖岸', yaw: -0.6 }],
     ambience: [['lake', 0.5], ['wind', 0.9]],
-    grade: { sat: 1.05, contrast: 1.06, bloom: 0.3, tint: [0.97, 1.0, 1.04] },
+    grade: { sat: 1.1, contrast: 1.06, bloom: 0.3, tint: [1.0, 1.0, 1.0] },
   },
   {
     id: '03', name: '秘境珊瑚環礁島', type: '小型無人沙洲島', price: 1000, vehicle: null,

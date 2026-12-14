@@ -12,7 +12,7 @@ import { addMeteors } from './Extras.js';
 
 const PALETTES = {
   forest: (h, s, wl, n) => (h < wl - 0.2 ? c(0x6e665c, n) : h < wl + 0.5 ? c(0x8a8276, n) : s > 0.55 ? c(0x5e5a55, n) : mix(0x4d6b2f, 0x3a5426, n)),
-  alpine: (h, s, wl, n) => (h < wl - 0.2 ? c(0x6a6a66, n) : h > 34 + n * 14 && s < 0.9 ? c(0xf2f6fb, n * 0.2) : s > 0.7 ? c(0x6e6c70, n) : h < wl + 1.2 ? c(0x8a8478, n) : mix(0x5d6e3a, 0x6c7448, n)),
+  alpine: (h, s, wl, n) => (h < wl - 0.2 ? c(0x6a6a66, n) : h > 34 + n * 14 && s < 0.9 ? c(0xf2f6fb, n * 0.2) : s > 0.7 ? c(0x6e6c70, n) : h < wl + 0.35 ? c(0x7a7460, n) : mix(0x5e7a30, 0x768a40, n)),
   atoll: (h, s, wl, n) => (h < -30 ? c(0x2a3a44, n) : h < wl - 0.3 ? mix(0xe8dcc0, 0xd8ccb0, n) : mix(0xf4ecd8, 0xe8dcc0, n)),
   cave: (h, s, wl, n) => (h < wl ? c(0x2f3a3a, n) : s > 0.6 ? mix(0x2a2e33, 0x1f3236, n) : mix(0x3a3a38, 0x2e3432, n)),
   concrete: (h, s, wl, n) => (h < wl ? c(0x2a2c2a, n) : mix(0x6a6c70, 0x55575c, n)),
@@ -28,7 +28,7 @@ const PALETTES = {
 // 各調色盤對應的真實材質組（public/textures，Poly Haven CC0）
 const SURFACES = {
   forest:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.33, photo: 0.55 },
-  alpine:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.45 },
+  alpine:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.3 },
   atoll:    { flat: 'sand', steep: 'sand', scale: 0.3, photo: 0.6 },
   cave:     { flat: 'moss', steep: 'rock', scale: 0.4, photo: 0.5 },
   concrete: { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.5 },

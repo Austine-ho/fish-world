@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -371,7 +371,41 @@ export const BUILDERS = {
     const L = (x, z) => Math.hypot(x, z + 70);
     trees(ctx, 'pineSnow', 220, { x: 0, z: -70, w: 300, d: 300 }, (x, z, h) => L(x, z) > 66 && h > 0.6 && h < 40 && !(Math.abs(x) < 8 && z > -8 && z < 10), 0.9, 1.7);
     rocks(ctx, 50, { x: 0, z: -70, w: 150, d: 150 }, (x, z, h) => L(x, z) > 56 && L(x, z) < 72, 0x76747a, 0.4, 1.8);
-    grass(ctx, 250, { x: 0, z: 5, w: 80, d: 24 }, (x, z, h) => h > 0.3 && h < 3 && Math.abs(x) > 1.5, 0x6c7448, 0.4);
+    grass(ctx, 420, { x: 0, z: 5, w: 90, d: 30 }, (x, z, h) => h > 0.3 && h < 4 && Math.abs(x) > 1.5, 0x9aa858, 0.45);
+    // 高山野花：藍色龍膽、白色雪絨花、紫色風鈴、粉色高山玫瑰（成片分布）
+    const meadow = (x, z, h) => h > 0.35 && h < 6 && Math.abs(x) > 1.6 && L(x, z) > 58;
+    for (const [col, kind, n] of [[0x2a4ad8, 'cup', 260], [0xf4f2e8, 'star', 200], [0x9a5ad8, 'cup', 200], [0xe87aa8, 'star', 160], [0xf0c83a, 'star', 140]]) {
+      const c = [ctx.rnd() * 60 - 30, ctx.rnd() * 20 - 4];
+      const fp = placeOnTerrain(ctx, n * F(), { x: c[0], z: c[1], w: 44, d: 26 }, meadow, 1.3, 2.3);
+      wildflowers(ctx, fp, scatter, col, kind);
+    }
+    // 阿爾卑斯山屋（陽台花箱、煙囪炊煙）、石堆、經幡
+    chalet(ctx, { x: 17, z: 6, rot: -0.35 });
+    cairn(ctx, { x: 4.5, z: 3.5 }); cairn(ctx, { x: -16, z: -4, n: 5 });
+    prayerFlags(ctx, { x: -3, z: 12 }, { x: 9, z: 14 });
+    // 遠岸岩壁瀑布：一片岩壁從湖邊升起，水流從缺口落進湖面，底部水霧與漣漪
+    {
+      const wx = -26, wz = -124, rot = Math.atan2(0 - wx, -2 - wz);
+      const cliffG = new THREE.Group();
+      const rg = (sx, sy, sz, seed) => { const g2 = new THREE.IcosahedronGeometry(1, 3); displace(g2, 0.22, 1.6, seed); g2.scale(sx, sy, sz); return colorize(g2, 0x6a6a68); };
+      const parts = [[-9, 7, 0, 8, 10, 5], [9, 8, -1, 8, 11, 5], [-4, 14, -3, 7, 6, 5], [4, 15, -3, 7, 6, 5], [-16, 4, 2, 6, 6, 5], [16, 5, 1, 6, 7, 5], [0, 19, -5, 9, 5, 5]];
+      parts.forEach(([px, py, pz, sx, sy, sz], i) => { const m = new THREE.Mesh(rg(sx, sy, sz, i + 3), rockMat()); m.position.set(px, py - 3, pz); m.castShadow = true; m.receiveShadow = true; cliffG.add(m); });
+      cliffG.position.set(wx, 0, wz); cliffG.rotation.y = rot; ctx.root.add(cliffG);
+      const off = new THREE.Vector3(0, 0, 3.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      cascade(ctx, { x: wx + off.x, y: -0.4, z: wz + off.z, w: 5.5, h: 19, rot });
+      const off2 = new THREE.Vector3(0, 0, 1.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      cascade(ctx, { x: wx + off2.x, y: 14, z: wz + off2.z, w: 3.5, h: 9, rot });
+      const bx = wx + off.x * 1.6, bz = wz + off.z * 1.6;
+      ctx.scene.add(createParticles({ count: 90, area: [10, 4, 6], center: [bx, 1.5, bz], color: 0xffffff, size: 2.2, mode: 2, speed: 0.7, additive: false, opacity: 0.22, soft: 1 }));
+      let lastR = 0; ctx.animate((t) => { if (t - lastR > 0.7) { lastR = t; ctx.world.ripples?.spawn(bx + (Math.random() - 0.5) * 4, 0.05, bz + (Math.random() - 0.5) * 3, 6, 2, 0.3); } });
+    }
+    // 野生動物：土撥鼠、羱羊、老鷹
+    marmot(ctx, { x: 6, z: 2.2, rot: 2.6 }); marmot(ctx, { x: -5.5, z: 1.5, rot: -2.4 }); marmot(ctx, { x: 11, z: -1, rot: 2 });
+    for (const [k, ry] of [[0.55, 0.4], [-0.75, -0.6]]) { const c = findCliff(ctx, 0, -70, -Math.PI / 2 + k, 60, 200, 8); if (c) ibex(ctx, { x: c.x2, z: c.z2, y: c.top, rot: ry }); }
+    eagle(ctx, { x: 0, z: -80, y: 65, r: 80 });
+    // 湖面晨霧、草地上的蝴蝶
+    ctx.scene.add(createParticles({ count: 90, area: [110, 2.5, 80], center: [0, 1.2, -75], color: 0xf4f8ff, size: 9, mode: 2, speed: 0.15, additive: false, opacity: 0.07, soft: 1 }));
+    ctx.scene.add(createParticles({ count: 40, area: [40, 1.5, 20], center: [0, 1.2, 6], color: 0xfff0a0, size: 0.09, mode: 3, speed: 0.8 }));
     // 第一關同一套：青苔岩石、灌木、蕨類、小松樹、營地與野鳥
     const open2 = (x, z) => !(Math.abs(x) < 6 && z > -10 && z < 12);
     plants(ctx, 'mossRock', 40, { x: 0, z: -70, w: 150, d: 150 }, (x, z, h) => L(x, z) > 53 && L(x, z) < 64 && h > -0.9 && h < 1.2 && open2(x, z), 0.6, 1.8, { shadow: true, collide: true });
