@@ -356,7 +356,7 @@ export const MAPS = [
     id: '15', name: '星河雲海天空之島', type: '懸浮空島草坪懸崖', price: 22000, vehicle: null,
     desc: '腳下雲海翻湧，頭頂銀河橫亙，發光的水晶池水滿溢而出化成雲瀑。',
     time: 22, weather: 'clear', weathers: ['clear'],
-    sky: { azimuth: 0.4, clouds: 0.15, milky: true, alwaysStars: true, zenith: 0x0a0a30, mix: 0.4 },
+    sky: { azimuth: 0.4, clouds: 0.15, milky: true, alwaysStars: true, zenith: 0x0a0a30, mix: 0.4, moon: 2.4, nightAmb: 0.42 },
     fog: { density: 0.002, height: -18, falloff: 0.05, color: 0x2a2a5a, colorMix: 0.5 },
     water: { level: -18, waves: [W(20, 30, 0.12), W(80, 15, 0.1)], speed: 0.3, cloud: true, absorb: [1, 1, 1], scatter: [0.1, 0.1, 0.1], detail: 0 },
     terrain: {

@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -1010,7 +1010,9 @@ export const BUILDERS = {
       const a = ctx.rnd() * TAU, r = 60 + ctx.rnd() * 120;
       const ig = new THREE.Group();
       const top = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 1, 10), stdMat({ color: 0x4d8a3e })); ig.add(top);
-      const bot = new THREE.Mesh(displace(new THREE.ConeGeometry(4.5, 10, 10, 3).rotateX(Math.PI).translate(0, -5.5, 0), 0.12, 0.4, i), stdMat({ color: 0x4a4450, flatShading: true })); ig.add(bot);
+      const tipC = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x8ad8ff : 0xc08aff, toneMapped: false })); tipC.scale.set(0.6, 1.8, 0.6); tipC.position.y = -11.5; ig.add(tipC);
+      const tufts = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.6, 1), 0.3, 1.5, i), stdMat({ color: 0x3a6a3a, roughness: 0.9 })); tufts.position.set(1.2, 1.6, -0.6); ig.add(tufts);
+      const bot = new THREE.Mesh(displace(new THREE.ConeGeometry(4.5, 10, 10, 3).rotateX(Math.PI).translate(0, -5.5, 0), 0.12, 0.4, i), stdMat({ color: 0x8a8098, flatShading: true })); ig.add(bot);
       const s = 0.6 + ctx.rnd() * 1.5; ig.scale.setScalar(s);
       const y0 = -8 + ctx.rnd() * 30;
       ig.position.set(Math.cos(a) * r, y0, Math.sin(a) * r); ctx.root.add(ig);
@@ -1018,6 +1020,12 @@ export const BUILDERS = {
     }
     for (const [x, z] of [[-4, -12], [4, -14]]) lantern(ctx, { x, y: ctx.heightAt(x, z) + 0.6, z, color: 0xffd08a, intensity: 3, range: 6 });
     ctx.scene.add(createParticles({ count: 500, area: [80, 30, 80], center: [0, 5, 0], color: 0xbfd8ff, size: 0.08, mode: 0, speed: 0.3 }));
+    // 發光靈樹、石拱遺跡、升空天燈、雲海巨魟、螢光蘑菇
+    spiritTree(ctx, { x: -9, z: 7, s: 1.1 });
+    ruinArch(ctx, { x: 2, z: -16, rot: 0.2 });
+    skyLanterns(ctx, { n: 36, r: 70 });
+    skyManta(ctx, { y: -12, r: 60, speed: 0.04, s: 7 }); skyManta(ctx, { y: -6, r: 95, speed: -0.03, s: 5 });
+    glowShrooms(ctx, placeOnTerrain(ctx, 60, { x: 0, z: 0, w: 40, d: 40 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 4 && Math.hypot(x, z + 6) > 5, 1.2, 2.2), scatter);
   },
 };
 

@@ -1327,3 +1327,57 @@ export function flyingFish(ctx, { x, z, n = 6, every = 6 }) {
   const L = []; for (let i = 0; i < n; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.25, 3, 6), m); b.rotation.x = Math.PI / 2; g.add(b); const w = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), m); w.rotation.x = -Math.PI / 2; g.add(w); ctx.root.add(g); L.push({ g, off: i * 0.25, dx: (Math.random() - 0.5) * 3 }); }
   ctx.animate((t) => { const cyc = Math.floor(t / every), c = (t % every); const a = cyc * 2.1; for (const f of L) { const k = (c - f.off) / 1.6; if (k < 0 || k > 1) { f.g.visible = false; continue; } f.g.visible = true; const ox = x + Math.cos(a) * 10 + f.dx, oz = z + Math.sin(a) * 10; f.g.position.set(ox + Math.cos(a + 1.4) * (k - 0.5) * 14, Math.sin(k * Math.PI) * 1.4, oz + Math.sin(a + 1.4) * (k - 0.5) * 14); f.g.rotation.y = -(a + 1.4) + Math.PI / 2; } });
 }
+
+// ================= 天空之島：發光靈樹、升空天燈、雲海巨魟、石拱遺跡 =================
+export function spiritTree(ctx, { x, z, s = 1 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const bark = stdMat({ color: 0x5a4a5a, roughness: 0.9 });
+  const trunk = new THREE.Mesh(displace(new THREE.CylinderGeometry(0.5, 1.1, 6, 10, 6), 0.12, 1.2, 3), bark); trunk.position.y = 3; g.add(trunk);
+  const branches = [];
+  for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 4, 6), bark); b.position.set(Math.cos(a) * 1.4, 6.6, Math.sin(a) * 1.4); b.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(b); branches.push([Math.cos(a) * 3, 7.6, Math.sin(a) * 3]); }
+  const leafM = keep(new THREE.MeshStandardMaterial({ color: 0x8a6ad8, emissive: 0x7a4aff, emissiveIntensity: 0.55, roughness: 0.7 }));
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + 0.3, r = 2 + (k % 3) * 0.8; const c = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.6 + (k % 2) * 0.5, 1), 0.25, 1.4, k), leafM); c.position.set(Math.cos(a) * r, 8 + (k % 3) * 0.7, Math.sin(a) * r); g.add(c); }
+  const top = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(2.4, 1), 0.2, 1.2, 9), leafM); top.position.y = 9.6; g.add(top);
+  // 垂掛的發光果實／小燈
+  const fruitM = keep(new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }));
+  const lineM = new THREE.LineBasicMaterial({ color: 0x6a5a7a });
+  const fruits = [];
+  for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, r = 1.5 + Math.random() * 3; const fx = Math.cos(a) * r, fz = Math.sin(a) * r, fy = 7.2 - Math.random() * 1.5; const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), fruitM); f.position.set(fx, fy, fz); g.add(f); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fx, fy, fz), new THREE.Vector3(fx, 7.8, fz)]), lineM)); fruits.push({ f, ph: Math.random() * 6 }); }
+  g.position.set(x, y - 0.2, z); g.scale.setScalar(s); g.traverse((o) => (o.castShadow = o.isMesh)); ctx.root.add(g);
+  ctx.addLight(new THREE.Vector3(x, y + 7 * s, z), 0xb090ff, 8, 16);
+  ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leafM.emissiveIntensity = 0.5 + Math.sin(t * 0.6) * 0.1; });
+  ctx.addCollider(x, z, 1.2 * s);
+}
+export function skyLanterns(ctx, { n = 30, r = 60, y0 = -20, y1 = 70 }) {
+  const geo = new THREE.CylinderGeometry(0.35, 0.25, 0.7, 8); const m = keep(new THREE.MeshStandardMaterial({ color: 0xffc890, emissive: 0xff8a30, emissiveIntensity: 1.8, roughness: 0.8 }));
+  const im = new THREE.InstancedMesh(geo, m, n), m4 = new THREE.Matrix4();
+  const L = []; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, rr = 25 + Math.random() * r; L.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, ph: Math.random(), sp: 0.012 + Math.random() * 0.01 }); }
+  ctx.root.add(im);
+  ctx.animate((t) => { L.forEach((l, i) => { const k = (l.ph + t * l.sp) % 1; m4.makeTranslation(l.x + Math.sin(t * 0.3 + i) * 2, y0 + k * (y1 - y0), l.z + Math.cos(t * 0.25 + i) * 2); const sc = Math.min(1, k * 10, (1 - k) * 6); m4.scale(new THREE.Vector3(sc, sc, sc)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; });
+}
+export function skyManta(ctx, { y = -12, r = 70, speed = 0.05, s = 6 }) {
+  const geo = new THREE.CircleGeometry(1, 32); geo.rotateX(-Math.PI / 2); geo.scale(1.5, 1, 1);
+  const p = geo.attributes.position, base = Float32Array.from(p.array);
+  const m = keep(new THREE.MeshStandardMaterial({ color: 0x2a2a4a, emissive: 0x3a6aff, emissiveIntensity: 0.25, roughness: 0.5, side: THREE.DoubleSide }));
+  const body = new THREE.Mesh(geo, m);
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.06, 2.4, 4), m); tail.rotation.x = Math.PI / 2; tail.position.z = -2;
+  const spots = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 30 }, () => new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.05, (Math.random() - 0.5) * 1.4))), new THREE.PointsMaterial({ color: 0x9adcff, size: 0.12, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const g = new THREE.Group(); g.add(body, tail, spots); g.scale.setScalar(s); ctx.root.add(g);
+  ctx.animate((t) => {
+    for (let i = 0; i < p.count; i++) { const xx = base[i * 3], zz = base[i * 3 + 2]; p.setY(i, Math.sin(t * 1.4 - zz * 1.5) * Math.abs(xx) * 0.35); }
+    p.needsUpdate = true;
+    const a = t * speed; g.position.set(Math.cos(a) * r, y + Math.sin(t * 0.3) * 4, Math.sin(a) * r); g.rotation.y = -a; g.rotation.z = Math.sin(t * 0.4) * 0.15;
+  });
+}
+export function ruinArch(ctx, { x, z, rot = 0 }) {
+  const y = ctx.heightAt(x, z), g = new THREE.Group();
+  const st = photoMat('rock', 0.6, 1.2, { color: 0xb8b0c8 });
+  for (const sx of [-1.6, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 4.2, 10), st); c.position.set(sx, 2.1, 0); g.add(c); }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.6, 1), st); lintel.position.y = 4.5; lintel.rotation.z = 0.05; g.add(lintel);
+  const rune = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 24), keep(new THREE.MeshBasicMaterial({ color: 0x8ad8ff, toneMapped: false, side: THREE.DoubleSide }))); rune.position.set(0, 4.5, 0.51); g.add(rune);
+  const broken = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 1.2, 10), st); broken.position.set(3.4, 0.3, 0.8); broken.rotation.z = Math.PI / 2; g.add(broken);
+  const vine = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.06, 5, 20, Math.PI), stdMat({ color: 0x3a6a3a })); vine.position.y = 2.8; vine.rotation.z = 0; g.add(vine);
+  g.position.set(x, y - 0.1, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = o.isMesh)); ctx.root.add(g);
+  ctx.animate((t) => { rune.rotation.z = t * 0.4; rune.material.color.setHSL(0.55 + Math.sin(t * 0.5) * 0.05, 0.9, 0.6 + Math.sin(t * 2) * 0.1); });
+  ctx.addCollider(x - 1.6 * Math.cos(rot), z + 1.6 * Math.sin(rot), 0.5); ctx.addCollider(x + 1.6 * Math.cos(rot), z - 1.6 * Math.sin(rot), 0.5);
+}
