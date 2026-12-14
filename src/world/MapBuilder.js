@@ -864,7 +864,11 @@ export const BUILDERS = {
     campfireReal(ctx, { x: -3.5, z: 2.5 });
     logSeat(ctx, { x: -3.4, z: 4.3, rot: 0.1 });
     // 掃開積雪的一大片黑冰，映出流動的極光；極光把整片雪地染成淡綠
-    { const bi = new THREE.Mesh(new THREE.CircleGeometry(24, 64), photoMat('clear_ice', 6, 6, { color: 0x1a2a3a, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.92 })); bi.rotation.x = -Math.PI / 2; bi.scale.set(1, 0.6, 1); bi.position.set(0, 0.6, -22); bi.receiveShadow = true; ctx.root.add(bi); }
+    // 邊緣用不規則的雪堆淡出（不是一條硬邊）
+    const iceEdge = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, r = 100 + Math.sin(a * 5) * 8 + Math.sin(a * 13 + 1) * 5 + (ctx.rnd() - 0.5) * 6; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.fill();
+      const t = new THREE.CanvasTexture(c); const blur = document.createElement('canvas'); blur.width = blur.height = 256; const bg = blur.getContext('2d'); bg.filter = 'blur(10px)'; bg.drawImage(c, 0, 0); return new THREE.CanvasTexture(blur); };
+    { const bi = new THREE.Mesh(new THREE.CircleGeometry(24, 64), photoMat('clear_ice', 6, 6, { color: 0x1a2a3a, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.92, depthWrite: false })); bi.material.alphaMap = iceEdge(); bi.rotation.x = -Math.PI / 2; bi.scale.set(1, 0.6, 1); bi.position.set(0, 0.6, -22); bi.receiveShadow = true; ctx.root.add(bi); }
     auroraGlow(ctx, { x: 0, z: -22, r: 24, y: 0.62 });
     // 冰洞邊緣：鑿開的碎冰塊一圈（不規則、霧面，不發光）
     const iceChunk = displace(new THREE.IcosahedronGeometry(0.5, 1), 0.25, 2.5, 3);
