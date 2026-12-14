@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -221,7 +221,8 @@ function canoe(ctx) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 5), woodMat('#9a7a58')); paddle.add(shaft);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.02), woodMat('#9a7a58')); blade.position.y = -0.9; paddle.add(blade);
   paddle.rotation.set(0.2, 0, 1.3); paddle.position.set(0.25, 0.25, 0.6); g.add(paddle);
-  lantern(ctx, { x: 0, y: 0.45, z: -2.6, parent: g, color: 0xffb060, intensity: 2, range: 6, scale: 0.6 });
+  { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.6, 5), woodMat('#9a7a58')); pole.position.set(0, 0.9, -1.9); pole.rotation.x = 0.5; g.add(pole); }
+  lantern(ctx, { x: 0, y: 1.45, z: -2.35, parent: g, color: 0xffb060, intensity: 6, range: 12, scale: 0.6 });
   registerVehicle(ctx, g, { length: 4.8, beam: 1.1, draft: -0.12, pitchK: 0.4, rollK: 0.3, drift: true, rects: [{ x: 0, z: 0, y: 0.06, w: 0.6, d: 3.4 }] });
 }
 
@@ -690,7 +691,14 @@ export const BUILDERS = {
       if (hh > -1.4 && hh < -0.3) { stiltHouse(ctx, { x: hx, z: hz, rot: Math.atan2(-hx, -hz) }); built++; }
     }
     ctx.scene.add(createParticles({ count: 420, area: [70, 5, 70], center: [0, 1.6, 0], color: 0xd8ff6a, size: 0.12, mode: 3, speed: 0.6 }));
-    ctx.scene.add(createParticles({ count: 120, area: [60, 2, 60], center: [0, 0.6, 0], color: 0xc8d0c8, size: 2.4, mode: 0, speed: 0.1, additive: false, opacity: 0.08, follow: true, soft: 1 }));
+    ctx.scene.add(createParticles({ count: 90, area: [70, 1.5, 70], center: [0, 0.5, 0], color: 0xc8d0c8, size: 4, mode: 0, speed: 0.1, additive: false, opacity: 0.04, follow: true, soft: 1 }));
+    // 睡蓮荷花田、近處氣根、漂流水燈、更多螢火蟲
+    const lp = []; for (let i = 0; i < 260 * F(); i++) { const a = ctx.rnd() * TAU, r = 3.5 + ctx.rnd() * 26; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (ctx.heightAt(x, z) < -0.25) lp.push({ x, z, s: 0.6 + ctx.rnd() * 0.8 }); }
+    lilyField(ctx, lp);
+    const rp = placeOnTerrain(ctx, 60 * F(), { x: 0, z: 0, w: 70, d: 70 }, (x, z, h) => Math.hypot(x, z) > 7 && h > -1.8 && h < -0.2, 0.8, 1.6);
+    propRoots(ctx, rp);
+    floatLanterns(ctx, { n: 26, r: 28 });
+    ctx.scene.add(createParticles({ count: 160, area: [24, 3, 24], center: [0, 1.2, 0], color: 0xe8ff6a, size: 0.16, mode: 3, speed: 0.5, follow: true }));
   },
 
   '09'(ctx) {

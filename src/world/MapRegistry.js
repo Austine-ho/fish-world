@@ -197,7 +197,7 @@ export const MAPS = [
     id: '08', name: '紅樹林迷霧沼澤', type: '手划平底木舟', price: 4500, vehicle: 'canoe',
     desc: '貼著水面的低矮霧氣籠罩盤根錯節的紅樹林，螢火蟲在墨綠水面上閃爍。',
     time: 19.3, weather: 'clear', weathers: ['clear', 'fog', 'rain'],
-    sky: { azimuth: -0.8, clouds: 0.5 },
+    sky: { azimuth: -0.8, clouds: 0.4, moon: 2.2, milky: true, nightAmb: 0.3 },
     fog: { density: 0.012, height: -0.5, falloff: 0.35, color: 0x6a7a6a, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.4, absorb: [1.2, 0.9, 1.3], scatter: [0.025, 0.04, 0.015], detail: 0.25 },
     terrain: {

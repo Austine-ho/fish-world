@@ -868,3 +868,53 @@ export function distantShip(ctx, { x, z, speed = 1, big = false }) {
   ctx.root.add(g);
   ctx.animate((t) => { const xx = ((x + t * speed + 500) % 1000) - 500; g.position.set(xx, ctx.world.waveAt(xx, z, t) * 0.4 - 0.5, z); g.rotation.z = Math.sin(t * 0.5) * 0.04; g.rotation.y = speed > 0 ? 0 : Math.PI; red.visible = (t % 2) < 1; });
 }
+
+// ================= 紅樹林沼澤：睡蓮與荷花、氣根拱、漂流水燈、竹竿掛燈 =================
+const padTex = () => once('lilyPad', () => cnv(128, 128, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#3a6a2a'; g.beginPath(); g.moveTo(64, 64); g.arc(64, 64, 60, 0.12, TAU - 0.12); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(160,200,110,.45)'; g.lineWidth = 1.5;
+  for (let k = 0; k < 14; k++) { const a = 0.2 + k / 14 * (TAU - 0.4); g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); g.stroke(); }
+  g.strokeStyle = 'rgba(30,50,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 59, 0.12, TAU - 0.12); g.stroke();
+}));
+export function lilyField(ctx, pts) {
+  const pg = new THREE.CircleGeometry(0.55, 16); pg.rotateX(-Math.PI / 2);
+  const pm = stdMat({ map: padTex(), alphaTest: 0.5, roughness: 0.45, side: THREE.DoubleSide });
+  const im = new THREE.InstancedMesh(pg, pm, pts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  pts.forEach((p, i) => { e.set(0, Math.random() * TAU, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, ctx.waterLevel + 0.025, p.z), q, new THREE.Vector3(p.s, 1, p.s)); im.setMatrixAt(i, m4); });
+  im.receiveShadow = true; ctx.root.add(im);
+  // 荷花：粉白花瓣，中心淡淡發光
+  const petals = []; for (let k = 0; k < 10; k++) { const pt = new THREE.SphereGeometry(0.12, 8, 6, 0, Math.PI, 0, Math.PI); pt.scale(0.6, 1.4, 0.3); pt.rotateX(k < 5 ? -0.35 : -0.75); pt.translate(0, 0.14, k < 5 ? 0.05 : 0.08); pt.rotateY(k / 5 * TAU + (k < 5 ? 0 : 0.6)); petals.push(nm(pt)); }
+  const cen = new THREE.SphereGeometry(0.05, 8, 6); cen.translate(0, 0.12, 0);
+  const fl = mergeGeometries(petals);
+  const fm = keep(new THREE.MeshStandardMaterial({ color: 0xf8c8d8, emissive: 0xff7aa8, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide }));
+  const cm = keep(new THREE.MeshStandardMaterial({ color: 0xffe060, emissive: 0xffd040, emissiveIntensity: 1.2 }));
+  const fp = pts.filter((_, i) => i % 4 === 0);
+  const fi = new THREE.InstancedMesh(fl, fm, fp.length), ci = new THREE.InstancedMesh(cen, cm, fp.length);
+  fp.forEach((p, i) => { m4.makeTranslation(p.x + 0.2, ctx.waterLevel + 0.03, p.z); fi.setMatrixAt(i, m4); ci.setMatrixAt(i, m4); });
+  ctx.root.add(fi, ci);
+}
+// 紅樹林氣根：從水裡拱起的一圈圈弧形根
+export function propRoots(ctx, pts) {
+  const parts = [];
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; const r = new THREE.TorusGeometry(0.9 + (k % 3) * 0.25, 0.05, 5, 10, Math.PI); r.rotateY(a); r.translate(Math.cos(a + Math.PI / 2) * 0.1, -0.2, Math.sin(a + Math.PI / 2) * 0.1); parts.push(nm(r)); }
+  const geo = mergeGeometries(parts);
+  const im = new THREE.InstancedMesh(geo, stdMat({ color: 0x4a3a2c, roughness: 1 }), pts.length), m4 = new THREE.Matrix4();
+  pts.forEach((p, i) => { m4.makeRotationY(Math.random() * TAU); m4.setPosition(p.x, ctx.waterLevel, p.z); m4.scale(new THREE.Vector3(p.s, p.s * 1.2, p.s)); im.setMatrixAt(i, m4); });
+  im.castShadow = true; ctx.root.add(im);
+}
+// 漂流水燈：紙燈在水面慢慢漂、上下輕晃，燈芯閃爍
+export function floatLanterns(ctx, { n = 24, r = 30 }) {
+  const box = new THREE.CylinderGeometry(0.16, 0.2, 0.22, 6); box.translate(0, 0.13, 0);
+  const lm = keep(new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xff9a40, emissiveIntensity: 2.2, roughness: 0.8, transparent: true, opacity: 0.92 }));
+  const base = new THREE.CylinderGeometry(0.24, 0.24, 0.04, 6);
+  const bm = stdMat({ color: 0x4a3020 });
+  const im = new THREE.InstancedMesh(box, lm, n), ib = new THREE.InstancedMesh(base, bm, n), m4 = new THREE.Matrix4();
+  const L = []; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, rr = 5 + Math.random() * r; L.push({ a, rr, sp: (0.004 + Math.random() * 0.006) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6 }); }
+  ctx.root.add(im, ib);
+  ctx.animate((t) => {
+    L.forEach((l, i) => { const a = l.a + t * l.sp; const x = Math.cos(a) * l.rr, z = Math.sin(a) * l.rr; const y = ctx.waterLevel + Math.sin(t * 1.1 + l.ph) * 0.03; m4.makeRotationZ(Math.sin(t * 0.9 + l.ph) * 0.06); m4.setPosition(x, y, z); im.setMatrixAt(i, m4); ib.setMatrixAt(i, m4); });
+    im.instanceMatrix.needsUpdate = ib.instanceMatrix.needsUpdate = true;
+    lm.emissiveIntensity = 2.2 + Math.sin(t * 7) * 0.15;
+  });
+}
