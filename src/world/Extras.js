@@ -7,6 +7,7 @@ import { stdMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
 import { photoMat, weaveTex, hullTex } from './CityKit.js';
 import { displace } from './Props.js';
+import { Save } from '../core/SaveManager.js';
 
 const TAU = Math.PI * 2;
 const cache = {};
@@ -744,13 +745,17 @@ export function beachBits(ctx, pts) {
   const sg = new THREE.ExtrudeGeometry(star, { depth: 0.025, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); sg.rotateX(-Math.PI / 2);
   const shell = new THREE.SphereGeometry(0.07, 10, 6, 0, TAU, 0, Math.PI / 2); shell.scale(1, 0.6, 1.3);
   const cols = [0xe86a3a, 0xf0a040, 0xc84a6a];
-  const got = { n: 0 }; const total = pts.length;
+  const key = 'beach_' + (ctx.map?.id ?? ''), total = pts.length;
+  const coll = (Save.data.collect ||= {});
+  const taken = new Set(coll[key] || []);
+  const got = { n: taken.size };
   pts.forEach((p, i) => {
     const m = new THREE.Mesh(i % 3 === 2 ? shell : sg, stdMat({ color: i % 3 === 2 ? 0xf4e8d8 : cols[i % 3], roughness: 0.7 }));
     m.position.set(p.x, ctx.heightAt(p.x, p.z) + 0.01, p.z); m.rotation.y = Math.random() * TAU; m.scale.setScalar(0.8 + Math.random() * 0.6); ctx.root.add(m);
-    // 互動：撿起海星／貝殼
+    if (taken.has(i)) m.visible = false;
+    // 互動：撿起海星／貝殼（存檔，下次來還記得）
     const it = ctx.addInteract({ x: p.x, z: p.z, r: 1.0, label: i % 3 === 2 ? '撿起貝殼' : '撿起海星', when: () => m.visible, use: (game) => {
-      m.visible = false; got.n++;
+      m.visible = false; got.n++; taken.add(i); coll[key] = [...taken]; Save.save();
       game.toast?.(got.n >= total ? `海灘上的 ${total} 個寶貝全部撿齊了！` : `撿到了！（${got.n} / ${total}）`);
     } });
   });

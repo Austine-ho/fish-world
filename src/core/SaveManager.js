@@ -22,6 +22,7 @@ function defaults() {
     home: { level: 1, food: { food_flakes: 5 }, decor: [], decorOn: [] },  // 我的家：水族箱等級、飼料、裝飾
     photos: [],       // { id, map, spot, date, img }
     scenic: [],       // 已拍攝的打卡點 id
+    collect: {},      // 地圖上撿到的小東西：key -> 已撿的編號陣列
     titles: [],
     title: '',
     milestones: [],
