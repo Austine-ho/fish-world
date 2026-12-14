@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -482,26 +482,31 @@ export const BUILDERS = {
     // 洞頂穹窿（天窗開口）
     const dome = new THREE.SphereGeometry(37, 56, 28, 0, TAU, 0.11, Math.PI / 2 - 0.11);
     displace(dome, 0.06, 0.25, 2);
-    const domeM = stdMat({ color: 0x2b3134, roughness: 0.95, side: THREE.DoubleSide });
+    const domeM = photoMat('cave_wet_rock', 9, 4, { color: 0x9aa4a0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.6, 1.6), emissive: 0x1e4a46, emissiveIntensity: 1.5 });
+    domeM.emissiveMap = domeM.map;
     const dm = new THREE.Mesh(dome, domeM); dm.position.set(0, -1, -8); dm.scale.set(1, 0.78, 1); dm.castShadow = true; dm.receiveShadow = true; ctx.root.add(dm);
     const ceil = (x, z) => { const r = Math.hypot(x, z + 8); return -1 + 0.78 * Math.sqrt(Math.max(0, 37 * 37 - r * r)); };
     // 天窗光柱
     const shaft = createLightShaft({ radiusTop: 4, radiusBottom: 7.5, height: 30, color: 0xfff4dc, intensity: 0.45, noise: true });
     shaft.position.set(0, 28, -8); ctx.root.add(shaft);
+    // 天窗聚光：只照亮正下方的水潭與岸邊（洞壁不會被太陽直射）
+    const spot = new THREE.SpotLight(0xfff0d8, 0, 60, 0.32, 0.7, 1.2); spot.position.set(0, 30, -8); spot.target.position.set(0, 0, -8);
+    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); ctx.scene.add(spot); ctx.scene.add(spot.target);
     ctx.onLighting((st) => {
       const d = st.sunDir.y > 0.05 ? st.sunDir : st.lightDir;
       shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().setY(Math.max(d.y, 0.6)).normalize());
       shaft.material.uniforms.uInt.value = (st.sunDir.y > 0 ? 0.45 : 0.12);
+      spot.intensity = (st.sunDir.y > 0 ? 900 : 160); spot.color.copy(st.lightColor);
       shaft.material.uniforms.uColor.value.copy(st.lightColor);
     });
     // 鐘乳石／石筍
     const stal = new THREE.ConeGeometry(0.45, 3, 10, 8); displace(stal, 0.12, 2.5, 4); stal.rotateX(Math.PI); stal.translate(0, -1.5, 0);
     const sp = [];
     for (let i = 0; i < 90; i++) { const a = ctx.rnd() * TAU, r = 6 + ctx.rnd() * 26; const x = Math.cos(a) * r, z = -8 + Math.sin(a) * r; sp.push({ x, y: ceil(x, z) + 0.3, z, s: 0.5 + ctx.rnd() * 1.4, r: 0 }); }
-    scatter(ctx, colorize(stal, 0x4a4a48), rockMat(), sp);
+    scatter(ctx, stal, photoMat('cave_flowstone', 1, 2, { color: 0x8a8278, emissive: 0x0a2420, emissiveIntensity: 1 }), sp);
     const sgm = placeOnTerrain(ctx, 40, { x: 0, z: -8, w: 60, d: 60 }, (x, z, h) => h > 0.6 && h < 6 && Math.hypot(x, z - 4) > 4, 0.4, 1.2);
     { const sg = new THREE.ConeGeometry(0.55, 2.4, 10, 8); displace(sg, 0.14, 2.2, 9); const sg2 = new THREE.ConeGeometry(0.3, 1.4, 8, 5); displace(sg2, 0.12, 3, 2); sg2.translate(0.45, -0.4, 0.2);
-      scatter(ctx, colorize(merge([sg.translate(0, 1.1, 0), sg2]), 0x6a665e), rockMat(), sgm); }
+      scatter(ctx, merge([sg.translate(0, 1.1, 0), sg2]), photoMat('cave_flowstone', 1, 2, { color: 0x8a8278 }), sgm); }
     sgm.forEach((p) => ctx.addCollider(p.x, p.z, 0.5 * p.s));
     plants(ctx, 'mossRock', 36, { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > -0.6 && h < 5 && Math.hypot(x, z - 6) > 5, 0.6, 1.8, { shadow: true, collide: true, tint: 0x8a9a8a });
     // 螢光苔蘚
@@ -520,7 +525,7 @@ export const BUILDERS = {
     const gw = [];
     for (let i = 0; i < 1400 * F(); i++) { const a = ctx.rnd() * TAU, r = Math.sqrt(ctx.rnd()) * 30; const x = Math.cos(a) * r, z = -8 + Math.sin(a) * r; gw.push({ x, y: ceil(x, z) - 0.2, z }); }
     glowworms(ctx, gw);
-    const shroom = placeOnTerrain(ctx, 220 * F(), { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > 0.2 && h < 6 && Math.hypot(x, z - 4) > 3, 0.6, 1.8);
+    const shroom = placeOnTerrain(ctx, 220 * F(), { x: 0, z: -8, w: 64, d: 64 }, (x, z, h) => h > 0.2 && h < 6 && Math.hypot(x, z - 4) > 5 && Math.hypot(x - 5, z - 7.5) > 2.5, 0.6, 1.6);
     glowShrooms(ctx, shroom, scatter);
     // 天窗邊的地下瀑布落進深潭、鐘乳石滴水、蝙蝠、探險營地、潭面水霧
     cascade(ctx, { x: 7, y: -0.3, z: -22, w: 2.2, h: 22, rot: -0.35, color: 0xd8fff4, glow: 0.2 });
@@ -609,6 +614,15 @@ export const BUILDERS = {
       streetLight(ctx, { x, y: 1.4, z: 1.5, color: 0xffd0a0 });
       const cone = createLightShaft({ radiusTop: 0.2, radiusBottom: 3, height: 5.5, color: 0xffd0a0, intensity: 0.1 });
       cone.position.set(x + 1.2, 7.3, 1.5); ctx.root.add(cone);
+    }
+    // 身後的港式街屋：一樓店面、霓虹圖案招牌、樓上窗戶亮暗不同（轉身就看得到城市的生活感）
+    { const neons = ['fish', 'noodles', 'cocktail', 'dragon', 'crab', 'teacup', 'lotus', 'arrow']; let k = 0;
+      for (const sx of [-6, 0, 6]) hkShopfront(ctx, { x: sx, z: 14.5, y: 1.4, w: 5.6, floors: 4, rot: Math.PI, neon: neons[k++ % 8], tile: k % 2 ? 'grimy_tiles' : 'brick_grime', seed: k });
+      for (let sx = -36; sx <= 36; sx += 6.4) { if (Math.abs(sx) < 10) continue; hkShopfront(ctx, { x: sx, z: 26, y: 1.4, w: 6, floors: 5 + (k % 3), rot: Math.PI, neon: neons[k++ % 8], tile: ['grimy_tiles', 'brick_grime', 'posters_wall'][k % 3], seed: k }); }
+      // 紙箱堆與塑膠凳
+      const cb = photoMat('cardboard', 1, 1, { color: 0xd8c0a0 });
+      for (const [bx, bz, n] of [[-3.2, 11.2, 4], [3.6, 11.5, 3]]) for (let i = 0; i < n; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.5), cb); c.position.set(bx + (i % 2) * 0.62, 1.63 + Math.floor(i / 2) * 0.46, bz + (ctx.rnd() - 0.5) * 0.1); c.rotation.y = (ctx.rnd() - 0.5) * 0.3; c.castShadow = true; ctx.root.add(c); }
+      for (const [sx, sz, c] of [[7.2, 6.4, 0xd83a2a], [9.6, 6.2, 0x2a6ad8], [8.4, 7.2, 0xd83a2a]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.45, 12), stdMat({ color: c, roughness: 0.4 })); st.position.set(sx, 1.63, sz); ctx.root.add(st); }
     }
     // 港內來回的渡輪（燈火通明）
     const ferry = new THREE.Group();

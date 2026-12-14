@@ -1,6 +1,7 @@
 // 遊戲中 HUD：地圖資訊、時間／天氣切換、蓄力條、弧形張力條、耐力條、咬鉤提示、QTE、聲納、觸控按鈕
 import { h, icon, root, fmt, uiIcon } from './dom.js';
 import { Input } from '../core/Input.js';
+import { isTouch } from '../core/Quality.js';
 import { Save } from '../core/SaveManager.js';
 import { RARITY } from '../data/fishDatabase.js';
 import { WEATHER_NAMES } from '../data/fishDatabase.js';
@@ -77,6 +78,8 @@ export class HUD {
     el.append(this.sonarEl);
     this.scenicBtn = h('button', { class: 'btn primary scenic-btn hidden', onclick: () => g.openPhoto(true) }, '📷 絕美取景點：拍攝明信片');
     el.append(this.scenicBtn);
+    this.actBtn = h('button', { class: 'btn primary act-btn hidden', onclick: () => g.useAct() }, '');
+    el.append(this.actBtn);
     // 觸控
     if (Input.isTouch) {
       const touch = h('div', { class: 'hud-touch' });
@@ -214,6 +217,13 @@ export class HUD {
     dot.style.transform = `translateY(${-k * 30}px)`;
     dot.style.background = r.color; dot.style.boxShadow = `0 0 10px ${r.color}`;
     this.sonarEl.querySelector('.sv').innerHTML = `<b style="color:${r.color}">${r.name}</b> 魚影 ${info.dist.toFixed(1)} m`;
+  }
+
+  // 互動按鈕：畫面中下方，走近互動點才出現（鍵盤 G）
+  interact(it, label) {
+    if (!this.actBtn) return;
+    this.actBtn.classList.toggle('hidden', !it);
+    if (it) this.actBtn.innerHTML = `<b>${label}</b><small>${isTouch ? '' : ' 〔G〕'}</small>`;
   }
 
   // 取景點：右上角小膠囊，釣魚中隱藏，不擋畫面

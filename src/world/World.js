@@ -30,12 +30,12 @@ const SURFACES = {
   forest:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.33, photo: 0.55 },
   alpine:   { flat: 'forest', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.3 },
   atoll:    { flat: 'sand', steep: 'sand', scale: 0.3, photo: 0.6 },
-  cave:     { flat: 'moss', steep: 'rock', scale: 0.4, photo: 0.5 },
-  concrete: { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.5 },
+  cave:     { flat: 'cave_floor', steep: 'cave_wet_rock', scale: 0.35, photo: 0.75 },
+  concrete: { flat: 'wet_asphalt', steep: 'concrete', scale: 0.25, photo: 0.65 },
   desert:   { flat: 'sand', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.5 },
   mud:      { flat: 'mud', steep: 'mud', scale: 0.33, photo: 0.6 },
   road:     { flat: 'asphalt', steep: 'asphalt', scale: 0.2, photo: 0.5 },
-  volcanic: { flat: 'volcanic', steep: 'rock', scale: 0.25, photo: 0.35 },
+  volcanic: { flat: 'pahoehoe', steep: 'basalt_rock', scale: 0.22, photo: 0.75 },
   snow:     { flat: 'snow', steep: 'cliff', scale: 0.3, photo: 0.5 },
   karst:    { flat: 'forest', steep: 'moss', shore: 'shore', scale: 0.33, photo: 0.45 },
   seabed:   { flat: 'sand', steep: 'rock', scale: 0.3, photo: 0.6 },
@@ -80,7 +80,7 @@ export class World {
     this.map = map;
     const scene = new THREE.Scene();
     this.scene = scene;
-    this.animators = []; this.platforms = []; this.colliders = []; this.lightCount = 0; this.lightHooks = []; this.wetRough = undefined; this.snow = null;
+    this.animators = []; this.platforms = []; this.colliders = []; this.interacts = []; this.lightCount = 0; this.lightHooks = []; this.wetRough = undefined; this.snow = null;
     this.vehicle = null;
     const seed = parseInt(map.id, 36) || 7;
     this.rnd = mulberry(seed * 7919);
@@ -236,6 +236,8 @@ export class World {
       waterLevel: this.waterLevel,
       addPlatform: (p) => self.platforms.push({ ...p, anchor: p.anchor || 'center' }),
       addCollider: (x, z, r, parent = null) => self.colliders.push({ x, z, r, parent }),
+      // 互動點：走近 r 公尺內出現按鈕，按下執行 use(game)；label 可以是函式（依狀態改字）
+      addInteract: (o) => { const it = { r: 2.2, ...o }; self.interacts.push(it); return it; },
       addLight: (pos, color, intensity = 5, range = 8, parent = null) => {
         const max = Quality.level === 'high' ? 10 : Quality.level === 'medium' ? 6 : 3;
         if (self.lightCount >= max) return null;
@@ -280,11 +282,11 @@ export class World {
     WS.uFogHeight.value = st.fogHeight;
     WS.uFogFalloff.value = st.fogFalloff;
     this.sun.color.copy(st.lightColor);
-    this.sun.intensity = st.lightI * (map.cave ? 2.2 : 1);
+    this.sun.intensity = map.cave ? 0 : st.lightI;
     this.lightDir = st.lightDir.clone();
     this.hemi.color.copy(st.zenith).lerp(new THREE.Color(1, 1, 1), 0.3);
     this.hemi.groundColor.copy(st.ground);
-    this.hemi.intensity = map.cave ? 0.16 : st.ambient * 0.5;
+    this.hemi.intensity = map.cave ? 0.3 : st.ambient * 0.5;
     if (map.cave) { this.hemi.color.setHex(0x4ad8c8); this.hemi.groundColor.setHex(0x183830); }
     const wu = this.waterU;
     wu.uZenith.value.copy(st.zenith); wu.uHorizon.value.copy(st.horizon);

@@ -234,7 +234,7 @@ export const MAPS = [
     time: 22.5, weather: 'clear', weathers: ['clear', 'fog'],
     sky: { azimuth: 0.2, clouds: 0.25, moon: 3, milky: true, nightAmb: 0.34 },
     fog: { density: 0.006, height: 0, falloff: 0.08, color: 0x4a3030, colorMix: 0.5 },
-    water: { level: 0, waves: calm, speed: 0.5, absorb: [0.5, 0.3, 1.1], scatter: [0.06, 0.1, 0.02], detail: 0.3 },
+    water: { level: 0, waves: calm, speed: 0.5, absorb: [0.9, 0.5, 1.6], scatter: [0.018, 0.028, 0.008], detail: 0.45 },
     terrain: {
       size: 600, height: (x, z) => {
         const d = Math.hypot(x, z + 30);

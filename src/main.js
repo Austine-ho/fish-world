@@ -55,6 +55,7 @@ class Game {
     // 首次互動解鎖音訊
     const unlock = () => { AudioEngine.unlock(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
     window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && this.nearAct && this.mode === 'play') this.useAct(); });
     this.renderer.onResize = () => this._checkOrientation();
   }
 
@@ -240,6 +241,12 @@ class Game {
     Input.unlockPointer();
     this.photo.open(atSpot ? this.nearSpot : null);
   }
+  useAct() {
+    const a = this.nearAct; if (!a) return;
+    try { a.use(this); } catch (e) { console.error(e); }
+    this._actLbl = null; // 狀態可能改變，下一幀重畫按鈕文字
+  }
+
   toast(msg, type) {
     if (this.hud.el) this.hud.toast(msg, type);
     else {
@@ -500,6 +507,15 @@ class Game {
       }
       const idle = this.fishing.state === 'idle';
       if (near !== this.nearSpot || idle !== this._idleSpot) { this.nearSpot = near; this._idleSpot = idle; this.hud.scenic(near); }
+      // 互動點（進屋、點燈、拿手電筒…）
+      let act = null, best = 1e9;
+      if (this.mode === 'play' && idle) for (const it of (w.interacts || [])) {
+        if (it.when && !it.when(this)) continue;
+        const dd = Math.hypot(this.player.pos.x - it.x, this.player.pos.z - it.z);
+        if (dd < it.r && dd < best) { best = dd; act = it; }
+      }
+      const lbl = act ? (typeof act.label === 'function' ? act.label(this) : act.label) : '';
+      if (act !== this.nearAct || lbl !== this._actLbl) { this.nearAct = act; this._actLbl = lbl; this.hud.interact(act, lbl); }
       if (this.catchDisp) {
         const c = this.catchDisp; c.t += dt;
         c.disp.rotation.y = Math.sin(c.t * 1.3) * 0.3;

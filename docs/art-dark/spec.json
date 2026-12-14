@@ -1,0 +1,243 @@
+{
+ "title": "光影垂釣 暗場景貼圖與室內",
+ "zip_name": "fish-world-dark",
+ "app": "a realistic 3D fishing game; these are material textures and decals for night/cave maps",
+ "note_zh": "tex/ 是無縫貼圖（之後由腳本產生法線與粗糙度）；neon/ 黑底發光；win/ 4×4 窗戶格；art/ 室內掛畫。",
+ "refs": [],
+ "formats": [
+  "`tex/*.jpg` — square **1024×1024**, seamless tileable texture",
+  "`win/*.jpg`, `neon/*.jpg` — square **1024×1024**",
+  "`art/*.jpg` — **1536×1024** landscape"
+ ],
+ "extra_rules": [
+  "Textures must be truly seamless (tile without visible edges), viewed straight on / orthographic top-down, flat even diffuse lighting, no shadows from objects, no perspective, no vignette, no objects or props on top.",
+  "Photographic realism for textures and windows.",
+  "No text, letters, numbers, logos or signatures anywhere."
+ ],
+ "tokens": {
+  "TILE": "Seamless tileable photographic texture, orthographic top-down view, flat even lighting, no shadows, no perspective, high detail, no text.",
+  "NEON": "Single realistic glass neon tube sign, centered, filling about 75% of the canvas, on a pure black background (#000000), bright glow, no backing board, no wall, no text, no letters."
+ },
+ "groups": [
+  {
+   "title": "04 溶洞",
+   "items": [
+    {
+     "file": "tex/cave_wet_rock.jpg",
+     "use": "溶洞濕岩壁",
+     "prompt": "Wet dark grey-brown limestone cave wall, glistening moisture, mineral streaks, small pits and cracks. [TILE]"
+    },
+    {
+     "file": "tex/cave_flowstone.jpg",
+     "use": "鐘乳石／流石",
+     "prompt": "Cream and amber calcite flowstone surface, rippled drapery layers, wet sheen. [TILE]"
+    },
+    {
+     "file": "tex/cave_floor.jpg",
+     "use": "溶洞地面",
+     "prompt": "Cave floor of damp packed mud, small pebbles and shallow mineral puddles, dark brown and grey. [TILE]"
+    },
+    {
+     "file": "tex/canvas_tent.jpg",
+     "use": "帳篷帆布",
+     "prompt": "Weathered khaki-olive cotton canvas tent fabric, visible woven threads, light stains and creases. [TILE]"
+    },
+    {
+     "file": "tex/sleeping_bag.jpg",
+     "use": "睡袋",
+     "prompt": "Quilted orange nylon sleeping bag fabric, horizontal stitched baffles, slight sheen, small wrinkles. [TILE]"
+    },
+    {
+     "file": "tex/wood_crate.jpg",
+     "use": "木箱",
+     "prompt": "Rough pine wood crate planks with nail heads, worn edges, horizontal boards. [TILE]"
+    },
+    {
+     "file": "tex/glow_cap.jpg",
+     "use": "螢光菇傘面",
+     "prompt": "Close-up top of a bioluminescent mushroom cap, translucent teal-cyan skin with darker spots and fine radial gills showing through. [TILE]"
+    }
+   ]
+  },
+  {
+   "title": "10 火山",
+   "items": [
+    {
+     "file": "tex/basalt_rock.jpg",
+     "use": "黑色玄武岩",
+     "prompt": "Black porous volcanic basalt rock surface, vesicles and sharp edges, a few dark red oxidized spots. [TILE]"
+    },
+    {
+     "file": "tex/pahoehoe.jpg",
+     "use": "繩狀熔岩",
+     "prompt": "Cooled black pahoehoe lava with ropy folded swirls, slight glassy sheen. [TILE]"
+    },
+    {
+     "file": "tex/sulfur_crust.jpg",
+     "use": "硫磺結晶",
+     "prompt": "Bright yellow sulfur crystal crust with needle crystals, white and orange mineral deposits. [TILE]"
+    },
+    {
+     "file": "tex/volcanic_ash.jpg",
+     "use": "火山灰地面",
+     "prompt": "Dark grey volcanic ash and fine gravel ground, footprints-free, scattered small pumice stones. [TILE]"
+    }
+   ]
+  },
+  {
+   "title": "05 霓虹港",
+   "items": [
+    {
+     "file": "tex/wet_asphalt.jpg",
+     "use": "雨夜柏油",
+     "prompt": "Wet black asphalt road with small puddles, fine aggregate, faded crack lines (no paint markings). [TILE]"
+    },
+    {
+     "file": "tex/grimy_tiles.jpg",
+     "use": "港式磁磚牆",
+     "prompt": "Old small square ceramic wall tiles, pale mint green, grimy grout, water stains and a few chipped tiles. [TILE]"
+    },
+    {
+     "file": "tex/corrugated_metal.jpg",
+     "use": "鐵皮",
+     "prompt": "Rusty corrugated metal sheet, vertical ridges, peeling blue paint and rust streaks. [TILE]"
+    },
+    {
+     "file": "tex/brick_grime.jpg",
+     "use": "髒紅磚牆",
+     "prompt": "Grimy dark red brick wall with soot, water stains and patches of old plaster. [TILE]"
+    },
+    {
+     "file": "tex/posters_wall.jpg",
+     "use": "撕破海報牆",
+     "prompt": "Wall covered in layers of torn, faded colorful paper posters with only abstract shapes and colors, NO letters or text. [TILE]"
+    },
+    {
+     "file": "tex/cardboard.jpg",
+     "use": "紙箱",
+     "prompt": "Brown corrugated cardboard surface, slightly damp, creases and tape marks (no printing). [TILE]"
+    },
+    {
+     "file": "win/apartments_a.jpg",
+     "use": "大樓窗戶（夜）A",
+     "prompt": "A 4x4 grid of 16 separate apartment windows seen from outside at night, each square cell is one window filling the cell with a thin dark frame: varied interiors — warm lamp-lit living rooms, blue TV glow, closed curtains glowing orange, dark empty rooms, a window with plants, a kitchen with fluorescent light. Square 1024x1024, photographic, no people visible, no text."
+    },
+    {
+     "file": "win/apartments_b.jpg",
+     "use": "大樓窗戶（夜）B",
+     "prompt": "A 4x4 grid of 16 separate office and shop windows seen from outside at night, each square cell is one window filling the cell with a thin dark frame: fluorescent offices, half-closed blinds, pink and cyan lit rooms, dark windows reflecting city light, a laundry with clothes hanging. Square 1024x1024, photographic, no people visible, no text."
+    },
+    {
+     "file": "neon/fish.jpg",
+     "use": "霓虹招牌：魚",
+     "prompt": "A neon tube sign shaped like a leaping fish, glowing hot pink and cyan. [NEON]"
+    },
+    {
+     "file": "neon/noodles.jpg",
+     "use": "霓虹招牌：拉麵",
+     "prompt": "A neon tube sign shaped like a steaming noodle bowl with chopsticks, glowing warm orange. [NEON]"
+    },
+    {
+     "file": "neon/cocktail.jpg",
+     "use": "霓虹招牌：雞尾酒",
+     "prompt": "A neon tube sign shaped like a cocktail glass with an olive, glowing magenta and green. [NEON]"
+    },
+    {
+     "file": "neon/dragon.jpg",
+     "use": "霓虹招牌：龍",
+     "prompt": "A neon tube sign shaped like a coiled eastern dragon, glowing red and gold. [NEON]"
+    },
+    {
+     "file": "neon/arrow.jpg",
+     "use": "霓虹招牌：箭頭",
+     "prompt": "A neon tube sign of a curved arrow made of dotted bulbs, glowing yellow. [NEON]"
+    },
+    {
+     "file": "neon/lotus.jpg",
+     "use": "霓虹招牌：蓮花",
+     "prompt": "A neon tube sign shaped like a lotus flower, glowing purple and white. [NEON]"
+    },
+    {
+     "file": "neon/crab.jpg",
+     "use": "霓虹招牌：螃蟹",
+     "prompt": "A neon tube sign shaped like a crab, glowing red-orange. [NEON]"
+    },
+    {
+     "file": "neon/teacup.jpg",
+     "use": "霓虹招牌：茶杯",
+     "prompt": "A neon tube sign shaped like a steaming tea cup, glowing turquoise. [NEON]"
+    }
+   ]
+  },
+  {
+   "title": "07 漁船、08 紅樹林、11 冰原、15 天空島",
+   "items": [
+    {
+     "file": "tex/deck_steel.jpg",
+     "use": "防滑甲板鋼板",
+     "prompt": "Ship deck steel plate with raised diamond anti-slip pattern, worn grey-green paint, rust at the edges, wet. [TILE]"
+    },
+    {
+     "file": "tex/mangrove_bark.jpg",
+     "use": "紅樹林樹皮",
+     "prompt": "Mangrove tree bark, reddish-grey, smooth with lenticels and barnacles near the bottom, wet. [TILE]"
+    },
+    {
+     "file": "tex/swamp_mud.jpg",
+     "use": "沼澤泥",
+     "prompt": "Black-brown swamp mud with fallen leaves, small roots and shallow water films. [TILE]"
+    },
+    {
+     "file": "tex/clear_ice.jpg",
+     "use": "透明湖冰",
+     "prompt": "Looking down into thick clear lake ice, dark blue-black depth with white crack lines and trapped round air bubbles. [TILE]"
+    },
+    {
+     "file": "tex/log_wall.jpg",
+     "use": "原木牆",
+     "prompt": "Horizontal stacked round pine logs of a cabin wall with chinking between them, weathered. [TILE]"
+    },
+    {
+     "file": "tex/ancient_stone.jpg",
+     "use": "古石磚",
+     "prompt": "Ancient pale stone blocks with moss in the joints, worn carved spiral ornaments (no letters). [TILE]"
+    }
+   ]
+  },
+  {
+   "title": "12 水上屋室內",
+   "items": [
+    {
+     "file": "tex/teak_floor.jpg",
+     "use": "柚木地板",
+     "prompt": "Polished teak wood floor planks, warm honey brown, fine grain. [TILE]"
+    },
+    {
+     "file": "tex/rattan.jpg",
+     "use": "藤編",
+     "prompt": "Natural rattan cane weave, light tan, octagonal open pattern. [TILE]"
+    },
+    {
+     "file": "tex/linen.jpg",
+     "use": "亞麻床單",
+     "prompt": "White linen bed sheet fabric, soft wrinkles, visible weave. [TILE]"
+    },
+    {
+     "file": "tex/bamboo_wall.jpg",
+     "use": "竹牆",
+     "prompt": "Interior wall of vertical split bamboo poles, light golden, tied with cord. [TILE]"
+    },
+    {
+     "file": "art/seascape.jpg",
+     "use": "室內掛畫：海景",
+     "prompt": "A tropical oil painting of a turquoise lagoon with an overwater villa at sunset, loose brushstrokes. Landscape 1536x1024, the painting fills the whole frame, no frame, no text, no signature."
+    },
+    {
+     "file": "art/fish_print.jpg",
+     "use": "室內掛畫：魚拓",
+     "prompt": "A traditional Japanese gyotaku style ink print of a large sea bream fish on cream rice paper, black ink with subtle red. Landscape 1536x1024, fills the frame, no frame, no text, no seal, no signature."
+    }
+   ]
+  }
+ ]
+}
