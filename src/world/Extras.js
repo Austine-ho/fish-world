@@ -194,7 +194,28 @@ export function bedouinTent(ctx, { x, z, rot = 0 }) {
   brassLantern(ctx, g, -2.2, 1.3, D / 2 - 0.1, true);
   brassLantern(ctx, g, 2.2, 1.3, D / 2 - 0.1, false);
   for (const [lx, lz] of [[-1, 2.9], [2.6, 3.4], [-3.2, 2.4]]) brassLantern(ctx, g, lx, 0.17, lz, false);
-  ctx.addCollider(x, z, 3);
+  // 前面敞開，可以走進去：只在背牆、兩側放碰撞
+  g.updateMatrixWorld(true);
+  const Wp = (lx, lz) => new THREE.Vector3(lx, 0, lz).applyMatrix4(g.matrixWorld);
+  for (let t = -W / 2; t <= W / 2 + 0.01; t += 0.4) { const q = Wp(t, -D / 2); ctx.addCollider(q.x, q.z, 0.2); }
+  for (let t = -D / 2; t <= D / 2 + 0.01; t += 0.4) for (const sx of [-1, 1]) { const q = Wp(sx * W / 2, t); ctx.addCollider(q.x, q.z, 0.2); }
+  { const q = Wp(0, 0.3); ctx.addCollider(q.x, q.z, 0.45); }
+  // 互動：坐下喝杯薄荷茶（茶壺冒煙、倒出一杯）
+  const glassM = keep(new THREE.MeshStandardMaterial({ color: 0xd8a040, transparent: true, opacity: 0.75, roughness: 0.1, emissive: 0x6a3a08, emissiveIntensity: 0.6 }));
+  const glasses = [];
+  for (let k = 0; k < 3; k++) { const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.09, 10), glassM); gl.position.set(-0.25 + k * 0.17, 0.39, 0.5); gl.visible = k === 0; g.add(gl); glasses.push(gl); }
+  const steamT = once('steamPuff', () => cnv(64, 64, (gg) => { const gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64); }));
+  const puffs = []; for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamT, transparent: true, depthWrite: false, opacity: 0 })); sp.scale.setScalar(0.18); g.add(sp); puffs.push(sp); }
+  let pour = -1, cups = 1;
+  const ti = Wp(0, 1.0);
+  ctx.addInteract({ x: ti.x, z: ti.z, r: 1.4, label: '坐下來喝杯薄荷茶', use: (game) => {
+    pour = 0; cups = cups % 3 + 1; glasses.forEach((gl, k) => (gl.visible = k < cups));
+    game.toast?.(['主人幫你倒了一杯熱薄荷茶，高高拉起壺嘴，起了一層泡泡。', '甜甜的薄荷茶，沙漠的待客之道：要喝滿三杯才禮貌。', '第三杯了，「像死亡一樣溫柔」，主人笑著說。'][cups - 1]);
+  } });
+  ctx.animate((t) => {
+    const hot = pour >= 0; if (hot) { pour += 1 / 60; if (pour > 8) pour = -1; }
+    puffs.forEach((sp, k) => { const c = ((t * 0.5 + k / 6) % 1); sp.position.set(0.1 + Math.sin(t + k) * 0.04, 0.62 + c * 0.6, 0.3); sp.material.opacity = hot ? (1 - c) * 0.5 : (1 - c) * 0.12; sp.scale.setScalar(0.12 + c * 0.25); });
+  });
   return g;
 }
 // 駱駝（坐臥或站立的剪影級造型）
@@ -206,12 +227,56 @@ export function camel(ctx, { x, z, rot = 0, sit = false }) {
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.2, 8), fur); neck.position.set(0, 0.45, 0.95); neck.rotation.x = 0.75; g.add(neck);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fur); head.scale.set(0.8, 0.8, 1.6); head.position.set(0, 0.92, 1.38); g.add(head);
   const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.7), stdMat({ map: rugTex(), roughness: 1 })); saddle.position.set(0, 0.32, -0.55); saddle.rotation.x = 0.15; g.add(saddle);
-  const legH = sit ? 0 : 1.15;
-  if (!sit) for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, legH + 0.2, 6), fur); l.position.set(lx, -legH / 2 - 0.2, lz); g.add(l); }
-  g.position.set(x, ctx.heightAt(x, z) + (sit ? 0.42 : legH + 0.42), z); g.rotation.y = rot;
+  // 四條腿（膝蓋可彎：坐下時摺起來）
+  const legs = [];
+  for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) {
+    const hip = new THREE.Group(); hip.position.set(lx, -0.2, lz); g.add(hip);
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.62, 6), fur); up.position.y = -0.31; hip.add(up);
+    const knee = new THREE.Group(); knee.position.y = -0.62; hip.add(knee);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.62, 6), fur); lo.position.y = -0.31; knee.add(lo);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 8), fur); foot.position.y = -0.62; knee.add(foot);
+    legs.push({ hip, knee, front: lz > 0, side: lx > 0 ? 1 : -1 });
+  }
+  const STAND = 1.15 + 0.42, SIT = 0.42;
+  const st = { up: sit ? 0 : 1, x, z, yaw: rot, ride: false, t: 0, cx: x, cz: z };
+  g.rotation.y = rot;
   g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
   const ph = Math.random() * 6;
-  ctx.animate((t) => { head.position.y = 0.92 + Math.sin(t * 0.6 + ph) * 0.05; neck.rotation.x = 0.75 + Math.sin(t * 0.6 + ph) * 0.04; });
+  let rider = null;
+  const it = ctx.addInteract({ x, z, r: 2.4, label: () => (st.ride ? '跳下駱駝' : sit ? '騎上駱駝繞一圈' : '摸摸駱駝'), when: () => sit || !st.ride, use: (game) => {
+    if (!sit) { game.toast?.('駱駝慢慢眨了眨長長的睫毛，繼續嚼東西。'); return; }
+    if (!st.ride) { st.ride = true; st.t = 0; rider = game.player; rider.frozen = true; game.toast?.('駱駝先抬後腳、再抬前腳站起來了，抓緊鞍座！'); }
+    else { st.ride = false; if (rider) { rider.frozen = false; const side = new THREE.Vector3(1.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw); rider.pos.x = st.x + side.x; rider.pos.z = st.z + side.z; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); } rider = null; }
+  } });
+  const R = 5.5; // 繞圈半徑（以原地為起點、圓心在右手邊）
+  const c0 = new THREE.Vector3(R, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); st.cx = x + c0.x; st.cz = z + c0.z;
+  const a0 = Math.atan2(x - st.cx, z - st.cz);
+  let ang = 0, walk = 0;
+  ctx.animate((t) => {
+    const dt = 1 / 60;
+    const target = st.ride ? 1 : sit ? 0 : 1;
+    st.up += Math.sign(target - st.up) * Math.min(Math.abs(target - st.up), dt * 0.7);
+    // 起身：後腳先、前腳後
+    const upB = THREE.MathUtils.clamp(st.up * 2, 0, 1), upF = THREE.MathUtils.clamp(st.up * 2 - 1, 0, 1);
+    const moving = st.ride && st.up >= 1;
+    if (moving) { ang += dt * 0.18; walk += dt * 5; st.t += dt; }
+    const a = a0 + ang;
+    st.x = st.cx + Math.sin(a) * R; st.z = st.cz + Math.cos(a) * R;
+    st.yaw = a + Math.PI / 2;
+    for (const L of legs) {
+      const u = L.front ? upF : upB;
+      const sw = moving ? Math.sin(walk + (L.front ? 0 : Math.PI) + (L.side > 0 ? Math.PI : 0)) * 0.35 : 0;
+      L.hip.rotation.x = (1 - u) * (L.front ? -1.45 : 1.45) + sw; L.knee.rotation.x = (1 - u) * (L.front ? 2.9 : -2.9) - Math.max(0, sw) * 0.6;
+    }
+    const h = SIT + (STAND - SIT) * (upB * 0.5 + upF * 0.5);
+    g.position.set(st.x, ctx.heightAt(st.x, st.z) + h + (moving ? Math.abs(Math.sin(walk)) * 0.06 : 0), st.z);
+    g.rotation.y = st.ride || ang ? st.yaw : rot; g.rotation.x = (upB - upF) * -0.25;
+    head.position.y = 0.92 + Math.sin(t * 0.6 + ph) * 0.05; neck.rotation.x = 0.75 + Math.sin(t * 0.6 + ph) * 0.04;
+    it.x = st.x; it.z = st.z;
+    if (st.ride && rider) { const sp = saddle.getWorldPosition(new THREE.Vector3()); rider.pos.set(sp.x, sp.y - 0.75, sp.z); }
+    // 騎完一圈自動回到原位坐下
+    if (st.ride && ang >= TAU) { ang = 0; st.ride = false; if (rider) { rider.frozen = false; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); const side = new THREE.Vector3(1.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), st.yaw); rider.pos.x += side.x; rider.pos.z += side.z; rider.pos.y = ctx.heightAt(rider.pos.x, rider.pos.z); } rider = null; }
+  });
   ctx.addCollider(x, z, 1);
 }
 
@@ -968,7 +1033,22 @@ export function stoneWell(ctx, { x, z }) {
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), stdMat({ color: 0xc8a870 })); rope.position.set(0, 1.75, 0); g.add(rope);
   const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.26, 10), stdMat({ color: 0x6a4a2a, roughness: 0.9 })); bucket.position.set(0, 1.15, 0); g.add(bucket);
   g.position.set(x, y, z); g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
-  ctx.animate((t) => { const k = Math.sin(t * 0.8) * 0.05; bucket.rotation.z = k; rope.rotation.z = k * 0.5; });
+  // 互動：轉動轆轤打一桶水（桶子降到井裡再拉上來，水面起漣漪）
+  let draw = -1;
+  const ripple = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.12, 20), keep(new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0, depthWrite: false }))); ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.31; g.add(ripple);
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), stdMat({ color: 0x3a6a7a, roughness: 0.05 })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.1; fill.visible = false; bucket.add(fill);
+  ctx.addInteract({ x: x + 1.3, z, r: 1.6, label: () => (draw >= 0 ? '打水中…' : '轉動轆轤打一桶水'), use: (game) => { if (draw >= 0) return; draw = 0; fill.visible = false; wellGame = game; } });
+  let wellGame = null;
+  ctx.animate((t, dt) => {
+    if (draw >= 0) {
+      draw += 1 / 60;
+      const down = draw < 2 ? draw / 2 : draw < 2.6 ? 1 : Math.max(0, 1 - (draw - 2.6) / 2.4);
+      bucket.position.y = 1.15 - down * 0.85; rope.scale.y = 1 + down * 0.78; rope.position.y = 1.75 - down * 0.42; bar.rotation.x = -draw * 3 * (draw < 2.6 ? 1 : -1);
+      if (draw > 1.9 && draw < 2.0) fill.visible = true;
+      const rp = draw > 1.9 && draw < 3.2 ? (draw - 1.9) / 1.3 : -1; ripple.material.opacity = rp >= 0 ? (1 - rp) * 0.8 : 0; if (rp >= 0) ripple.scale.setScalar(1 + rp * 6);
+      if (draw > 5) { draw = -1; wellGame?.toast?.('打上來一桶清涼的井水，倒在手上洗把臉，好冰！'); }
+    } else { const k = Math.sin(t * 0.8) * 0.05; bucket.rotation.z = k; rope.rotation.z = k * 0.5; }
+  });
   ctx.addCollider(x, z, 1.2);
 }
 export function potteryJars(ctx, list) {
