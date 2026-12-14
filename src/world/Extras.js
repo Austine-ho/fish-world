@@ -1261,7 +1261,7 @@ export function sportfishGear(ctx, g) {
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.25), chrome); foot.position.set(0, 0.35, -0.7); ch.add(foot);
   const fbar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), chrome); fbar.rotation.x = Math.PI / 2 - 0.6; fbar.position.set(0, 0.5, -0.4); ch.add(fbar);
   const gimbal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), chrome); gimbal.position.set(0, 0.75, -0.35); ch.add(gimbal);
-  ch.position.set(0, 1.5, -0.5); ch.rotation.y = Math.PI; g.add(ch);
+  ch.position.set(0, 1.5, -4.2); ch.rotation.y = Math.PI; g.add(ch);
   // 外伸桿（左右各一根，斜向外上方）
   for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 9, 6), chrome); o.geometry.translate(0, 4.5, 0); o.position.set(sx * 1.95, 3.4, 4.2); o.rotation.set(0.3, 0, sx * -0.42); g.add(o); }
   // 塔架（飛橋上方）
@@ -1275,8 +1275,8 @@ export function sportfishGear(ctx, g) {
     const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), reelM); reel.rotation.z = Math.PI / 2; reel.position.set(x, 2.25, 7.35); g.add(reel);
   }
   // 冰桶
-  const cooler = new THREE.Mesh(new THREE.BoxGeometry(1, 0.55, 0.6), stdMat({ color: 0xf4f4f0, roughness: 0.4 })); cooler.position.set(1.6, 1.78, -2.8); g.add(cooler);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.62), stdMat({ color: 0x2a8ab0 })); lid.position.set(1.6, 2.08, -2.8); g.add(lid);
+  const cooler = new THREE.Mesh(new THREE.BoxGeometry(1, 0.55, 0.6), stdMat({ color: 0xf4f4f0, roughness: 0.4 })); cooler.position.set(1.6, 1.78, -1.6); g.add(cooler);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.62), stdMat({ color: 0x2a8ab0 })); lid.position.set(1.6, 2.08, -1.6); g.add(lid);
 }
 export function wreckMast(ctx, { x, z }) {
   const rust = stdMat({ map: hullTex('#5a3a28', '#3a2a20', { rust: 3 }), roughness: 0.85, metalness: 0.3 });

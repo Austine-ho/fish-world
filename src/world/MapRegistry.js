@@ -334,9 +334,9 @@ export const MAPS = [
   {
     id: '14', name: '深海沉船海溝游艇', type: '豪華海釣遊艇甲板', price: 15500, vehicle: 'yacht',
     desc: '寶藍色深海泛起菲涅爾反光，聲納波紋下隱約可見巨大沉船的輪廓。',
-    time: 13.5, weather: 'clear', weathers: ['clear', 'rain', 'storm'],
-    sky: { azimuth: 0.8, clouds: 0.35, zenith: 0x1a5ad8, mix: 0.3 },
-    fog: { density: 0.0018, height: 0, falloff: 0.02 },
+    time: 11.5, weather: 'clear', weathers: ['clear', 'rain', 'storm'],
+    sky: { azimuth: 0.8, clouds: 0.3, zenith: 0x2a78f0, horizon: 0xcfe6ff, mix: 0.5 },
+    fog: { density: 0.0014, height: 0, falloff: 0.02, color: 0xbcd8f4, colorMix: 0.5 },
     water: { level: 0, waves: sea, speed: 1, absorb: [0.4, 0.07, 0.03], scatter: [0.0, 0.04, 0.12], detail: 0.55, foam: 1, fade: 450 },
     terrain: {
       size: 300, height: (x, z) => {
@@ -346,11 +346,11 @@ export const MAPS = [
       palette: 'seabed',
     },
     deep: -80,
-    spawn: { x: 0, z: 3, yaw: 0 },
+    spawn: { x: 0, z: 0, yaw: 0 },
     spots: [{ x: 4, z: -26, r: 12, tag: 'wreck', name: '沉船上方' }],
     scenic: [{ x: 0, z: -4, name: '湛藍船首', yaw: 0 }, { x: 0, z: 6, name: '飛橋遠眺', yaw: Math.PI }],
     ambience: [['ocean', 1], ['wind', 0.6]],
-    grade: { sat: 1.1, contrast: 1.06, bloom: 0.35 },
+    grade: { sat: 1.15, contrast: 1.06, bloom: 0.35, exposure: 1.08 },
   },
   {
     id: '15', name: '星河雲海天空之島', type: '懸浮空島草坪懸崖', price: 22000, vehicle: null,
