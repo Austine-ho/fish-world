@@ -14,7 +14,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
-import { concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
+import { lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant } from './Extras.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -822,6 +822,12 @@ export const BUILDERS = {
     const halo = new THREE.Sprite(glowMat(0.9)); halo.scale.set(150, 110, 1); halo.position.set(70, peakY + 6, -205); halo.renderOrder = -1; ctx.root.add(halo);
     for (let i = 0; i < 7; i++) { const pl = new THREE.Sprite(glowMat(0.35 - i * 0.035)); const s = 30 + i * 14; pl.scale.set(s, s * 0.8, 1); pl.position.set(70 - i * 6, peakY + 14 + i * 13, -192 - i * 2); ctx.root.add(pl); }
     ctx.addLight(new THREE.Vector3(70, peakY + 10, -175), 0xff5a1a, 60, 120);
+    // 岸邊岩縫熔岩紋、藍色硫磺火焰與硫磺結晶、間歇泉、玄武岩柱、火山口噴火山彈
+    lavaCracks(ctx, [[3, 7, 7], [-9, 9, 8], [9, 3, 6], [-14, -2, 7], [14, -10, 8], [0, 13, 9], [-20, 6, 9], [20, 2, 8]]);
+    sulfurVent(ctx, { x: 7.5, z: -1.5, s: 1.1 }); sulfurVent(ctx, { x: -11, z: -4, s: 1.3 }); sulfurVent(ctx, { x: 22, z: -20, s: 1.6 }); sulfurVent(ctx, { x: -24, z: -18, s: 1.5 });
+    geyser(ctx, { x: 14, z: 4, every: 8, h: 10 });
+    basaltColumns(ctx, { x: -16, z: 8, n: 22, r: 3.2 }); basaltColumns(ctx, { x: 18, z: 12, n: 16, r: 2.6 });
+    lavaBombs(ctx, { x: 70, y: peakY + 4, z: -190 });
     ctx.scene.add(createParticles({ count: 110, area: [56, 6, 50], center: [0, 2, -36], color: 0xeae4e0, size: 5, mode: 2, speed: 0.4, additive: false, opacity: 0.06, soft: 1 }));
     ctx.scene.add(createParticles({ count: 200, area: [80, 30, 80], center: [40, 15, -120], color: 0xff7a2a, size: 0.25, mode: 2, speed: 0.8 }));
     ctx.scene.add(createParticles({ count: 80, area: [4, 3, 4], center: [10, 0.5, -38], color: 0xfff0a0, size: 0.1, mode: 2, speed: 1.5, additive: false, opacity: 0.7 }));

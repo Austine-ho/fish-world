@@ -973,3 +973,78 @@ export function hangingVines(ctx, list) {
   const m = stdMat({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }, { foliage: true, bend: 0.02, sss: 0.4 });
   for (const [x, y, z, len, ry] of list) { const v = new THREE.Mesh(geo, m); v.position.set(x, y, z); v.scale.set(1, len, 1); v.rotation.y = ry; ctx.root.add(v); }
 }
+
+// ================= 火山地熱：岩縫熔岩紋、藍色硫磺火焰＋硫磺結晶、間歇泉、火山彈、玄武岩柱 =================
+const crackTex = () => once('lavaCrack', () => cnv(256, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  const vein = (x, y, a, len, wd) => { g.beginPath(); g.moveTo(x, y); for (let k = 0; k < len; k++) { a += (Math.random() - 0.5) * 0.9; x += Math.cos(a) * 6; y += Math.sin(a) * 6; g.lineTo(x, y); if (Math.random() < 0.12 && wd > 1.5) vein(x, y, a + (Math.random() - 0.5) * 2, len * 0.5 | 0, wd * 0.6); } g.lineWidth = wd; g.stroke(); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [col, blur, mul] of [['rgba(255,70,10,.35)', 8, 2.4], ['rgba(255,140,40,.9)', 0, 0.9], ['rgba(255,235,160,1)', 0, 0.3]]) {
+    g.strokeStyle = col; g.shadowColor = '#ff5a10'; g.shadowBlur = blur;
+    const st = Math.random; let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 6; i++) { const x = r() * w, y = r() * h; g.save(); Math.random = r; vein(x, y, r() * TAU, 22, 1.7 * mul); Math.random = st; g.restore(); }
+  }
+}));
+export function lavaCracks(ctx, list) {
+  const mat = keep(new THREE.MeshBasicMaterial({ map: crackTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  for (const [x, z, s] of list) {
+    const geo = new THREE.PlaneGeometry(s, s, 10, 10); geo.rotateX(-Math.PI / 2); geo.rotateY(Math.random() * TAU);
+    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ctx.heightAt(x + p.getX(i), z + p.getZ(i)) + 0.04);
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, 0, z); m.renderOrder = 3; ctx.root.add(m);
+  }
+  ctx.animate((t) => { mat.opacity = 0.6 + Math.sin(t * 0.8) * 0.2; });
+}
+// 硫磺口：黃色結晶堆＋藍色硫磺火焰（夜裡才看得到的藍火）＋白煙
+export function sulfurVent(ctx, { x, z, s = 1 }) {
+  const y = ctx.heightAt(x, z);
+  const g = new THREE.Group();
+  const crystM = stdMat({ color: 0xe8d020, roughness: 0.5, emissive: 0x403800, emissiveIntensity: 0.3 });
+  for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(0.4 + Math.random() * 0.4, 1), 0.15, 3, k), crystM); const a = k / 7 * TAU; c.position.set(Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9); c.scale.y = 0.6; g.add(c); }
+  const flameTex = once('blueFlame', () => cnv(64, 128, (gg) => { const gr = gg.createRadialGradient(32, 100, 2, 32, 80, 60); gr.addColorStop(0, 'rgba(220,240,255,1)'); gr.addColorStop(0.25, 'rgba(60,140,255,.9)'); gr.addColorStop(0.7, 'rgba(20,60,255,.3)'); gr.addColorStop(1, 'rgba(0,0,255,0)'); gg.fillStyle = gr; gg.beginPath(); gg.moveTo(32, 2); gg.bezierCurveTo(60, 50, 60, 110, 32, 126); gg.bezierCurveTo(4, 110, 4, 50, 32, 2); gg.fill(); }));
+  const fl = []; for (let k = 0; k < 5; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); sp.center.set(0.5, 0.05); sp.position.set((Math.random() - 0.5) * 0.8, 0.1, (Math.random() - 0.5) * 0.8); g.add(sp); fl.push({ sp, ph: Math.random() * 6 }); }
+  g.position.set(x, y, z); g.scale.setScalar(s); ctx.root.add(g);
+  const l = ctx.addLight(new THREE.Vector3(x, y + 1, z), 0x3a7aff, 4, 8);
+  ctx.animate((t) => { for (const f of fl) { const k = 0.8 + Math.sin(t * 9 + f.ph) * 0.25 + Math.sin(t * 23 + f.ph) * 0.1; f.sp.scale.set(0.6 * k, 1.6 * k, 1); } if (l) l.intensity = 4 * (0.85 + Math.sin(t * 11) * 0.15); });
+  ctx.scene.add(createSteam(ctx, x, y, z));
+}
+function createSteam(ctx, x, y, z) {
+  const tex = once('steamPuff', () => cnv(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }));
+  const grp = new THREE.Group(); const ps = [];
+  for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xf0eee8, transparent: true, depthWrite: false })); grp.add(s); ps.push({ s, ph: i / 10 }); }
+  ctx.animate((t) => { for (const p of ps) { const k = (t * 0.15 + p.ph) % 1; p.s.position.set(x + Math.sin(k * 4 + p.ph * 9) * 0.6 + k * 2, y + 0.8 + k * 7, z); p.s.scale.setScalar(1 + k * 5); p.s.material.opacity = Math.sin(k * Math.PI) * 0.35; } });
+  return grp;
+}
+// 間歇泉：每隔幾秒噴出一道水柱與蒸氣
+export function geyser(ctx, { x, z, every = 9, h = 9 }) {
+  const y = ctx.heightAt(x, z);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.3, 6, 16), stdMat({ color: 0xd8c8a0, roughness: 0.9 })); rim.rotation.x = Math.PI / 2; rim.position.set(x, y + 0.05, z); ctx.root.add(rim);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), stdMat({ color: 0x3ab0c8, roughness: 0.05, emissive: 0x0a4050, emissiveIntensity: 0.6 })); pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.08, z); ctx.root.add(pool);
+  const tex = once('steamPuff', () => null);
+  const ps = []; for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(s); ps.push({ s, v: new THREE.Vector3(), life: 0 }); }
+  let last = -every + 2, lastT = 0, burst = 0;
+  ctx.animate((t) => {
+    const dt = Math.min(0.05, t - lastT); lastT = t;
+    if (t - last > every) { last = t; burst = 2.2; }
+    if (burst > 0) { burst -= dt; for (let k = 0; k < 3; k++) { const p = ps.find((q) => q.life <= 0); if (!p) break; p.life = 1; p.s.position.set(x, y + 0.3, z); p.v.set((Math.random() - 0.5) * 1.4, h * (0.9 + Math.random() * 0.4), (Math.random() - 0.5) * 1.4); } }
+    for (const p of ps) { if (p.life <= 0) { p.s.material.opacity = 0; continue; } p.life -= dt * 0.45; p.v.y -= 9.8 * dt * 0.8; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(0.5 + (1 - p.life) * 4); p.s.material.opacity = p.life * 0.6; }
+  });
+}
+// 火山口噴出的火山彈：拋物線飛出、拖著火光
+export function lavaBombs(ctx, { x, y, z, n = 14 }) {
+  const m = keep(new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false, fog: false }));
+  const geo = new THREE.SphereGeometry(1.2, 6, 4);
+  const L = []; for (let i = 0; i < n; i++) { const b = new THREE.Mesh(geo, m); b.visible = false; ctx.root.add(b); L.push({ b, v: new THREE.Vector3(), life: 0 }); }
+  let last = 0, lastT = 0;
+  ctx.animate((t) => {
+    const dt = Math.min(0.05, t - lastT); lastT = t;
+    if (t - last > 6 + Math.sin(t * 0.3) * 2) { last = t; for (const p of L) { p.life = 1; p.b.position.set(x, y, z); const a = Math.random() * TAU, sp = 6 + Math.random() * 12; p.v.set(Math.cos(a) * sp, 25 + Math.random() * 20, Math.sin(a) * sp); p.b.visible = true; } }
+    for (const p of L) { if (p.life <= 0) { p.b.visible = false; continue; } p.life -= dt * 0.22; p.v.y -= 9.8 * dt; p.b.position.addScaledVector(p.v, dt); p.b.scale.setScalar(0.4 + p.life * 0.8); }
+  });
+}
+export function basaltColumns(ctx, { x, z, n = 18, r = 3 }) {
+  const geo = new THREE.CylinderGeometry(0.45, 0.48, 1, 6); geo.translate(0, 0.5, 0);
+  const im = new THREE.InstancedMesh(geo, stdMat({ color: 0x2a2826, roughness: 0.85 }, { surface: { flat: 'volcanic', steep: 'rock', scale: 0.5, photo: 0.7 } }), n), m4 = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r; const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; const h = 0.5 + (1 - d / r) * 3.5 + Math.random() * 1.2; m4.makeRotationY(Math.random()); m4.scale(new THREE.Vector3(1, h, 1)); m4.setPosition(px, ctx.heightAt(px, pz) - 0.2, pz); im.setMatrixAt(i, m4); }
+  im.castShadow = im.receiveShadow = true; ctx.root.add(im);
+  ctx.addCollider(x, z, r * 0.8);
+}
