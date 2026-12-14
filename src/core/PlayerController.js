@@ -117,7 +117,7 @@ export class PlayerController {
         if (g !== null) {
           // 圓形碰撞體
           for (const c of this.world.colliders) {
-            if ((c.parent || null) !== this.frame) continue;
+            if ((c.parent || null) !== this.frame || c.r <= 0) continue;   // r=0：門打開了，不擋
             const ddx = nx - c.x, ddz = nz - c.z, d = Math.hypot(ddx, ddz);
             if (d < c.r + 0.3 && d > 0.0001) { nx = c.x + (ddx / d) * (c.r + 0.3); nz = c.z + (ddz / d) * (c.r + 0.3); }
           }

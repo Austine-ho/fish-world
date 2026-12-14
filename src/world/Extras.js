@@ -3,7 +3,8 @@
 // 紅樹林高腳屋、桂林岸邊白牆黛瓦民居＋鸕鶿。房屋窗戶有明有暗、燈光會微微閃。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { stdMat } from '../shaders/common.glsl.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { stdMat, physMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
 import { photoMat, weaveTex, hullTex } from './CityKit.js';
 import { displace } from './Props.js';
@@ -184,10 +185,49 @@ const rugTex = () => once('rug', () => cnv(256, 256, (g, w, h) => {
   for (let i = 0; i < 5; i++) { g.save(); g.translate(w / 2, h / 2); g.rotate(Math.PI / 4); const s = 90 - i * 16; g.fillStyle = ['#d8a040', '#1a2a4a', '#e8d8b0', '#8a1e1a', '#d8a040'][i]; g.fillRect(-s / 2, -s / 2, s, s); g.restore(); }
   for (let i = 0; i < 2000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 }));
-const tentClothTex = () => once('tentCloth', () => cnv(256, 256, (g, w, h) => {
-  g.fillStyle = '#3a2a22'; g.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 42) { g.fillStyle = 'rgba(230,210,170,.55)'; g.fillRect(x, 0, 6, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 6, 0, 2, h); }
-  for (let i = 0; i < 3000; i++) { const v = Math.random() < 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},.04)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 1); }
+// 黑山羊毛帳布：一條條手織長布（約 60 cm 寬）縫起來，粗毛紗橫紋、縫線、日曬褪色、邊緣織帶
+const tentClothTex = () => once('tentCloth2', () => { const t = cnv(512, 512, (g, w, h) => {
+  g.fillStyle = '#2a201b'; g.fillRect(0, 0, w, h);
+  const strip = 64;
+  for (let x = 0; x < w; x += strip) {
+    const tone = 28 + Math.random() * 14; g.fillStyle = `rgb(${tone + 8},${tone},${tone - 4})`; g.fillRect(x, 0, strip, h);
+    // 粗毛紗：橫向一條條、深淺不一
+    for (let y = 0; y < h; y += 2) { const v = Math.random(); g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.12 + v * 0.2})` : `rgba(150,120,95,${(v - 0.5) * 0.18})`; g.fillRect(x, y, strip, 1 + (v > 0.9)); }
+    // 縱向經紗細紋
+    for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '170,140,110'},.07)`; g.fillRect(x + Math.random() * strip, 0, 1, h); }
+    // 布條之間的縫線（淺色粗線一針一針）
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 2, h);
+    for (let y = 0; y < h; y += 9) { g.fillStyle = 'rgba(205,185,150,.18)'; g.fillRect(x - 1, y, 4, 2); }
+  }
+  // 少數幾條淺色條紋（白羊毛織進去）
+  for (const x of [24, 280]) { g.fillStyle = 'rgba(200,180,150,.35)'; g.fillRect(x, 0, 10, h); g.fillStyle = 'rgba(200,180,150,.2)'; g.fillRect(x + 14, 0, 4, h); }
+  // 日曬褪色、沙塵
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(160,120,80,.18)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(190,150,100,.22)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h, r = 10 + Math.random() * 40; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${Math.random() < 0.6 ? '180,140,100' : '0,0,0'},.1)`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+}); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+// 帳篷內牆掛毯（sadu 織紋）：紅黑白三色的幾何三角、菱形、細齒邊
+const saduTex = () => once('sadu', () => { const t = cnv(512, 256, (g, w, h) => {
+  const bands = [['#1a1210', 18], ['#e8dcc0', 6], ['#8a1a14', 28], ['#e8dcc0', 6], ['#1a1210', 10], ['#c8902a', 8], ['#1a1210', 10], ['#e8dcc0', 6], ['#8a1a14', 44], ['#e8dcc0', 6], ['#1a1210', 18], ['#2a4a6a', 8], ['#1a1210', 18], ['#e8dcc0', 6], ['#8a1a14', 28], ['#e8dcc0', 6], ['#1a1210', 26]];
+  let y = 0; const tot = bands.reduce((a, b) => a + b[1], 0);
+  for (const [c, hh] of bands) { const bh = hh / tot * h; g.fillStyle = c; g.fillRect(0, y, w, bh + 1);
+    if (hh >= 28) { // 寬紅帶裡織白色菱形與三角
+      g.fillStyle = '#e8dcc0'; const s = bh * 0.8;
+      for (let x = s / 2; x < w; x += s * 1.25) { g.beginPath(); g.moveTo(x, y + bh * 0.1); g.lineTo(x + s / 2, y + bh / 2); g.lineTo(x, y + bh * 0.9); g.lineTo(x - s / 2, y + bh / 2); g.fill(); g.fillStyle = '#1a1210'; g.beginPath(); g.moveTo(x, y + bh * 0.3); g.lineTo(x + s / 4, y + bh / 2); g.lineTo(x, y + bh * 0.7); g.lineTo(x - s / 4, y + bh / 2); g.fill(); g.fillStyle = '#e8dcc0'; }
+    } else if (hh >= 10 && c === '#1a1210') { // 黑帶上的白色細齒
+      g.fillStyle = '#e8dcc0'; for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, y + bh); g.lineTo(x + 4, y + bh * 0.3); g.lineTo(x + 8, y + bh); g.fill(); }
+    }
+    y += bh; }
+  for (let yy = 0; yy < h; yy += 2) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, yy, w, 1); }
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,210'},.06)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+}); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+// 坐墊、靠枕布面（基里姆平織：幾何格紋，每種主色一張）
+const kilimTex = (base, a, b) => once('kilim' + base + a + b, () => cnv(256, 128, (g, w, h) => {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  g.fillStyle = a; g.fillRect(0, 8, w, 6); g.fillRect(0, h - 14, w, 6);
+  for (let x = 16; x < w; x += 40) { g.fillStyle = a; g.beginPath(); g.moveTo(x, h / 2 - 26); g.lineTo(x + 18, h / 2); g.lineTo(x, h / 2 + 26); g.lineTo(x - 18, h / 2); g.fill(); g.fillStyle = b; g.beginPath(); g.moveTo(x, h / 2 - 12); g.lineTo(x + 8, h / 2); g.lineTo(x, h / 2 + 12); g.lineTo(x - 8, h / 2); g.fill(); }
+  for (let x = 36; x < w; x += 40) { g.fillStyle = b; g.fillRect(x - 2, 24, 4, h - 48); }
+  for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, y, w, 1); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.05)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
 }));
 // 黃銅防風燈：底座、四根框條、玻璃罩裡一小截燭火、頂蓋與提把。白天熄著，天黑才點亮；interact 時可以自己點／熄
 export function brassLantern(ctx, parent, x, y, z, light = true, interact = null) {
@@ -224,21 +264,53 @@ export function brassLantern(ctx, parent, x, y, z, light = true, interact = null
 export function bedouinTent(ctx, { x, z, rot = 0 }) {
   const g = new THREE.Group();
   const y = ctx.heightAt(x, z);
-  const cloth = stdMat({ map: tentClothTex(), roughness: 1, side: THREE.DoubleSide });
+  const canvasN = photoMat('canvas_tent', 4, 2).normalMap;
+  const cloth = stdMat({ map: tentClothTex(), normalMap: canvasN, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 1, side: THREE.DoubleSide });
   const W = 7, D = 4.5;
-  const geo = new THREE.PlaneGeometry(W, D, 14, 8);
+  const geo = new THREE.PlaneGeometry(W, D, 28, 12);
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (W / 2), v = p.getY(i) / (D / 2); const peaks = 0.35 * Math.abs(Math.sin(u * Math.PI * 1.5)); p.setZ(i, 2.1 - v * v * 0.9 + peaks - 0.25 * u * u); }
+  // 帳頂：中柱撐起三個尖、布在柱間垂下、前後邊往下收
+  for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (W / 2), v = p.getY(i) / (D / 2); const peaks = 0.35 * Math.abs(Math.sin(u * Math.PI * 1.5)); p.setZ(i, 2.1 - v * v * 0.9 + peaks - 0.25 * u * u + Math.sin(u * 9) * 0.015); }
   geo.computeVertexNormals();
-  const roof = new THREE.Mesh(geo, cloth); roof.rotation.x = -Math.PI / 2; roof.castShadow = true; g.add(roof);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.3), cloth); back.position.set(0, 0.6, -D / 2); g.add(back);
-  for (const sx of [-1, 1]) { const side = new THREE.Mesh(new THREE.PlaneGeometry(D, 1.2), cloth); side.rotation.y = Math.PI / 2; side.position.set(sx * W / 2, 0.6, 0); g.add(side); }
-  const poleM = stdMat({ color: 0x5a4030 });
-  for (const px of [-W / 2 + 0.2, -1.2, 1.2, W / 2 - 0.2]) for (const pz of [-D / 2 + 0.1, D / 2 - 0.1]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.5, 6), poleM); pl.position.set(px, 0.75, pz); g.add(pl); }
-  const rugG = new THREE.PlaneGeometry(4.2, 3, 16, 12); rugG.rotateX(-Math.PI / 2); const rug = new THREE.Mesh(rugG, stdMat({ map: rugTex(), roughness: 1 })); rug.position.set(0, 0.03, 0.2); g.add(rug);
-  const rug2G = new THREE.PlaneGeometry(2, 3, 8, 12); rug2G.rotateX(-Math.PI / 2); const rug2 = new THREE.Mesh(rug2G, stdMat({ map: rugTex(), roughness: 1 })); rug2.rotation.y = -0.2; rug2.position.set(1.8, 0.025, 2.6); g.add(rug2);
-  const cushCols = [0xc83a2a, 0xd8a040, 0x2a4a7a, 0x6a2a5a];
-  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8), stdMat({ color: cushCols[i % 4], roughness: 0.9 })); c.scale.set(1.2, 0.45, 0.8); c.position.set(-1.8 + i * 0.72, 0.18, -1.4); g.add(c); }
+  const roof = new THREE.Mesh(geo, cloth); roof.rotation.x = -Math.PI / 2; roof.castShadow = true; roof.receiveShadow = true; g.add(roof);
+  // 背牆：外面黑羊毛、裡面掛 sadu 織毯；兩側黑羊毛布牆（下緣微微被風吹起）
+  const wallGeo = (w, h) => { const gg = new THREE.PlaneGeometry(w, h, 16, 3); const q = gg.attributes.position; for (let k = 0; k < q.count; k++) q.setZ(k, Math.sin(q.getX(k) * 2.3) * 0.04 * (0.5 - q.getY(k) / h)); gg.computeVertexNormals(); return gg; };
+  const back = new THREE.Mesh(wallGeo(W, 1.3), cloth); back.position.set(0, 0.6, -D / 2 - 0.02); g.add(back);
+  const sadu = saduTex().clone(); sadu.repeat.set(2, 1); sadu.needsUpdate = true;
+  const rug3 = new THREE.Mesh(wallGeo(W - 0.4, 1.25), stdMat({ map: sadu, normalMap: canvasN, roughness: 1 })); rug3.position.set(0, 0.68, -D / 2 + 0.06); g.add(rug3);
+  for (const sx of [-1, 1]) { const side = new THREE.Mesh(wallGeo(D, 1.2), cloth); side.rotation.y = Math.PI / 2; side.position.set(sx * W / 2, 0.6, 0); g.add(side); }
+  // 木柱（帶樹皮的粗枝）、前簷織帶與流蘇、拉繩與木樁
+  const poleM = photoMat('mangrove_bark', 0.25, 1, { color: 0x8a6a4a });
+  const poles = [];
+  for (const px of [-W / 2 + 0.2, -1.2, 1.2, W / 2 - 0.2]) for (const pz of [-D / 2 + 0.1, D / 2 - 0.1]) { const c = new THREE.CylinderGeometry(0.045, 0.06, 1.6, 7); c.translate(px, 0.78, pz); poles.push(c); }
+  for (const px of [-1.17, 1.17]) { const c = new THREE.CylinderGeometry(0.06, 0.075, 2.4, 8); c.translate(px, 1.2, -0.4); poles.push(c); } // 中柱撐在帳頂兩個尖下
+  const pm = new THREE.Mesh(mergeGeometries(poles), poleM); pm.castShadow = true; g.add(pm);
+  // 前簷高度跟著帳頂邊緣起伏（尖下高、柱間低）
+  const eave = (lx) => { const u = lx / (W / 2); return 1.2 + 0.35 * Math.abs(Math.sin(u * Math.PI * 1.5)) - 0.25 * u * u; };
+  const bandG = new THREE.PlaneGeometry(W, 0.22, 56, 1); { const q = bandG.attributes.position; for (let k = 0; k < q.count; k++) q.setY(k, eave(q.getX(k)) - 0.1 + q.getY(k)); }
+  const band = new THREE.Mesh(bandG, stdMat({ map: saduTex(), roughness: 1, side: THREE.DoubleSide })); band.position.set(0, 0, D / 2 + 0.01); g.add(band);
+  const tas = []; for (let t = -W / 2 + 0.15; t < W / 2; t += 0.32) { const e = eave(t) - 0.21; const c = new THREE.CylinderGeometry(0.012, 0.025, 0.18, 5); c.translate(t, e - 0.09, D / 2 + 0.02); tas.push(c); const b = new THREE.SphereGeometry(0.03, 6, 4); b.translate(t, e, D / 2 + 0.02); tas.push(b); }
+  g.add(new THREE.Mesh(mergeGeometries(tas), stdMat({ color: 0xb8282a, roughness: 0.9 })));
+  const ropeM = stdMat({ color: 0xb8a078, roughness: 1 }), stakeM = photoMat('planks', 0.2, 0.3, { color: 0x7a5a3a });
+  const ropes = [], stakes = [];
+  for (const [ax, az, ay] of [[-W / 2, -D / 2, 1.35], [W / 2, -D / 2, 1.35], [-W / 2, D / 2, 1.15], [W / 2, D / 2, 1.15], [-1.17, -D / 2, 1.45], [1.17, -D / 2, 1.45]]) {
+    const ox = Math.sign(ax) * (Math.abs(ax) > 3 ? 1.1 : 0.2), oz = Math.sign(az) * 1.4;
+    const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(ax + ox, 0.05, az + oz);
+    const len = a.distanceTo(b); const c = new THREE.CylinderGeometry(0.012, 0.012, len, 4); c.translate(0, len / 2, 0);
+    c.applyMatrix4(new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))); c.translate(b.x, b.y, b.z); ropes.push(c);
+    const st = new THREE.BoxGeometry(0.05, 0.3, 0.05); st.rotateX(Math.sign(az) * 0.3); st.translate(b.x, 0.08, b.z); stakes.push(st);
+  }
+  g.add(new THREE.Mesh(mergeGeometries(ropes), ropeM)); g.add(new THREE.Mesh(mergeGeometries(stakes), stakeM));
+  const rugG = new THREE.PlaneGeometry(4.2, 3, 16, 12); rugG.rotateX(-Math.PI / 2); const rug = new THREE.Mesh(rugG, stdMat({ map: rugTex(), normalMap: canvasN, roughness: 1 })); rug.position.set(0, 0.03, 0.2); g.add(rug);
+  const rug2G = new THREE.PlaneGeometry(2, 3, 8, 12); rug2G.rotateX(-Math.PI / 2); const rug2 = new THREE.Mesh(rug2G, stdMat({ map: rugTex(), normalMap: canvasN, roughness: 1 })); rug2.rotation.y = -0.2; rug2.position.set(1.8, 0.025, 2.6); g.add(rug2);
+  // 地墊（沿背牆一排）＋靠枕：基里姆平織布面、圓角
+  const kil = [kilimTex('#8a1e1a', '#d8a040', '#1a2a4a'), kilimTex('#1a2a4a', '#c83a2a', '#e8d8b0'), kilimTex('#c08a2a', '#6a1a1a', '#1a1a1a'), kilimTex('#5a2a4a', '#d8a040', '#e8d8b0')];
+  const matG = new RoundedBoxGeometry(1.25, 0.14, 0.8, 2, 0.05), bolG = new RoundedBoxGeometry(1.1, 0.42, 0.24, 3, 0.1);
+  for (let i = 0; i < 5; i++) { const m = kil[i % 4];
+    const mat = new THREE.Mesh(matG, stdMat({ map: m, normalMap: canvasN, roughness: 0.95 })); mat.position.set(-2.6 + i * 1.3, 0.09, -1.55); mat.castShadow = true; g.add(mat);
+    const bol = new THREE.Mesh(bolG, stdMat({ map: kil[(i + 1) % 4], normalMap: canvasN, roughness: 0.95 })); bol.position.set(-2.6 + i * 1.3, 0.36, -1.98); bol.rotation.x = -0.18; bol.castShadow = true; g.add(bol);
+  }
+  for (const [cx, cz, ry, k] of [[-1.6, 0.6, 0.4, 2], [1.5, 0.5, -0.3, 0], [0.1, 1.4, 0.1, 3]]) { const c = new THREE.Mesh(new RoundedBoxGeometry(0.55, 0.16, 0.55, 2, 0.06), stdMat({ map: kil[k], roughness: 0.95 })); c.position.set(cx, 0.1, cz); c.rotation.y = ry; c.castShadow = true; g.add(c); }
   const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), stdMat({ color: 0xc09040, metalness: 0.9, roughness: 0.3 })); tray.position.set(0, 0.32, 0.3); g.add(tray);
   const tleg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.3, 8), poleM); tleg.position.set(0, 0.15, 0.3); g.add(tleg);
   const pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.09, 0.01], [0.11, 0.08], [0.05, 0.16], [0.03, 0.26]].map(([a, b]) => new THREE.Vector2(a, b)), 12), stdMat({ color: 0xc8a050, metalness: 0.9, roughness: 0.25 })); pot.position.set(0.1, 0.34, 0.3); g.add(pot);
@@ -255,6 +327,7 @@ export function bedouinTent(ctx, { x, z, rot = 0 }) {
   for (let t = -W / 2; t <= W / 2 + 0.01; t += 0.4) { const q = Wp(t, -D / 2); ctx.addCollider(q.x, q.z, 0.2); }
   for (let t = -D / 2; t <= D / 2 + 0.01; t += 0.4) for (const sx of [-1, 1]) { const q = Wp(sx * W / 2, t); ctx.addCollider(q.x, q.z, 0.2); }
   { const q = Wp(0, 0.3); ctx.addCollider(q.x, q.z, 0.45); }
+  for (const px of [-1.17, 1.17]) { const q = Wp(px, -0.4); ctx.addCollider(q.x, q.z, 0.1); }
   // 互動：坐下喝杯薄荷茶（茶壺冒煙、倒出一杯）
   const glassM = keep(new THREE.MeshStandardMaterial({ color: 0xd8a040, transparent: true, opacity: 0.75, roughness: 0.1, emissive: 0x6a3a08, emissiveIntensity: 0.6 }));
   const glasses = [];
@@ -1652,17 +1725,27 @@ export function iceShanty(ctx, { x, z, color = '#b83a2a', rot = 0, enter = false
   g.updateMatrixWorld(true);
   const W2 = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyMatrix4(g.matrixWorld);
   const box = (w, h, d, px, py, pz, m = wall) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
-  const DX = -0.7, DW = 0.9; // 門洞位置
+  const DX = -0.6, DW = 1.2; // 門洞位置（夠寬，搖桿也走得進去）
   box(DX - DW / 2 + W / 2, H, T, (-W / 2 + DX - DW / 2) / 2, H / 2, D / 2); box(W / 2 - (DX + DW / 2), H, T, (W / 2 + DX + DW / 2) / 2, H / 2, D / 2); box(DW, H - 1.9, T, DX, 1.9 + (H - 1.9) / 2, D / 2);
   box(W, H, T, 0, H / 2, -D / 2); box(T, H, D, -W / 2, H / 2, 0); box(T, H, D, W / 2, H / 2, 0);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, D - 0.2), photoMat('planks', 1.5, 1.2, { color: 0x8a6a4a })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.06; floor.receiveShadow = true; g.add(floor);
+  // 地板中間鋸開一個真的冰洞（往下看得到水面，可以在小屋裡釣魚）
+  const HX = 0.5, HZ = -0.3, HR = 0.3;
+  const fs = new THREE.Shape(); fs.moveTo(-(W - 0.2) / 2, -(D - 0.2) / 2); fs.lineTo((W - 0.2) / 2, -(D - 0.2) / 2); fs.lineTo((W - 0.2) / 2, (D - 0.2) / 2); fs.lineTo(-(W - 0.2) / 2, (D - 0.2) / 2);
+  const hp = new THREE.Path(); hp.absarc(HX, -HZ, HR, 0, TAU, true); fs.holes.push(hp);
+  const fg = new THREE.ShapeGeometry(fs, 24); { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + W / 2) / W, (p.getY(i) + D / 2) / D); }
+  const floor = new THREE.Mesh(fg, photoMat('planks', 1.5, 1.2, { color: 0x8a6a4a })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.06; floor.receiveShadow = true; g.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, D - 0.2), photoMat('planks', 1.5, 1.2, { color: 0x6a4a30 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H - 0.02; g.add(ceil);
   // 門
   const doorPivot = new THREE.Group(); doorPivot.position.set(DX - DW / 2, 0, D / 2); g.add(doorPivot);
   const door = new THREE.Mesh(new THREE.BoxGeometry(DW, 1.9, 0.05), photoMat('planks', 0.3, 0.6, { color: 0x3a2a1a })); door.position.set(DW / 2, 0.95, 0); doorPivot.add(door);
   // 地板上的冰洞（發藍光）＋小凳＋插在冰上的冰釣竿
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), keep(new THREE.MeshStandardMaterial({ color: 0x0a2a4a, emissive: 0x2a7ad8, emissiveIntensity: 0.9, roughness: 0.05 }))); hole.rotation.x = -Math.PI / 2; hole.position.set(0.5, 0.07, -0.3); g.add(hole);
-  const rimI = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 20), stdMat({ color: 0xd8e8f4, roughness: 0.4 })); rimI.rotation.x = Math.PI / 2; rimI.position.set(0.5, 0.08, -0.3); g.add(rimI);
+  // 冰洞內壁：半透明藍冰往下延伸到水面以下，洞底透出幽藍微光
+  const holeWall = new THREE.Mesh(new THREE.CylinderGeometry(HR, HR * 0.9, 2, 20, 1, true).translate(0, -1, 0), keep(new THREE.MeshStandardMaterial({ color: 0x6a94b0, roughness: 0.3, side: THREE.BackSide, emissive: 0x0a2a4a, emissiveIntensity: 0.5 })));
+  holeWall.position.set(HX, 0.06, HZ); g.add(holeWall);
+  const hole = holeWall; // 動畫沿用：內壁微微呼吸發光
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(HR * 0.95, 20), keep(new THREE.MeshStandardMaterial({ color: 0x06243a, roughness: 0.1, transparent: true, opacity: 0.72, depthWrite: false })));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(HX, 0.02 - y, HZ); pool.renderOrder = 3; g.add(pool);   // 洞裡的深藍水色（世界高度約 0）
+  const rimI = new THREE.Mesh(new THREE.TorusGeometry(HR, 0.05, 6, 20), stdMat({ color: 0xd8e8f4, roughness: 0.4 })); rimI.rotation.x = Math.PI / 2; rimI.position.set(HX, 0.08, HZ); g.add(rimI);
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.4, 10), photoMat('planks', 0.3, 0.3, { color: 0x7a5034 })); stool.position.set(-0.2, 0.26, -0.4); g.add(stool);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.9, 5), stdMat({ color: 0x2a2a2a })); rod.position.set(0.25, 0.4, -0.3); rod.rotation.z = -0.9; g.add(rod);
   const bench = box(W - 0.3, 0.08, 0.5, 0, 0.45, -D / 2 + 0.35, photoMat('planks', 1, 0.3, { color: 0x7a5034 }));
@@ -1678,24 +1761,26 @@ export function iceShanty(ctx, { x, z, color = '#b83a2a', rot = 0, enter = false
   // 平台、碰撞
   const c = W2(0, 0, 0); ctx.addPlatform({ x: c.x, z: c.z, y: y + 0.06, w: W - 0.2, d: D - 0.2, rot });
   const pts = [];
-  for (let t = -W / 2; t <= W / 2 + 0.01; t += 0.3) { pts.push([t, -D / 2]); if (Math.abs(t - DX) > DW / 2 + 0.05) pts.push([t, D / 2]); }
-  for (let t = -D / 2; t <= D / 2 + 0.01; t += 0.3) { pts.push([-W / 2, t]); pts.push([W / 2, t]); }
-  for (const [lx, lz] of pts) { const p = W2(lx, 0, lz); ctx.addCollider(p.x, p.z, 0.12); }
+  for (let t = -W / 2; t <= W / 2 + 0.01; t += 0.2) { pts.push([t, -D / 2]); if (Math.abs(t - DX) >= DW / 2 + 0.04) pts.push([t, D / 2]); }
+  pts.push([DX - DW / 2 - 0.04, D / 2], [DX + DW / 2 + 0.04, D / 2]);   // 門框兩側
+  for (let t = -D / 2; t <= D / 2 + 0.01; t += 0.2) { pts.push([-W / 2, t]); pts.push([W / 2, t]); }
+  for (const [lx, lz] of pts) { const p = W2(lx, 0, lz); ctx.addCollider(p.x, p.z, 0.06); }
   for (const [lx, lz, r] of [[W / 2 - 0.4, -0.4, 0.35], [0.5, -0.3, 0.3], [0, -D / 2 + 0.35, 0.25]]) { const p = W2(lx, 0, lz); ctx.addCollider(p.x, p.z, r); }
-  const dp = W2(DX, 0, D / 2); const doorCol = { x: dp.x, z: dp.z, r: 0.45, parent: null }; ctx.world.colliders.push(doorCol);
+  const dp = W2(DX, 0, D / 2); const doorCol = { x: dp.x, z: dp.z, r: 0.55, parent: null }; ctx.world.colliders.push(doorCol);
   const st = { door: false, doorT: 0, fire: false, fireT: 0.2 };
   const di = W2(DX, 0, D / 2 + 0.4);
-  ctx.addInteract({ fun: 'shanty', x: di.x, z: di.z, r: 1.3, label: () => (st.door ? '關上小屋的門' : '打開冰釣小屋的門'), use: (game) => { st.door = !st.door; doorCol.r = st.door ? 0 : 0.45; if (st.door) game.toast?.('小屋裡比外面暖多了，地板中間還鑿了一個冰洞。'); } });
+  ctx.addInteract({ fun: 'shanty', x: di.x, z: di.z, r: 1.3, label: () => (st.door ? '關上小屋的門' : '打開冰釣小屋的門'), use: (game) => { st.door = !st.door; doorCol.r = st.door ? 0 : 0.55; if (st.door) game.toast?.('小屋裡比外面暖多了，地板中間鑿了一個冰洞，進去就能釣魚！'); } });
   const si = W2(W / 2 - 0.9, 0, -0.3);
   ctx.addInteract({ fun: 'stove', x: si.x, z: si.z, r: 0.9, label: () => (st.fire ? '關小爐火' : '點燃小火爐，熱一杯可可'), use: (game) => { st.fire = !st.fire; AudioEngine.crackle?.(); if (st.fire) { game.toast?.('鐵爐慢慢變紅，杯子裡的可可冒著熱氣。'); Reward.buff(game, 'treat_fire', 'shanty_fire'); } } });
-  const hi = W2(0.5, 0, -0.3);
+  const hi = W2(HX, 0, HZ);
+  ctx.world.castSnaps?.push({ x: hi.x, z: hi.z });
   const SEEN = ['一條極地鱈魚慢慢游過冰洞下方。', '冰洞下面一片深藍，什麼都沒有…', '一群小魚被光吸引，在洞口打轉。', '好像有一個很大的影子在更深的地方經過。'];
   ctx.addInteract({ x: hi.x, z: hi.z, r: 0.7, label: '往冰洞裡看', use: (game) => game.toast?.(SEEN[(Math.random() * SEEN.length) | 0]) });
   ctx.animate((t) => {
     st.doorT += ((st.door ? 1 : 0) - st.doorT) * 0.12; doorPivot.rotation.y = st.doorT * 1.5;
     st.fireT += ((st.fire ? 1 : 0.2) - st.fireT) * 0.04;
     grate.material.color.setRGB(1, 0.35 + st.fireT * 0.3, 0.1).multiplyScalar(0.3 + st.fireT * (0.8 + Math.sin(t * 9) * 0.1));
-    hole.material.emissiveIntensity = 0.7 + Math.sin(t * 1.3) * 0.2;
+    hole.material.emissiveIntensity = 0.4 + Math.sin(t * 1.3) * 0.15;
     if (lampL) lampL.intensity = 4 + st.fireT * 4;
   });
 }
@@ -1867,12 +1952,52 @@ export function villaHut(ctx, { x, y, z, rot = 0, funs = { door: 'door', lamp: '
     net.rotation.y = Math.sin(t * 0.8) * 0.02 * (0.3 + fanV);
   });
 }
+// 泳池馬賽克磁磚（藍白小方磚＋磚縫）
+const poolTileTex = () => once('poolTile', () => { const t = cnv(256, 256, (g) => {
+  g.fillStyle = '#e8f4f8'; g.fillRect(0, 0, 256, 256);
+  const cols = ['#2a9ac8', '#3ab0d8', '#1a88b8', '#48bce0', '#2aa4d0'];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = cols[(x * 7 + y * 13 + ((x * y) % 5)) % cols.length]; g.fillRect(x * 16 + 1.5, y * 16 + 1.5, 13, 13); }
+}); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+// 露台上的插入式泳池：柚木外牆＋石材壓邊、池內藍色馬賽克、半透明池水、不鏽鋼扶梯
 export function plungePool(ctx, { x, y, z, w = 3, d = 2 }) {
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), stdMat({ color: 0xf0e8d8, roughness: 0.6 }, { surface: { flat: 'ancient_stone', steep: 'ancient_stone', scale: 1.4, photo: 0.6 } })); rim.position.set(x, y + 0.2, z); ctx.root.add(rim);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 16, 10), keep(new THREE.MeshStandardMaterial({ color: 0x3ad8e8, emissive: 0x1aa8c8, emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.1 })));
-  water.rotation.x = -Math.PI / 2; water.position.set(x, y + 0.46, z); ctx.root.add(water);
+  const g = new THREE.Group(); g.position.set(x, y, z); ctx.root.add(g);
+  const Hh = 0.55, R = 0.22;                       // 池壁高度、壓邊寬
+  const side = photoMat('teak_floor', 2, 0.4, { color: 0xc89870 });
+  const cope = photoMat('ancient_stone', 1.5, 0.3, { color: 0xf4ece0 });
+  const tile = (rx, ry) => { const t = poolTileTex().clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return keep(new THREE.MeshStandardMaterial({ map: t, roughness: 0.2, metalness: 0 })); };
+  const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  // 外牆四面（中空）
+  add(new THREE.BoxGeometry(w + R * 2, Hh, R), side, 0, Hh / 2, -(d + R) / 2);
+  add(new THREE.BoxGeometry(w + R * 2, Hh, R), side, 0, Hh / 2, (d + R) / 2);
+  add(new THREE.BoxGeometry(R, Hh, d), side, -(w + R) / 2, Hh / 2, 0);
+  add(new THREE.BoxGeometry(R, Hh, d), side, (w + R) / 2, Hh / 2, 0);
+  // 石材壓邊
+  add(new THREE.BoxGeometry(w + R * 2 + 0.06, 0.06, R + 0.06), cope, 0, Hh + 0.03, -(d + R) / 2);
+  add(new THREE.BoxGeometry(w + R * 2 + 0.06, 0.06, R + 0.06), cope, 0, Hh + 0.03, (d + R) / 2);
+  add(new THREE.BoxGeometry(R + 0.06, 0.06, d), cope, -(w + R) / 2, Hh + 0.03, 0);
+  add(new THREE.BoxGeometry(R + 0.06, 0.06, d), cope, (w + R) / 2, Hh + 0.03, 0);
+  // 池內：磁磚池底＋四面內壁
+  const floor = add(new THREE.PlaneGeometry(w, d), tile(w * 2, d * 2), 0, 0.02, 0); floor.rotation.x = -Math.PI / 2;
+  for (const [pw, px, pz, ry] of [[w, 0, -d / 2 + 0.001, 0], [w, 0, d / 2 - 0.001, Math.PI], [d, -w / 2 + 0.001, 0, Math.PI / 2], [d, w / 2 - 0.001, 0, -Math.PI / 2]]) {
+    const m = add(new THREE.PlaneGeometry(pw, Hh), tile(pw * 2, Hh * 2), px, Hh / 2, pz); m.rotation.y = ry;
+  }
+  // 腰線：池壁上緣一圈深藍磚
+  const band = keep(new THREE.MeshStandardMaterial({ color: 0x14507a, roughness: 0.3 }));
+  for (const [pw, px, pz, ry] of [[w, 0, -d / 2 + 0.003, 0], [w, 0, d / 2 - 0.003, Math.PI], [d, -w / 2 + 0.003, 0, Math.PI / 2], [d, w / 2 - 0.003, 0, -Math.PI / 2]]) {
+    const m = add(new THREE.PlaneGeometry(pw, 0.08), band, px, Hh - 0.1, pz); m.rotation.y = ry;
+  }
+  // 池水：半透明、看得到池底磁磚
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 16, 10), keep(new THREE.MeshPhysicalMaterial({ color: 0x5ad8f0, emissive: 0x0a6a8a, emissiveIntensity: 0.35, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false })));
+  water.rotation.x = -Math.PI / 2; water.position.y = Hh - 0.12; water.renderOrder = 2; g.add(water);
   const p = water.geometry.attributes.position;
-  ctx.animate((t) => { for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 4 + t * 2) * 0.012 + Math.cos(p.getY(i) * 5 + t * 1.6) * 0.012); p.needsUpdate = true; });
+  ctx.animate((t) => { for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 4 + t * 2) * 0.01 + Math.cos(p.getY(i) * 5 + t * 1.6) * 0.01); p.needsUpdate = true; });
+  // 不鏽鋼扶梯（掛在池邊）
+  const chrome = stdMat({ color: 0xe0e4e8, metalness: 0.95, roughness: 0.12 });
+  for (const sx of [-0.22, 0.22]) {
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(w / 2 - 0.5 + sx, 0.1, -d / 2 + 0.12), new THREE.Vector3(w / 2 - 0.5 + sx, Hh + 0.25, -d / 2 + 0.12), new THREE.Vector3(w / 2 - 0.5 + sx, Hh + 0.32, -d / 2 - 0.12), new THREE.Vector3(w / 2 - 0.5 + sx, Hh + 0.05, -d / 2 - 0.3)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.02, 6), chrome));
+  }
+  for (const yy of [0.18, 0.36]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.025, 0.08), chrome); st.position.set(w / 2 - 0.5, yy, -d / 2 + 0.12); g.add(st); }
   ctx.addCollider(x, z, Math.max(w, d) * 0.55);
 }
 const flameTexF = () => once('tikiFlame', () => cnv(64, 128, (g) => { const gr = g.createRadialGradient(32, 96, 2, 32, 80, 60); gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(0.3, 'rgba(255,170,50,.95)'); gr.addColorStop(0.7, 'rgba(255,80,10,.35)'); gr.addColorStop(1, 'rgba(255,40,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(58, 50, 58, 112, 32, 124); g.bezierCurveTo(6, 112, 6, 50, 32, 4); g.fill(); }));
@@ -1975,17 +2100,110 @@ export function pavilion(ctx, { x, z, rot = 0 }) {
 }
 
 // ================= 遊艇海釣：戰鬥椅、外伸桿、塔架、竿架、沉船桅杆、潛水浮標、鯨魚、飛魚 =================
+// ---- 遊艇用貼圖：菱格車縫皮革、冰桶塑膠殼、駕駛台儀表板 ----
+export const leatherTex = (base = '#1a2a4a', stitch = 'rgba(255,255,255,.35)') => once('leather' + base, () => cnv(128, 128, (g) => {
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.06})`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.beginPath(); for (let k = -128; k <= 256; k += 32) { g.moveTo(k, 0); g.lineTo(k + 128, 128); g.moveTo(k, 128); g.lineTo(k + 128, 0); } g.stroke();
+  g.strokeStyle = stitch; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); for (let k = -128; k <= 256; k += 32) { g.moveTo(k + 2, 0); g.lineTo(k + 130, 128); g.moveTo(k + 2, 128); g.lineTo(k + 130, 0); } g.stroke();
+}));
+const coolerTex = () => once('coolerTex', () => cnv(256, 128, (g) => {
+  g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.04})`; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
+  g.fillStyle = '#1a6a9a'; g.fillRect(0, 92, 256, 12); g.fillStyle = '#d83a2a'; g.fillRect(0, 106, 256, 5);
+  g.fillStyle = '#1a3a5a'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('ICE  BOX', 128, 62);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.strokeRect(10, 20, 236, 64);
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 124, 256, 4);
+}));
+const dashTex = () => once('dashTex', () => cnv(256, 128, (g) => {
+  g.fillStyle = '#16181c'; g.fillRect(0, 0, 256, 128);
+  // 中間兩塊導航／聲納螢幕
+  for (const [x, c] of [[70, '#0a3a5a'], [134, '#0a2a1a']]) { g.fillStyle = '#05070a'; g.fillRect(x - 4, 14, 60, 50); g.fillStyle = c; g.fillRect(x, 18, 52, 42);
+    g.strokeStyle = x === 70 ? '#4ad8ff' : '#5aff8a'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i <= 52; i += 4) g.lineTo(x + i, 50 - Math.abs(Math.sin(i * 0.3 + x)) * 18); g.stroke(); }
+  // 左右圓形儀表
+  for (const [x, y] of [[28, 38], [228, 38], [40, 92], [216, 92]]) { g.fillStyle = '#e8e8e0'; g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 1; for (let k = 0; k < 9; k++) { const a = Math.PI * 0.8 + k * 0.2; g.beginPath(); g.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); g.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); g.stroke(); }
+    g.strokeStyle = '#ff5a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(-0.6 + x) * 10, y + Math.sin(-0.6 + x) * 10); g.stroke(); }
+  // 開關列與油門把手底座
+  for (let i = 0; i < 10; i++) { g.fillStyle = i % 3 ? '#3a3e44' : '#2aa84a'; g.fillRect(74 + i * 11, 80, 8, 10); }
+  g.fillStyle = '#2a2e34'; g.fillRect(84, 98, 88, 22);
+}));
+
+// 遊艇船艙：中空可走進去，左右留側走道通往船尾，後門進艙；前方駕駛台（方向盤、儀表、船長椅），左側 L 型沙發
+export function yachtCabin(ctx, g, white) {
+  const X = 1.4, Z0 = 1.2, Z1 = 5.6, F = 1.5, TOP = 3.35, T = 0.08, DOOR = 0.55;
+  const glassM = physMat({ color: 0x101820, roughness: 0.05, metalness: 0.4, clearcoat: 1, transparent: true, opacity: 0.55 });
+  const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  const L = Z1 - Z0, zc = (Z0 + Z1) / 2;
+  // 側牆：下半實牆、中間長窗、上緣
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(T, 0.95, L), white, sx * X, F + 0.475, zc);
+    add(new THREE.BoxGeometry(T * 0.6, 0.65, L - 0.3), glassM, sx * X, F + 1.275, zc);
+    add(new THREE.BoxGeometry(T, 0.25, L), white, sx * X, TOP - 0.125, zc);
+    for (const z of [Z0 + 0.05, zc, Z1 - 0.05]) add(new THREE.BoxGeometry(T + 0.02, 0.7, 0.1), white, sx * X, F + 1.27, z);
+  }
+  // 前牆：下半實牆＋擋風玻璃
+  add(new THREE.BoxGeometry(X * 2, 0.95, T), white, 0, F + 0.475, Z0);
+  const ws = add(new THREE.BoxGeometry(X * 2, 0.8, T * 0.6), glassM, 0, F + 1.35, Z0 + 0.05); ws.rotation.x = 0.12;
+  add(new THREE.BoxGeometry(X * 2, 0.1, T), white, 0, TOP - 0.05, Z0);
+  // 後牆：中間是門洞（拉門收在一側）
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(X - DOOR, TOP - F, T), white, sx * (DOOR + (X - DOOR) / 2), (F + TOP) / 2, Z1);
+  add(new THREE.BoxGeometry(DOOR * 2, 0.3, T), white, 0, TOP - 0.15, Z1);
+  add(new THREE.BoxGeometry(0.9, TOP - F - 0.35, 0.03), glassM, DOOR + 0.35, F + (TOP - F - 0.3) / 2, Z1 + 0.07);
+  // 天花板（上面就是飛橋）、艙內柚木地板
+  add(new THREE.BoxGeometry(X * 2 + 0.4, 0.1, L + 0.5), white, 0, TOP + 0.05, zc);
+  const fl = add(new THREE.PlaneGeometry(X * 2 - 0.1, L - 0.1), photoMat('teak_floor', 2, 3, { color: 0xd8a878 }), 0, F + 0.02, zc); fl.rotation.x = -Math.PI / 2;
+  // 駕駛台（右前方）：儀表板、方向盤、油門、船長椅
+  const dark = stdMat({ color: 0x22262c, roughness: 0.5 }), chrome = stdMat({ color: 0xe0e0e0, metalness: 0.95, roughness: 0.12 });
+  add(new THREE.BoxGeometry(1.3, 0.85, 0.55), white, 0.6, F + 0.425, Z0 + 0.32);
+  const dash = add(new THREE.PlaneGeometry(1.25, 0.5), stdMat({ map: dashTex(), roughness: 0.35, emissive: 0xffffff, emissiveMap: dashTex(), emissiveIntensity: 0.35 }), 0.6, F + 0.95, Z0 + 0.46); dash.rotation.x = -0.9;
+  const wheel = new THREE.Group(); wheel.position.set(0.6, F + 1.1, Z0 + 0.75); wheel.rotation.x = -0.5; g.add(wheel);
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 24), chrome));
+  for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.38, 5), chrome); sp.rotation.z = k * Math.PI / 3; wheel.add(sp); }
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 10).rotateX(Math.PI / 2), dark));
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), chrome); col.rotation.x = Math.PI / 2 - 0.5; col.position.set(0.6, F + 1.02, Z0 + 0.6); g.add(col);
+  for (const dx of [0.05, 0.13]) { const th = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 5), chrome); th.position.set(1.05 + dx, F + 1.0, Z0 + 0.55); th.rotation.x = -0.4; g.add(th); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), dark); kn.position.set(1.05 + dx, F + 1.09, Z0 + 0.6); g.add(kn); }
+  const leather = stdMat({ map: leatherTex('#e8e0d0', 'rgba(120,90,60,.5)'), roughness: 0.55 });
+  const seat = new THREE.Group(); seat.position.set(0.6, F, Z0 + 1.45); g.add(seat);
+  { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.45, 10), chrome); ped.position.y = 0.22; seat.add(ped);
+    const cu = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.5), leather); cu.position.y = 0.52; seat.add(cu);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.12), leather); bk.position.set(0, 0.85, 0.24); bk.rotation.x = 0.15; seat.add(bk);
+    for (const sx of [-1, 1]) { const ar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.42), leather); ar.position.set(sx * 0.3, 0.72, 0.02); seat.add(ar); } }
+  // 左側 L 型沙發＋小桌
+  const linen = photoMat('linen', 1, 1, { color: 0xf0e8dc });
+  add(new THREE.BoxGeometry(0.6, 0.42, 2.6), linen, -X + 0.36, F + 0.21, zc + 0.3);
+  add(new THREE.BoxGeometry(0.14, 0.5, 2.6), linen, -X + 0.12, F + 0.62, zc + 0.3);
+  add(new THREE.BoxGeometry(1.0, 0.42, 0.6), linen, -X + 0.86, F + 0.21, zc + 1.3);
+  const tb = add(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 20), photoMat('teak_floor', 0.4, 0.4, { color: 0xc89868 }), -0.5, F + 0.65, zc + 0.1);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.62, 8), chrome, -0.5, F + 0.31, zc + 0.1);
+  ctx.addLight(new THREE.Vector3(0, TOP - 0.2, zc), 0xfff0d8, 1.2, 4, g);
+  // 牆的碰撞（後門留空）＋家具碰撞
+  for (let t = -X; t <= X + 0.01; t += 0.25) { ctx.addCollider(t, Z0, 0.1, g); if (Math.abs(t) > DOOR) ctx.addCollider(t, Z1, 0.1, g); }
+  for (let t = Z0; t <= Z1 + 0.01; t += 0.25) { ctx.addCollider(-X, t, 0.1, g); ctx.addCollider(X, t, 0.1, g); }
+  ctx.addCollider(0.6, Z0 + 0.35, 0.35, g); ctx.addCollider(0.6, Z0 + 1.45, 0.28, g);
+  for (const z of [zc - 0.6, zc + 0.2, zc + 1.0]) ctx.addCollider(-X + 0.36, z, 0.32, g);
+  ctx.addCollider(-0.5, zc + 0.1, 0.3, g);
+  // 互動：握住方向盤
+  let turn = 0;
+  ctx.addInteract({ fun: 'helm', x: 0.6, z: Z0 + 1.05, r: 0.75, label: '握住方向盤', use: (game) => { turn = 1; AudioEngine.horn?.(); game.toast?.('你握住方向盤，船長椅很好坐。遊艇正穩穩地漂在沉船上方。'); } });
+  ctx.animate((t, dt) => { if (turn > 0) { turn = Math.max(0, turn - (dt || 0.016) * 0.5); wheel.rotation.z = Math.sin(turn * 9) * 0.8 * turn; } });
+  return { Z0, Z1, X };
+}
+
 export function sportfishGear(ctx, g) {
   const chrome = stdMat({ color: 0xe0e0e0, metalness: 0.95, roughness: 0.12 }), white = stdMat({ color: 0xf4f4f2, roughness: 0.3 });
   // 戰鬥椅（船尾甲板中央）
   const ch = new THREE.Group();
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.6, 12), chrome); post.position.y = 0.3; ch.add(post);
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.6), stdMat({ color: 0x1a2a4a, roughness: 0.5 })); seat.position.y = 0.65; ch.add(seat);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.6), stdMat({ map: leatherTex('#1a2a4a'), roughness: 0.5 })); seat.position.y = 0.65; ch.add(seat);
+  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.55), seat.material); arm.position.set(sx * 0.4, 0.82, 0.02); ch.add(arm); const ap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 6), chrome); ap.position.set(sx * 0.4, 0.72, -0.15); ch.add(ap); }
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.12), seat.material); back.position.set(0, 1.0, 0.3); back.rotation.x = -0.15; ch.add(back);
   const foot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.25), chrome); foot.position.set(0, 0.35, -0.7); ch.add(foot);
   const fbar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), chrome); fbar.rotation.x = Math.PI / 2 - 0.6; fbar.position.set(0, 0.5, -0.4); ch.add(fbar);
   const gimbal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), chrome); gimbal.position.set(0, 0.75, -0.35); ch.add(gimbal);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.05, 16), chrome); plate.position.y = 0.02; ch.add(plate);
   ch.position.set(0, 1.5, -4.2); ch.rotation.y = Math.PI; g.add(ch);
+  ctx.addCollider(0, -4.2, 0.45, g);
   // 互動：坐上搏魚椅（面向開闊的海面）
   let seated = null, back0 = null;
   ctx.addInteract({ fun: 'chair', x: 0, z: -4.2, r: 1.5, label: () => (seated ? '離開搏魚椅' : '坐上搏魚椅'), use: (game) => {
@@ -2007,8 +2225,13 @@ export function sportfishGear(ctx, g) {
     const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), reelM); reel.rotation.z = Math.PI / 2; reel.position.set(x, 2.25, 7.35); g.add(reel);
   }
   // 冰桶
-  const cooler = new THREE.Mesh(new THREE.BoxGeometry(1, 0.55, 0.6), stdMat({ color: 0xf4f4f0, roughness: 0.4 })); cooler.position.set(1.6, 1.78, -1.6); g.add(cooler);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.62), stdMat({ color: 0x2a8ab0 })); lid.position.set(1.6, 2.08, -1.6); g.add(lid);
+  { const ct = coolerTex(); const side = stdMat({ map: ct, roughness: 0.45 }), plain = stdMat({ color: 0xf2f2ee, roughness: 0.45 });
+    const cooler = new THREE.Mesh(new THREE.BoxGeometry(1, 0.55, 0.6), [side, side, plain, plain, side, side]); cooler.position.set(1.6, 1.78, -1.6); cooler.castShadow = true; g.add(cooler);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.09, 0.64), stdMat({ color: 0x1a6a9a, roughness: 0.35 })); lid.position.set(1.6, 2.1, -1.6); g.add(lid);
+    const dark = stdMat({ color: 0x222428, roughness: 0.5 });
+    for (const sx of [-1, 1]) { const hd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.3), dark); hd.position.set(1.6 + sx * 0.53, 1.95, -1.6); g.add(hd); }
+    for (const sx of [-1, 1]) { const lt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.03), dark); lt.position.set(1.6 + sx * 0.3, 2.05, -1.28); g.add(lt); }
+    ctx.addCollider(1.6, -1.6, 0.5, g); }
 }
 export function wreckMast(ctx, { x, z }) {
   const rust = stdMat({ map: hullTex('#5a3a28', '#3a2a20', { rust: 3 }), roughness: 0.85, metalness: 0.3 });

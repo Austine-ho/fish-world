@@ -106,10 +106,17 @@ export class FishingSystem {
     return this.world.waterDepth(x, z) > 0.6;
   }
 
+  // 冰洞這類固定釣點：取離玩家最近的一個（主冰洞＋小屋裡的冰洞…）
+  _snap(p) {
+    const list = [this.world.map.water.castSnap, ...(this.world.castSnaps || [])].filter(Boolean);
+    if (!list.length) return null;
+    return list.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
+  }
+
   _moveHotspot(h) {
     const p = this.player.worldPos(new THREE.Vector3());
     const fwd = this.player.forward(new THREE.Vector3());
-    const snap = this.world.map.water.castSnap;
+    const snap = this._snap(p);
     for (let k = 0; k < 60; k++) {
       let x, z;
       if (snap) { x = snap.x; z = snap.z; }
@@ -118,7 +125,7 @@ export class FishingSystem {
         const r = 7 + Math.random() * Math.max(6, this.rod().cast - 6);
         x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r;
       }
-      if (this._isWater(x, z)) { h.x = x; h.z = z; break; }
+      if (this._isWater(x, z) && !this.world.overDeck?.(x, z)) { h.x = x; h.z = z; break; }
     }
     h.t = 35 + Math.random() * 30;
     h.mesh.position.set(h.x, this.world.waterLevel + 0.04, h.z);
@@ -207,10 +214,10 @@ export class FishingSystem {
     const p = this.player.worldPos(_a);
     const fwd = this.player.forward(_b);
     const rod = this.rod();
-    const snap = this.world.map.water.castSnap;
+    const snap = this._snap(p);
     const dist = 2.5 + this.power * (rod.cast - 2.5);
     let x = p.x + fwd.x * dist, z = p.z + fwd.z * dist;
-    let valid = this._isWater(x, z);
+    let valid = this._isWater(x, z) && !this.world.overDeck?.(x, z);
     if (snap) { const d = Math.hypot(snap.x - p.x, snap.z - p.z); valid = d < 9; x = snap.x + (Math.random() - 0.5) * 0.4; z = snap.z + (Math.random() - 0.5) * 0.4; }
     return { x, z, dist, valid };
   }

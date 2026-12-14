@@ -8,6 +8,8 @@ const sea = [W(10, 32, 0.12), W(40, 18, 0.1), W(-25, 9, 0.08), W(75, 5, 0.06), W
 const storm = [W(0, 70, 0.22), W(25, 42, 0.2), W(-30, 24, 0.16), W(60, 12, 0.12), W(100, 6, 0.08), W(-80, 3.5, 0.05)];
 
 const n1 = makeNoise(11), n2 = makeNoise(22), n3 = makeNoise(33), n4 = makeNoise(44), n5 = makeNoise(55);
+// 11 極光冰原：走得進去的紅色冰釣小屋裡的冰洞（世界座標，MapBuilder 的小屋擺在 18,-22、轉 -0.5）
+export const SHANTY_HOLE = { x: 18.58, z: -22.02 };
 // 10 火山地熱硫磺湖的原始地形（MapRegistry 裡再把池子底下整平）
 function volcanoH(x, z) {
         const d = Math.hypot(x, z + 30);
@@ -276,7 +278,7 @@ export const MAPS = [
     terrain: {
       size: 700, height: (x, z) => {
         const dh = Math.hypot(x, z + 5);
-        if (dh < 1.25) return -4;
+        if (dh < 1.25 || Math.hypot(x - SHANTY_HOLE.x, z - SHANTY_HOLE.z) < 0.3) return -4;
         let h = 0.35 + smooth(1.25, 1.5, dh) * 0.05;
         h += smooth(6, 30, Math.hypot(x, z)) * Math.max(0, n5.fbm(x * 0.05, z * 0.05, 3)) * 1.2;
         const d = Math.hypot(x, z);
@@ -290,12 +292,12 @@ export const MAPS = [
         h += smooth(150, 320, d) * (n5.ridge(x * 0.005, z * 0.005, 5) * 90);
         return h;
       },
-      hole: { x: 0, z: -5, r: 1.3 },
+      hole: [{ x: 0, z: -5, r: 1.3 }, { ...SHANTY_HOLE, r: 0.3 }],
       palette: 'snow',
     },
     spawn: { x: 0, z: -2, yaw: 0 },
-    bounds: 30,
-    spots: [{ x: 0, z: -5, r: 2, tag: 'hole', name: '冰洞' }],
+    bounds: 40,
+    spots: [{ x: 0, z: -5, r: 2, tag: 'hole', name: '冰洞' }, { ...SHANTY_HOLE, r: 1.2, tag: 'hole', name: '小屋冰洞' }],
     scenic: [{ x: 6, z: 4, name: '極光帳篷', yaw: -2.4 }, { x: -8, z: -10, name: '冰原星河', yaw: 0.3 }],
     ambience: [['wind', 0.9], ['fire', 0.4]],
     grade: { sat: 1.1, contrast: 1.06, bloom: 0.6, exposure: 1.3, tint: [0.96, 1.0, 1.05] },

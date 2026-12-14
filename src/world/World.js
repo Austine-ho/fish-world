@@ -82,7 +82,7 @@ export class World {
     this.map = map;
     const scene = new THREE.Scene();
     this.scene = scene;
-    this.animators = []; this.platforms = []; this.colliders = []; this.interacts = []; this.lightCount = 0; this.lightHooks = []; this.wetRough = undefined; this.snow = null;
+    this.animators = []; this.platforms = []; this.colliders = []; this.interacts = []; this.castSnaps = []; this.lightCount = 0; this.lightHooks = []; this.wetRough = undefined; this.snow = null;
     this.vehicle = null;
     const seed = parseInt(map.id, 36) || 7;
     this.rnd = mulberry(seed * 7919);
@@ -198,13 +198,14 @@ export class World {
     const surf = SURFACES[t.palette] || SURFACES.forest;
     const mat = stdMat({ vertexColors: true, roughness: rough, metalness: 0 }, Quality.level === 'low' ? {} : { surface: { ...surf, shore: Quality.level === 'high' ? surf.shore : null } });
     if (t.hole) {
-      const { x, z, r } = t.hole, prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+      const holes = [].concat(t.hole), prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+      const glsl = holes.map(({ x, z, r }) => `if (distance(vWsPos.xz, vec2(${x.toFixed(2)}, ${z.toFixed(2)})) < ${r.toFixed(2)}) discard;`).join('\n');
       mat.onBeforeCompile = (sh, rd) => {
         prev?.(sh, rd);
         sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          if (distance(vWsPos.xz, vec2(${x.toFixed(2)}, ${z.toFixed(2)})) < ${r.toFixed(2)}) discard;`);
+          ${glsl}`);
       };
-      mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + 'hole' + x + z + r;
+      mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + 'hole' + JSON.stringify(holes);
     }
     this.terrainMat = mat;
     const mesh = new THREE.Mesh(geo, mat);
@@ -332,6 +333,23 @@ export class World {
       if (inside && (!best || p.y > best.y)) best = p;
     }
     return best;
+  }
+
+  // 世界座標 (x,z) 是否落在任何平台（碼頭、甲板、船上）上方：拋竿落點不能在地板底下
+  overDeck(x, z, pad = 0.4) {
+    const v = new THREE.Vector3();
+    for (const p of this.platforms) {
+      let px = x, pz = z;
+      if (p.parent) { p.parent.updateWorldMatrix(true, false); v.set(x, 0, z); p.parent.worldToLocal(v); px = v.x; pz = v.z; }
+      const dx = px - p.x, dz = pz - p.z;
+      const r = p.rot || 0, cs = Math.cos(r), sn = Math.sin(r);
+      const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs;
+      const inside = p.anchor === 'start'
+        ? Math.abs(lx) <= p.w / 2 + pad && lz <= pad && lz >= -p.d - pad
+        : Math.abs(lx) <= p.w / 2 + pad && Math.abs(lz) <= p.d / 2 + pad;
+      if (inside) return true;
+    }
+    return false;
   }
 
   // 可站立高度（世界座標，非載具）；回傳 null 代表不可走
