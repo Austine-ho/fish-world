@@ -808,17 +808,80 @@ export function drones(ctx, { x, z, y = 25, n = 5, r = 40 }) {
   }
   ctx.animate((t) => { for (const d of list) { const a = d.a + t * d.sp; d.g.position.set(x + Math.cos(a) * d.rr, d.h + Math.sin(t * 0.6 + d.a) * 2, z + Math.sin(a) * d.rr * 0.5); d.led.visible = (t * 2 + d.a) % 1 < 0.5; } });
 }
+// 船殼：沿船長放樣的 U 形斷面，船頭尖、上翹，船尾平（方尾板），可直接套 hullTex
+export function boatHullGeo(L = 7, B = 2.2, D = 1.2, { bowRise = 0.45, n = 22, m = 12 } = {}) {
+  const pos = [], uv = [], idx = [];
+  const W = (t) => (B / 2) * (t < 0.55 ? 0.86 + 0.14 * Math.sin(t / 0.55 * Math.PI / 2) : Math.cos((t - 0.55) / 0.45 * Math.PI / 2) ** 0.8);
+  const top = (t) => D * (0.5 + bowRise * t ** 2.4);
+  const bot = (t) => -D * 0.5 * (t > 0.7 ? 1 - (t - 0.7) / 0.3 * 0.75 : 1);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, z = -L / 2 + t * L, w = Math.max(0.015, W(t)), tp = top(t), bt = bot(t);
+    for (let k = 0; k <= m; k++) {
+      const a = -Math.PI / 2 + (k / m) * Math.PI;
+      pos.push(w * Math.sin(a), tp - (tp - bt) * Math.cos(a) ** 0.55, z);
+      uv.push(t * L / 4, 1 - Math.cos(a) ** 0.55);
+      if (i && k < m) { const A = (i - 1) * (m + 1) + k, Bi = A + m + 1; idx.push(A, A + 1, Bi, Bi, A + 1, Bi + 1); }
+    }
+  }
+  // 方尾板
+  const c = pos.length / 3; pos.push(0, (top(0) + bot(0)) / 2, -L / 2); uv.push(0, 0.5);
+  for (let k = 0; k < m; k++) idx.push(c, k + 1, k);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return { geo: g, W, top };
+}
+// 港內停泊的木造漁船（香港常見）：放樣船殼、柚木甲板、白色駕駛艙（窗內有暖光）、舷邊掛舊輪胎、
+// 桅杆串燈、船尾集魚燈架、漁網堆、浮球、小旗；會隨浪搖
 export function mooredBoat(ctx, { x, z, rot = 0, color = '#2a5a8a' }) {
   const g = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 7), stdMat({ color: new THREE.Color(color), roughness: 0.6 })); g.add(hull);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 2.2), stdMat({ color: 0xe8e4dc, roughness: 0.6 })); cab.position.set(0, 1.1, 1.4); g.add(cab);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.4, 1.8), new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false })); win.position.set(0, 1.3, 1.4); g.add(win);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 4, 6), stdMat({ color: 0x888 })); mast.position.set(0, 2.5, -0.5); g.add(mast);
-  const bulbs = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }));
-  for (let k = 0; k < 6; k++) { const b = bulbs.clone(); b.position.set(0, 4.3 - k * 0.55, -0.5 - k * 0.55); g.add(b); }
+  const L = 8, B = 2.6, D = 1.4;
+  const { geo, W, top } = boatHullGeo(L, B, D);
+  const hullM = stdMat({ map: hullTex(color, '#3a2a22', { rust: 0.5, stripe: '#e8e0d0' }), roughness: 0.6, side: THREE.DoubleSide });
+  const hull = new THREE.Mesh(geo, hullM); hull.castShadow = true; g.add(hull);
+  // 甲板（平的，比舷緣低一點）＋舷緣木條
+  const dy = D * 0.5 - 0.12;
+  const ds = new THREE.Shape(); const N = 16;
+  for (let i = 0; i <= N; i++) { const t = i / N; ds[i ? 'lineTo' : 'moveTo'](W(t) * 0.96, -L / 2 + t * L * 0.97); }
+  for (let i = N; i >= 0; i--) { const t = i / N; ds.lineTo(-W(t) * 0.96, -L / 2 + t * L * 0.97); }
+  const deckG = new THREE.ShapeGeometry(ds); deckG.rotateX(Math.PI / 2);
+  const deck = new THREE.Mesh(deckG, photoMat('teak_floor', 0.35, 0.35, { color: 0xb89070, side: THREE.DoubleSide })); deck.position.y = dy; deck.receiveShadow = true; g.add(deck);
+  const railPts = []; for (let i = 0; i <= N; i++) { const t = i / N; railPts.push(new THREE.Vector3(W(t), top(t) + 0.03, -L / 2 + t * L)); } for (let i = N; i >= 0; i--) { const t = i / N; railPts.push(new THREE.Vector3(-W(t), top(t) + 0.03, -L / 2 + t * L)); }
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 80, 0.05, 5, false), stdMat({ color: 0x5a3a22, roughness: 0.7 })); g.add(rail);
+  // 駕駛艙
+  const cabM = stdMat({ color: 0xe8e4da, roughness: 0.55 });
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 2.0), cabM); cab.position.set(0, dy + 0.75, 0.6); cab.castShadow = true; g.add(cab);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 2.4), stdMat({ color: new THREE.Color(color), roughness: 0.5 })); roof.position.set(0, dy + 1.55, 0.55); g.add(roof);
+  const winM = keep(new THREE.MeshStandardMaterial({ color: 0x1a1a1a, emissive: 0xffc070, emissiveIntensity: 1.4, roughness: 0.2 }));
+  for (const [wx, wz, ry, ww] of [[0, 1.61, 0, 1.5], [0.96, 0.6, Math.PI / 2, 1.4], [-0.96, 0.6, -Math.PI / 2, 1.4]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(ww, 0.5), winM); w.position.set(wx, dy + 1.1, wz); w.rotation.y = ry; g.add(w); }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.2), stdMat({ color: 0x6a4a30 })); door.position.set(0, dy + 0.6, -0.41); door.rotation.y = Math.PI; g.add(door);
+  // 舷邊舊輪胎（防撞）
+  const tire = new THREE.TorusGeometry(0.22, 0.09, 8, 14), tireM = stdMat({ color: 0x1a1a1a, roughness: 0.9 });
+  for (const s of [-1, 1]) for (const t of [0.25, 0.45, 0.65]) { const tr = new THREE.Mesh(tire, tireM); tr.position.set(s * (W(t) + 0.08), top(t) - 0.35, -L / 2 + t * L); tr.rotation.y = Math.PI / 2; g.add(tr); }
+  // 桅杆＋串燈（拉到船頭與船尾）
+  const mastM = stdMat({ color: 0x8a8a84, metalness: 0.5, roughness: 0.4 });
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 4.2, 6), mastM); mast.position.set(0, dy + 1.55 + 2.1, 0.3); g.add(mast);
+  const tipY = dy + 1.55 + 4.1;
+  const bulbG = new THREE.SphereGeometry(0.07, 6, 4), bulbCols = [0xffe0a0, 0xff6a5a, 0x7ad8ff, 0xa8ff7a];
+  for (const [ez, ey] of [[L / 2 - 0.1, top(1)], [-L / 2 + 0.2, top(0)]]) for (let k = 1; k < 9; k++) { const f = k / 9; const b = new THREE.Mesh(bulbG, new THREE.MeshBasicMaterial({ color: bulbCols[k % 4], toneMapped: false })); b.position.set(0, tipY + (ey - tipY) * f - Math.sin(f * Math.PI) * 0.25, 0.3 + (ez - 0.3) * f); g.add(b); }
+  const lineG = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, top(1), L / 2 - 0.1), new THREE.Vector3(0, tipY, 0.3), new THREE.Vector3(0, top(0), -L / 2 + 0.2)]);
+  g.add(new THREE.Line(lineG, new THREE.LineBasicMaterial({ color: 0x222222 })));
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.32), stdMat({ color: 0xd82a2a, side: THREE.DoubleSide })); flag.position.set(0, tipY - 0.1, 0.05); flag.rotation.y = Math.PI / 2; g.add(flag);
+  // 船尾集魚燈架
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 0.06), mastM); frame.position.set(0, dy + 2.2, -2.6); g.add(frame);
+  for (const sx of [-1.1, 1.1]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 5), mastM); pole.position.set(sx, dy + 1.1, -2.6); g.add(pole); }
+  const lampM = keep(new THREE.MeshBasicMaterial({ color: 0xf4fff0, toneMapped: false }));
+  for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.22, 8), lampM); l.position.set(-0.9 + k * 0.6, dy + 2.05, -2.6); g.add(l); }
+  // 漁網堆＋浮球＋保麗龍箱
+  const netG = displace(new THREE.SphereGeometry(0.6, 14, 8, 0, TAU, 0, Math.PI / 2), 0.14, 3, 4); netG.scale(1.3, 0.6, 1);
+  const net = new THREE.Mesh(netG, stdMat({ color: 0x3a7a5a, roughness: 1 })); net.position.set(0.3, dy, -1.6); g.add(net);
+  const fl = new THREE.SphereGeometry(0.12, 8, 6), flM = stdMat({ color: 0xff8a2a, roughness: 0.5 });
+  for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(fl, flM); f.position.set(-0.6 + Math.random() * 0.4, dy + 0.12 + (k > 2 ? 0.2 : 0), -1.2 - k * 0.22); g.add(f); }
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.5), stdMat({ color: 0xf0f0ec, roughness: 0.9 })); box.position.set(-0.5, dy + 0.2, -3.0); g.add(box);
   g.rotation.y = rot; ctx.root.add(g);
   const ph = Math.random() * 6;
-  ctx.animate((t) => { g.position.set(x, ctx.world.waveAt(x, z, t) * 0.6 + 0.2, z); g.rotation.z = Math.sin(t * 0.8 + ph) * 0.04; g.rotation.x = Math.sin(t * 0.6 + ph) * 0.02; });
+  ctx.animate((t) => { g.position.set(x, ctx.world.waveAt(x, z, t) * 0.6 - 0.05, z); g.rotation.z = Math.sin(t * 0.8 + ph) * 0.04; g.rotation.x = Math.sin(t * 0.6 + ph) * 0.02; });
+  ctx.addCollider(x, z, 1.4);
 }
 export function cables(ctx, pairs) {
   const m = new THREE.LineBasicMaterial({ color: 0x0a0a0a });
