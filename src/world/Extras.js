@@ -8,6 +8,7 @@ import { Quality } from '../core/Quality.js';
 import { photoMat, weaveTex, hullTex } from './CityKit.js';
 import { displace } from './Props.js';
 import { Save } from '../core/SaveManager.js';
+import { AudioEngine } from '../core/AudioEngine.js';
 
 const TAU = Math.PI * 2;
 const cache = {};
@@ -1229,6 +1230,19 @@ export function survivorCamp(ctx, { x, y, z }) {
   for (const px of [2.5, 6.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 5), pole); p.position.set(x + px, y + 0.95, z - 1.2); ctx.root.add(p); }
   const cloths = cols.map((c, i) => { const geo = new THREE.PlaneGeometry(0.5, 0.65, 3, 3); geo.translate(0, -0.33, 0); const m = new THREE.Mesh(geo, stdMat({ color: c, roughness: 1, side: THREE.DoubleSide })); m.position.set(x + 2.9 + i * 0.75, y + 1.8, z - 1.2); m.castShadow = true; ctx.root.add(m); return m; });
   ctx.animate((t) => { cloths.forEach((m, i) => { m.rotation.x = 0.25 + Math.sin(t * 2.2 + i) * 0.22; m.rotation.y = Math.sin(t * 1.3 + i * 2) * 0.15; }); });
+  // 收音機（放在水桶上）：轉動旋鈕會收到不同的倖存者廣播
+  const radio = new THREE.Group(); radio.position.set(1.8, 0.9, -1.1); g.add(radio);
+  const rb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.14), stdMat({ color: 0x5a4a3a, roughness: 0.6 })); rb.position.y = 0.12; radio.add(rb);
+  const grill = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.16), stdMat({ map: weaveTex(), color: 0x2a2a2a })); grill.position.set(-0.08, 0.12, 0.071); radio.add(grill);
+  const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.05), keep(new THREE.MeshBasicMaterial({ color: 0x3a2a10, toneMapped: false }))); dial.position.set(0.12, 0.17, 0.071); radio.add(dial);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10), stdMat({ color: 0xc8c8c8, metalness: 0.8 })); knob.rotation.x = Math.PI / 2; knob.position.set(0.12, 0.07, 0.08); radio.add(knob);
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.6, 4), stdMat({ color: 0xcccccc, metalness: 0.9 })); ant.position.set(0.16, 0.5, 0); ant.rotation.z = -0.35; radio.add(ant);
+  const CH = ['沙沙……這裡是東區屋頂農場，我們的番茄熟了，歡迎用魚來換……沙沙', '沙沙……天氣預報：今晚水位上漲五公分，記得把船繫好……', '沙沙……第七號高架橋下發現大群銀鱗魚，有人要一起去嗎……', '（一首老情歌斷斷續續地唱著，訊號時好時壞）', '沙沙……如果你聽得到，這座城市還有人在。晚安……'];
+  let ch = -1;
+  const rp = new THREE.Vector3(1.8, 0, -1.1).add(g.position);
+  ctx.addInteract({ x: rp.x + 0.4, z: rp.z + 0.4, r: 2.2, label: () => (ch < 0 ? '打開收音機' : '轉到下一個頻道'), use: (game) => {
+    ch = (ch + 1) % CH.length; dial.material.color.set(0xffb040); knob.rotation.y += 1.2; AudioEngine.radio?.(); game.toast?.(CH[ch]);
+  } });
   ctx.addCollider(x, z, 2);
 }
 export function signGantry(ctx, { x, y, z, tilt = 0.12 }) {
