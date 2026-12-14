@@ -1207,10 +1207,14 @@ const padTex = () => once('lilyPad', () => cnv(128, 128, (g, w, h) => {
   g.strokeStyle = 'rgba(30,50,20,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 59, 0.12, TAU - 0.12); g.stroke();
 }));
 export function lilyField(ctx, pts) {
-  const pg = new THREE.CircleGeometry(0.55, 16); pg.rotateX(-Math.PI / 2);
-  const pm = stdMat({ map: padTex(), alphaTest: 0.5, roughness: 0.45, side: THREE.DoubleSide });
+  // 葉片中間微凹、邊緣微翹（像淺盤）；霧面蠟質，不再反白光；每片顏色深淺不同
+  const pg = new THREE.RingGeometry(0.0, 0.55, 28, 4); pg.rotateX(-Math.PI / 2);
+  { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)) / 0.55; p.setY(i, r ** 3 * 0.035); } pg.computeVertexNormals(); }
+  const pm = stdMat({ map: padTex(), alphaTest: 0.5, roughness: 0.78, color: 0x9ab080, side: THREE.DoubleSide });
+  pm.envMapIntensity = 0.35;
   const im = new THREE.InstancedMesh(pg, pm, pts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  pts.forEach((p, i) => { e.set(0, Math.random() * TAU, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, ctx.waterLevel + 0.025, p.z), q, new THREE.Vector3(p.s, 1, p.s)); im.setMatrixAt(i, m4); });
+  const col = new THREE.Color();
+  pts.forEach((p, i) => { e.set(0, Math.random() * TAU, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, ctx.waterLevel + 0.025, p.z), q, new THREE.Vector3(p.s, 1, p.s)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHSL(0.24 + Math.random() * 0.08, 0.45 + Math.random() * 0.2, 0.32 + Math.random() * 0.18)); });
   im.receiveShadow = true; ctx.root.add(im);
   // 荷花：粉白花瓣，中心淡淡發光
   const petals = []; for (let k = 0; k < 10; k++) { const pt = new THREE.SphereGeometry(0.12, 8, 6, 0, Math.PI, 0, Math.PI); pt.scale(0.6, 1.4, 0.3); pt.rotateX(k < 5 ? -0.35 : -0.75); pt.translate(0, 0.14, k < 5 ? 0.05 : 0.08); pt.rotateY(k / 5 * TAU + (k < 5 ? 0 : 0.6)); petals.push(nm(pt)); }
@@ -2036,14 +2040,17 @@ export function nightEyes(ctx, list) {
 }
 // 水面低霧：幾層緩慢漂移的霧片，貼著水面
 const mistTex = () => once('mistTex', () => cnv(256, 256, (g) => { for (let i = 0; i < 40; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 30 + Math.random() * 60; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); } }));
+// 霧的範圍：中間（玩家附近）是空的，往外漸漸變濃，最外圈再淡掉
+const mistRing = () => once('mistRing', () => cnv(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, '#000'); gr.addColorStop(0.28, '#000'); gr.addColorStop(0.55, '#fff'); gr.addColorStop(0.85, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }));
 export function waterMist(ctx, { r = 60, y = 0.3, n = 3, color = 0xc8d8d0, opacity = 0.35 } = {}) {
   const layers = [];
   for (let i = 0; i < n; i++) {
     const t = mistTex().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: t, color, transparent: true, opacity: opacity * (1 - i * 0.2), depthWrite: false, fog: true }));
-    m.rotation.x = -Math.PI / 2; m.position.y = y + i * 0.45; m.renderOrder = 2; ctx.root.add(m); layers.push({ t, sp: (i % 2 ? -1 : 1) * (0.004 + i * 0.002) });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: t, alphaMap: mistRing(), color, transparent: true, opacity: opacity * (1 - i * 0.2), depthWrite: false, fog: true }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y + i * 0.45; m.renderOrder = 2; ctx.root.add(m); layers.push({ m, t, sp: (i % 2 ? -1 : 1) * (0.004 + i * 0.002), ox: 0, oy: 0 });
   }
-  ctx.animate(() => { for (const l of layers) { l.t.offset.x += l.sp / 60; l.t.offset.y += l.sp * 0.4 / 60; } });
+  // 霧片跟著玩家走（中間的空洞永遠在身邊），貼圖反向位移，霧的花紋仍然固定在世界上
+  ctx.animate(() => { const c = ctx.world.camera.position; for (const l of layers) { l.ox += l.sp / 60; l.oy += l.sp * 0.4 / 60; l.m.position.x = c.x; l.m.position.z = c.z; l.t.offset.x = l.ox + c.x / (r * 2) * 3; l.t.offset.y = l.oy - c.z / (r * 2) * 3; } });
 }
 
 // ---------- 11 極光映雪 ----------

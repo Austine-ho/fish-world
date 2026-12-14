@@ -723,7 +723,7 @@ export const BUILDERS = {
     { const eyes = []; const cand = mangPts.filter((p) => { const d = Math.hypot(p.x, p.z); return d > 9 && d < 42; });
       cand.slice(0, 14).forEach((p, i) => { const a = ctx.rnd() * TAU, croc = i % 3 === 0; const ox = Math.cos(a) * (croc ? 1.8 : 0.6), oz = Math.sin(a) * (croc ? 1.8 : 0.6); eyes.push([p.x + ox, croc ? 0.1 : 1.6 + ctx.rnd() * 2, p.z + oz, croc ? 0.26 : 0.15, croc ? 1 : 0]); });
       nightEyes(ctx, eyes); }
-    waterMist(ctx, { r: 55, y: 0.25, n: 3, opacity: 0.3 });
+    waterMist(ctx, { r: 55, y: 0.25, n: 3, opacity: 0.22 });
     ctx.scene.add(createParticles({ count: 160, area: [24, 3, 24], center: [0, 1.2, 0], color: 0xe8ff6a, size: 0.16, mode: 3, speed: 0.5, follow: true }));
   },
 
