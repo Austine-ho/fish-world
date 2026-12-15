@@ -10,6 +10,8 @@ function vib(p) { if (can()) { try { navigator.vibrate(p); } catch (e) { /* 忽�
 export const Haptics = {
   get supported() { return typeof navigator !== 'undefined' && 'vibrate' in navigator; },
   nibble() { vib(18); },
+  // 浮標沉入水中：sink 0..1+，沉越深越強
+  sink(s) { vib(Math.round(14 + Math.min(1.1, s) * 50)); },
   bite() { vib([90, 50, 140]); },
   hook(perfect) { vib(perfect ? [50, 30, 80, 30, 120] : [70, 40, 90]); },
   surgeWarn() { vib([40, 60, 40, 60, 40]); },

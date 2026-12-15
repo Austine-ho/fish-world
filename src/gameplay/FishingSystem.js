@@ -303,8 +303,12 @@ export class FishingSystem {
     this.state = 'waiting'; this.act = null; this.sink = 0;
     this._finder();
     this.hud.pip(true);
-    this.player.frozen = true;
-    this.hud.setStatus(this.game.input.isTouch ? '盯著浮標特寫：沉過黃線就按「揚竿」！點「收線」抽竿誘魚、按住收線' : '盯著浮標特寫：沉過黃線就按 右鍵／F 揚竿！左鍵點一下抽竿、按住收線、R 收竿');
+    // 等魚時可以走動：慢慢走會拖動浮標誘魚，用跑的腳步聲會嚇跑魚
+    this.player.frozen = false;
+    const pp = this.player.worldPos(_a);
+    this.lineLen = Math.max(2.6, Math.hypot(pp.x - to.x, pp.z - to.z)) + 0.4;
+    this.scare = 0; this.dragT = 0; this._scareMsgAt = -99; this._wasDeep = false; this._sinkPulse = 0;
+    this.hud.setStatus(this.game.input.isTouch ? '盯著浮標特寫：沉過黃線就按「揚竿」！可以慢慢走動拖餌誘魚（別用跑的）' : '盯著浮標特寫：沉過黃線就按 右鍵／F 揚竿！左鍵抽竿、按住收線、R 收竿；慢慢走可拖餌，Shift 跑步會嚇跑魚');
     this.hud.setActions('wait');
     this._spawnShadow();
   }
@@ -341,6 +345,62 @@ export class FishingSystem {
       if (Math.random() < 0.3) { this.biteAt = this.waitT + 4 + Math.random() * 3; this.hud.toast('動作太急，魚被嚇跑了…', 'warn'); this._spawnShadow(); }
     } else if (gap > 0.7) {
       this.biteAt = Math.max(this.waitT + 0.8, this.biteAt - 0.9);
+    }
+  }
+
+  // 等魚時走動：線長固定，走遠了會把浮標拖過來（像拖釣誘魚）；跑步嚇魚
+  // 回傳 true 表示已經收線結束
+  _walkWhileWaiting(dt) {
+    const pl = this.player, w = this.world;
+    const spd = pl.speedNow || 0;
+    const running = spd > 3.0;
+    const p = pl.worldPos(_a);
+    const dx = this.bobPos.x - p.x, dz = this.bobPos.z - p.z;
+    const d = Math.hypot(dx, dz);
+    let dragging = false;
+    if (d > this.lineLen) {
+      // 線拉直了：浮標被拖著走
+      const k = (d - this.lineLen) / d;
+      const nx = this.bobPos.x - dx * k, nz = this.bobPos.z - dz * k;
+      if (!this._isWater(nx, nz) || this.world.overDeck?.(nx, nz)) { this._reset('浮標被拖上岸了，收線'); return true; }
+      this.bobPos.x = nx; this.bobPos.z = nz;
+      dragging = true;
+      if (Math.random() < dt * 4) w.ripples.spawn(nx, w.waterLevel, nz, 0.9, 0.7, 0.4);
+    }
+    if (running) {
+      // 跑步：腳步震動嚇魚（離浮標越近越容易嚇到）
+      this.scare += dt * (d < 8 ? 1.4 : 0.8);
+      if (this.scare > 1.0) {
+        this.scare = 0;
+        if (this.act) { this.act = null; this.nibbles = Math.max(this.nibbles, 1); }
+        this.biteAt = Math.max(this.biteAt, this.waitT) + 3 + Math.random() * 3;
+        if (Math.random() < 0.35) this._refish(true);
+        if (this.waitT - this._scareMsgAt > 6) { this._scareMsgAt = this.waitT; this.hud.toast('腳步太重，把魚嚇跑了…慢慢走就好', 'warn'); }
+        this._spawnShadow();
+      }
+    } else {
+      this.scare = Math.max(0, this.scare - dt * 0.5);
+      if (dragging && spd > 0.3) {
+        // 慢慢拖餌：餌在動，魚比較快過來；但正在咬的時候拖動會讓魚起疑
+        this.dragT += dt;
+        if (this.act?.type === 'nibble' && Math.random() < dt * 1.2) { this.act = null; this.biteAt = this.waitT + 1 + Math.random() * 1.5; }
+        else if (!this.act) this.biteAt -= dt * 0.35;
+        if (this.dragT > 1.5 && !this._dragTip) { this._dragTip = true; this.hud.toast('🎣 慢慢拖動餌，魚會被吸引過來', 'info'); }
+      }
+    }
+    return false;
+  }
+
+  // 浮標一沉就震：沉越深震越強越密；沉過黃線時給一下明顯的「咬到了」震動
+  _sinkHaptics(dt) {
+    const s = this.sink;
+    const deep = s >= MARK_SINK;
+    if (deep && !this._wasDeep) { Haptics.bite(); this._sinkPulse = 0.32; }
+    this._wasDeep = deep;
+    this._sinkPulse -= dt;
+    if (s > 0.06 && this._sinkPulse <= 0) {
+      Haptics.sink(s);
+      this._sinkPulse = Math.max(0.09, 0.3 - s * 0.2);
     }
   }
 
@@ -398,6 +458,7 @@ export class FishingSystem {
     this.player.shake = Math.max(this.player.shake, 0.06);
     this.fstat = { sweet: 0, total: 0, perfectHook, jumpOk: 0, jumpFail: 0 };
     this.state = 'fighting';
+    this.player.frozen = true;
     this.player.lookLocked = false;
     if (this.player.avatar) this.player.avatar.pose = 'fight';
     const sty = FIGHT_STYLES[this.tg.style];
@@ -516,10 +577,12 @@ export class FishingSystem {
           const nx = this.bobPos.x + dir.x * sp * dt, nz = this.bobPos.z + dir.z * sp * dt;
           if (d < 2.2 || !this._isWater(nx, nz)) { this._reset('收線完成'); return; }
           this.bobPos.x = nx; this.bobPos.z = nz;
+          this.lineLen = Math.min(this.lineLen, Math.max(2.6, d - sp * dt) + 0.4);
           this.biteAt -= dt * 0.25;
           AudioEngine.setReel(0.6);
           if (Math.random() < dt * 3) w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 0.8, 0.6, 0.35);
         } else AudioEngine.setReel(0);
+        if (this._walkWhileWaiting(dt)) return;
         let dip = 0;
         this.twitchKick = Math.max(0, (this.twitchKick || 0) - dt);
         dip -= this.twitchKick * 0.3;
@@ -540,7 +603,7 @@ export class FishingSystem {
         // 魚的動作：輕咬（浮標小沉）→ 真正吃餌（浮標沉過黃線並停留一下）→ 放掉
         if (!this.act && this.waitT >= this.biteAt) {
           const bob = this.bobberGear();
-          if (this.nibbles > 0) { this.nibbles--; this.act = { type: 'nibble', t: 0, dur: 0.3 + Math.random() * 0.35, depth: 0.12 + Math.random() * 0.22 }; AudioEngine.nibble(); Haptics.nibble(); }
+          if (this.nibbles > 0) { this.nibbles--; this.act = { type: 'nibble', t: 0, dur: 0.3 + Math.random() * 0.35, depth: 0.12 + Math.random() * 0.22 }; AudioEngine.nibble(); }
           else {
             const strong = THREE.MathUtils.clamp(this.fish.power / 10, 0, 1);
             this.act = { type: 'bite', t: 0, depth: 0.62 + Math.random() * 0.25 + strong * 0.15, hold: (1.0 + Math.random() * 0.9 + bob.window * 2.5) * (1 - (this.fish.wary || 0) * 0.3) * (this.tutorial ? 2.2 : 1 + this.assist() * 0.6), tug: Math.random() * 6 };
@@ -565,6 +628,7 @@ export class FishingSystem {
           }
         }
         this.sink += (target - this.sink) * Math.min(1, dt * (target > this.sink ? 22 : 9));
+        this._sinkHaptics(dt);
         const wy = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t) + Math.sin(this.t * 2.1) * 0.006 + dip * 0.4 - this.sink * BOB_H;
         this.waterY = w.waterLevel + w.waveAt(this.bobPos.x, this.bobPos.z, this.t);
         this.bobber.position.set(this.bobPos.x, wy, this.bobPos.z);
