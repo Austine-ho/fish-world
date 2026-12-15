@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { h, panel, root, fmtLen, fmtWeight } from './dom.js';
 import { Save } from '../core/SaveManager.js';
 import { FISH, RARITY, TIME_NAMES, WEATHER_NAMES, ZONE_NAMES, fishOfMap } from '../data/fishDatabase.js';
+import { FIGHT_STYLES, fightStyle } from '../gameplay/TensionGame.js';
 import { PLAYABLE_MAPS, MAP_BY_ID } from '../world/MapRegistry.js';
 import { createFish } from '../world/FishEntity.js';
 import { skinIcon, loadSkins, getSkin } from '../world/FishSkins.js';
@@ -90,7 +91,7 @@ export function dexProgress(mapId) {
 export function openDex(game, focusId = null) {
   const d = Save.data;
   let filter = 'all';
-  const tabs = [['all', '全部'], ...PLAYABLE_MAPS.map((m) => [m.id, m.id]), ['r4', '★傳說'], ['r3', '史詩']];
+  const tabs = [['all', '全部'], ...PLAYABLE_MAPS.map((m) => [m.id, m.id]), ['r4', '★傳說'], ['r3', '史詩'], ['rec', '🏆紀錄']];
   const all = dexProgress();
   const { wrap, body } = panel({ title: `漁獲圖鑑 ${all.got}/${all.total}`, onClose: () => wrap.remove(), tabs, activeTab: 'all', onTab: (k) => { filter = k; drawList(); }, wide: true });
   body.style.overflow = 'hidden';
@@ -99,7 +100,30 @@ export function openDex(game, focusId = null) {
   body.append(h('div', { class: 'dex' }, list, detail));
   let selected = focusId || FISH[0].id;
 
+  // 個人紀錄牆：最重的前 20 條、各稀有度收集數、皇冠巨物數
+  const drawRecords = () => {
+    list.innerHTML = ''; detail.innerHTML = '';
+    const recs = FISH.filter((f) => d.dex[f.id]).map((f) => ({ f, r: d.dex[f.id] })).sort((a, b) => b.r.maxWeight - a.r.maxWeight);
+    list.append(h('div', { style: { gridColumn: '1/-1', fontSize: '13px' }, class: 'muted' }, recs.length ? '依最重紀錄排序（點一下看詳細）' : '還沒有紀錄，去釣第一條魚吧！'));
+    recs.slice(0, 20).forEach(({ f, r }, i) => {
+      const rr = RARITY[f.rarity];
+      list.append(h('button', { class: 'dex-item rec-row', style: { gridColumn: '1/-1' }, onclick: () => { filter = f.map; selected = f.id; drawList(); drawDetail(); } },
+        h('b', { class: 'rk' }, i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}`),
+        h('span', { style: { color: rr.color, fontWeight: 700 } }, f.name),
+        h('span', { class: 'muted' }, MAP_BY_ID[f.map].name),
+        h('span', {}, fmtLen(r.maxLen)), h('b', {}, fmtWeight(r.maxWeight)), h('span', { class: 'muted' }, `×${r.count}`)));
+    });
+    const st = d.stats;
+    detail.append(h('h2', { style: { margin: '0 0 8px' } }, '🏆 個人紀錄'),
+      h('div', { class: 'stat-grid' },
+        h('div', { class: 'stat' }, '總釣獲', h('b', {}, `${st.catches} 條`)),
+        h('div', { class: 'stat' }, '👑 皇冠巨物', h('b', {}, `${st.crowns || 0} 條`)),
+        h('div', { class: 'stat' }, '破紀錄次數', h('b', {}, `${st.records || 0} 次`)),
+        h('div', { class: 'stat' }, '完美拋竿', h('b', {}, `${st.perfectCasts} 次`))),
+      h('div', { class: 'stat-grid', style: { marginTop: '8px' } }, ...RARITY.map((rr, k) => { const all = FISH.filter((f) => f.rarity === k); return h('div', { class: 'stat' }, h('span', { style: { color: rr.color } }, rr.name), h('b', {}, `${all.filter((f) => d.dex[f.id]).length}/${all.length}`)); })));
+  };
   const drawList = () => {
+    if (filter === 'rec') return drawRecords();
     list.innerHTML = '';
     let fishes = FISH;
     if (filter.startsWith('r')) fishes = FISH.filter((f) => f.rarity === +filter.slice(1));
@@ -118,6 +142,7 @@ export function openDex(game, focusId = null) {
     });
   };
   const drawDetail = () => {
+    if (filter === 'rec') return;
     const f = FISH.find((x) => x.id === selected);
     const rec = d.dex[f.id]; const r = RARITY[f.rarity]; const m = MAP_BY_ID[f.map];
     detail.innerHTML = '';
@@ -128,7 +153,8 @@ export function openDex(game, focusId = null) {
       h('div', {}, h('span', { class: 'badge', style: { background: r.color, color: '#111' } }, r.name), f.protected ? h('span', { class: 'badge', style: { background: '#6fe39a', color: '#111', marginLeft: '6px' } }, '保育類') : null),
       h('h2', { style: { margin: '0' } }, rec ? f.name : '？？？'),
       h('div', { class: 'muted', style: { fontSize: '13px' } }, rec ? f.en : '未知魚種', '・', m.name),
-      h('div', { class: 'stat', style: { fontSize: '12px' } }, '出沒提示：', cond));
+      h('div', { class: 'stat', style: { fontSize: '12px' } }, '出沒提示：', cond),
+      h('div', { class: 'stat', style: { fontSize: '12px' } }, `搏魚性格：${FIGHT_STYLES[fightStyle(f)].name}・${FIGHT_STYLES[fightStyle(f)].tip}`));
     if (rec) {
       detail.append(h('div', { class: 'stat-grid' },
         h('div', { class: 'stat' }, '最大體長', h('b', {}, fmtLen(rec.maxLen))),

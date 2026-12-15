@@ -181,6 +181,8 @@ input, select { font: inherit; }
 .tension .stam { width: 200px; height: 8px; margin: 6px auto 0; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
 .tension .stam i { display: block; height: 100%; background: linear-gradient(90deg, #ff7a5a, #ffcf7a); }
 .tension.surge svg .arc-fill { filter: drop-shadow(0 0 10px #ff3a3a); }
+.tension .warn.side { color: #ffdf5a; }
+.tension .warn { left: -140px !important; right: -140px !important; white-space: nowrap; }
 .tension .warn { position: absolute; top: -30px; left: 0; right: 0; text-align: center; font-weight: 800; color: var(--danger); font-size: 18px; animation: blink .3s infinite alternate; }
 @keyframes blink { to { opacity: .3; } }
 
@@ -526,3 +528,16 @@ body.catching .reel-btn { opacity: 0; pointer-events: none; }
 @media (max-height: 500px) { .reel-btn.touch { bottom: calc(140px + var(--safe-b)); padding: 7px 12px; font-size: 13px; } }
 /* 我的家上面跳出的確認框／商店：背景壓暗，避免跟底下的面板疊在一起看不清 */
 .home ~ .panel-wrap { background: rgba(4, 8, 14, .62); backdrop-filter: blur(3px); }
+
+/* 圖鑑・個人紀錄排行 */
+.dex-item.rec-row { display: grid; grid-template-columns: 34px 1.2fr 1.4fr .8fr .8fr 44px; align-items: center; gap: 8px; text-align: left; padding: 8px 12px; font-size: 13px; }
+.dex-item.rec-row .rk { text-align: center; }
+
+/* 漁獲卡預覽、體長揭曉 */
+.share-card { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; }
+.share-card img { max-height: 78vh; max-width: 90vw; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.share-card .acts { display: flex; gap: 12px; }
+.catch .old-rec { display: block; font-size: 11px; color: #ffb0c8; text-decoration: line-through; }
+.catch .count-up { display: block; transform-origin: left center; }
+.catch .count-up.pop { color: #ff7aa8; animation: recPop .5s ease-out; }
+@keyframes recPop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }

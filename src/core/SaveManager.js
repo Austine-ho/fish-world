@@ -29,6 +29,9 @@ function defaults() {
     title: '',
     milestones: [],
     stats: { casts: 0, catches: 0, perfectCasts: 0, coinsEarned: 0 },
+    fightLog: [],     // 最近 12 次搏魚結果（1 成功／0 失敗），用來自動調整難度
+    pity: 0,          // 連續幾條沒釣到稀有以上的魚（保底）
+    legendSeen: {},   // 傳說魚出沒預兆提示過的時間窗
     settings: { quality: null, volume: 0.8, music: 0.5, view: 'fp', sensitivity: 1 },
   };
 }

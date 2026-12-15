@@ -26,7 +26,7 @@ import { openDex, dexProgress } from './ui/EncyclopediaUI.js';
 import { openShop } from './ui/ShopUI.js';
 import { PhotoModeUI } from './ui/PhotoModeUI.js';
 import { h, root, panel, fmt, fmtLen, fmtWeight, icon } from './ui/dom.js';
-import { RARITY, SIZE_NAMES, salePrice, fishOfMap, FISH } from './data/fishDatabase.js';
+import { RARITY, SIZE_NAMES, salePrice, fishOfMap, FISH, TIME_NAMES, WEATHER_NAMES, ZONE_NAMES } from './data/fishDatabase.js';
 import { gear, RODS, REELS, LINES, BOBBERS, BAITS, COOK_ITEMS } from './data/shopItems.js';
 
 const TIMES = [6.5, 12, 18.2, 23];
@@ -398,6 +398,8 @@ class Game {
     }
     d.dex[fish.id] = { count: (rec?.count || 0) + 1, maxLen: Math.max(rec?.maxLen || 0, size.len), maxWeight: Math.max(rec?.maxWeight || 0, size.weight), firstDate: rec?.firstDate || now, firstMap: rec?.firstMap || this.world.map.id };
     d.stats.catches++;
+    if (size.sizeClass === 'CROWN') d.stats.crowns = (d.stats.crowns || 0) + 1;
+    if (newRecord) d.stats.records = (d.stats.records || 0) + 1;
     Save.save();
     this.mode = 'catch';
     this.player.frozen = true;
@@ -425,6 +427,7 @@ class Game {
     const tags = [];
     if (first) tags.push(h('span', { style: { background: '#7ad8ff', color: '#06182a' } }, '🆕 首次釣獲'));
     if (newRecord) tags.push(h('span', { style: { background: '#ff5a8a', color: '#fff' } }, 'NEW RECORD'));
+    else if (!first && rec.maxLen - size.len < Math.max(2, rec.maxLen * 0.06)) tags.push(h('span', { style: { background: 'rgba(255,90,138,.25)', color: '#ffb0c8' } }, `差 ${fmtLen(Math.max(0.1, Math.round((rec.maxLen - size.len) * 10) / 10))} 破紀錄`));
     tags.push(h('span', { style: { background: 'rgba(255,255,255,.15)' } }, SIZE_NAMES[size.sizeClass]));
     if (fish.protected) tags.push(h('span', { style: { background: '#6fe39a', color: '#111' } }, '保育類・須放流'));
     const keep = () => { d.cooler.push({ id: fish.id, len: size.len, weight: size.weight, size: size.sizeClass, price, date: now, map: this.world.map.id }); Save.save(); this.toast(`已放入漁獲箱（${d.cooler.length}）`, 'ok'); finish(); };
@@ -450,20 +453,58 @@ class Game {
         h('h2', {}, fish.name, h('span', { class: 'en' }, fish.en)),
         h('div', { class: 'tags' }, ...tags)),
       h('div', { class: 'stat-grid' },
-        h('div', { class: 'stat' }, '體長', h('b', {}, fmtLen(size.len))),
+        h('div', { class: 'stat' }, '體長', h('b', { class: 'count-up', 'data-to': size.len }, fmtLen(0)), newRecord ? h('small', { class: 'old-rec' }, `舊紀錄 ${fmtLen(rec.maxLen)}`) : null),
         h('div', { class: 'stat' }, '重量', h('b', {}, fmtWeight(size.weight))),
         h('div', { class: 'stat' }, '收購價', h('b', { class: 'coin' }, `🪙 ${fmt(price)}`)),
         h('div', { class: 'stat' }, '累積釣獲', h('b', {}, `${d.dex[fish.id].count} 條`))),
       h('p', {}, fish.desc),
       h('div', { class: 'acts' },
+        h('button', { class: 'btn', onclick: () => this._shareCard(fish, size, { first, newRecord, grade: info.grade }) }, '📤 漁獲卡'),
         fish.protected ? null : h('button', { class: 'btn primary', onclick: keep }, '放入漁獲箱'),
         h('button', { class: fish.protected ? 'btn primary' : 'btn', onclick: release }, fish.protected ? '拍照後放流' : '放生')));
     if (d.cooler.length >= (Perks.tool('tool_cooler') ? 80 : 40) - 2 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
     root().append(ui);
     this.catchUI = ui;
+    // 體長從 0 跳到實際數字（大魚、破紀錄時跳慢一點，製造揭曉感）
+    { const el = ui.querySelector('.count-up'), to = size.len, dur = newRecord || size.sizeClass === 'CROWN' ? 1400 : 700, t0 = performance.now();
+      const step = () => { const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtLen(Math.round(to * e * 10) / 10); if (k < 1) requestAnimationFrame(step); else if (newRecord) { el.classList.add('pop'); AudioEngine.coin(); } };
+      requestAnimationFrame(step); setTimeout(() => { if (el.isConnected && el.textContent !== fmtLen(to)) { el.textContent = fmtLen(to); if (newRecord) el.classList.add('pop'); } }, dur + 300); }
     document.body.classList.add('catching');
     this.hud.setStatus('');
     Input.unlockPointer();
+  }
+
+  // 漁獲卡：當下畫面（魚在鏡頭前）＋魚名、尺寸、地圖、日期，直式 1080×1350，可分享到 LINE／社群或下載
+  async _shareCard(fish, size, { first, newRecord, grade } = {}) {
+    const shot = this.renderer.capture(1440, 'image/jpeg', 0.92);
+    const img = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = shot; });
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0b1622'; g.fillRect(0, 0, W, H);
+    const ih = 1000, sc = Math.max(W / img.width, ih / img.height), dw = img.width * sc, dh = img.height * sc;
+    g.drawImage(img, (W - dw) / 2, (ih - dh) / 2, dw, dh);
+    const gr = g.createLinearGradient(0, ih - 260, 0, ih + 40); gr.addColorStop(0, 'rgba(11,22,34,0)'); gr.addColorStop(1, 'rgba(11,22,34,1)');
+    g.fillStyle = gr; g.fillRect(0, ih - 260, W, 300); g.fillStyle = '#0b1622'; g.fillRect(0, ih + 40, W, H - ih);
+    const r = RARITY[fish.rarity], m = this.world.map;
+    g.textBaseline = 'alphabetic'; g.font = '700 34px "Noto Sans TC", sans-serif'; g.fillStyle = r.color; g.fillText(`◆ ${r.name}${size.sizeClass === 'CROWN' ? '　👑 皇冠巨物' : ''}`, 64, ih - 70);
+    g.font = '900 92px "Noto Sans TC", sans-serif'; g.fillStyle = '#fff'; g.fillText(fish.name, 64, ih + 30);
+    g.font = '500 30px "Noto Sans TC", sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(fish.en || '', 64, ih + 80);
+    const stat = (x, lab, val) => { g.font = '500 28px "Noto Sans TC", sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(lab, x, ih + 150); g.font = '800 54px "Noto Sans TC", sans-serif'; g.fillStyle = '#fff'; g.fillText(val, x, ih + 212); };
+    stat(64, '體長', fmtLen(size.len)); stat(400, '重量', fmtWeight(size.weight)); if (grade) stat(760, '搏魚評價', grade);
+    g.font = '500 28px "Noto Sans TC", sans-serif'; g.fillStyle = 'rgba(255,255,255,.7)';
+    g.fillText(`${m.id} ${m.name}・${new Date().toLocaleDateString('zh-TW')}`, 64, H - 56);
+    g.textAlign = 'right'; g.fillStyle = '#ffcf7a'; g.font = '800 30px "Noto Sans TC", sans-serif'; g.fillText('光影垂釣 AFTERLIGHT ANGLER', W - 64, H - 56);
+    if (first || newRecord) { g.textAlign = 'center'; g.fillStyle = newRecord ? '#ff5a8a' : '#7ad8ff'; g.beginPath(); g.roundRect(W - 330, 50, 270, 72, 36); g.fill(); g.fillStyle = '#fff'; g.font = '900 34px "Noto Sans TC", sans-serif'; g.fillText(newRecord ? 'NEW RECORD' : '首次釣獲', W - 195, 98); }
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+    const file = new File([blob], `afterlight-${fish.id}-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: `我釣到了${fish.name}！`, text: `在「${m.name}」釣到 ${fmtLen(size.len)} 的${fish.name}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob);
+    const ov = h('div', { class: 'share-card', onclick: (e) => { if (e.target === ov) { ov.remove(); URL.revokeObjectURL(url); } } },
+      h('img', { src: url, alt: '漁獲卡' }),
+      h('div', { class: 'acts' }, h('a', { class: 'btn primary', href: url, download: file.name }, '下載漁獲卡'), h('button', { class: 'btn', onclick: () => { ov.remove(); URL.revokeObjectURL(url); } }, '關閉')));
+    root().append(ov);
   }
 
   _closeCatch(resume) {
@@ -489,6 +530,14 @@ class Game {
       const bonus = 500 + PLAYABLE_MAPS.indexOf(m) * 400;
       Save.addCoins(bonus);
       setTimeout(() => this.toast(`🏆 圖鑑完成「${m.name}」！稱號「${title}」＋魚王秘製餌×2＋🪙${fmt(bonus)}`, 'gold'), 600);
+    }
+    // 地圖圖鑑只差 1～3 種：提示還缺哪些、在什麼條件出現
+    if (!d.milestones.includes(key)) {
+      const miss = list.filter((f) => !d.dex[f.id]);
+      if (miss.length && miss.length <= 3) {
+        const cond = (f) => [f.time ? f.time.map((t) => TIME_NAMES[t]).join('/') : null, f.weather ? f.weather.map((w) => WEATHER_NAMES[w]).join('/') : null, f.zone !== 'any' ? ZONE_NAMES[f.zone] : null].filter(Boolean).join('・') || '任何時候';
+        setTimeout(() => this.toast(`📖 ${MAP_BY_ID[mapId].name} 圖鑑還差 ${miss.length} 種：${miss.map((f) => `${RARITY[f.rarity].name}（${cond(f)}）`).join('、')}`, 'info'), 900);
+      }
     }
     const all = dexProgress();
     if (all.got === all.total && !d.milestones.includes('all')) { d.milestones.push('all'); d.titles.push('無盡水境之主'); Save.addCoins(50000); setTimeout(() => this.toast('👑 全圖鑑制霸！稱號「無盡水境之主」', 'gold'), 1800); }

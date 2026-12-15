@@ -199,8 +199,10 @@ export class HUD {
     el.querySelector('.stam i').style.width = `${s.stamina * 100}%`;
     el.classList.toggle('surge', s.surge);
     const warn = el.querySelector('.warn');
-    warn.classList.toggle('hidden', !(s.warn || s.surge));
-    warn.textContent = s.surge ? '🔥 暴衝中！放線！' : '⚠ 暴衝預警';
+    const steer = s.side ? (s.touch ? `搖桿往${s.side > 0 ? '左' : '右'}拉竿！` : `按 ${s.side > 0 ? 'A／←' : 'D／→'} 往反方向拉竿！`) : '';
+    warn.classList.toggle('hidden', !(s.warn || s.surge || s.side || s.dive));
+    warn.textContent = s.surge ? '🔥 暴衝中！放線！' : s.warn ? '⚠ 暴衝預警' : s.side ? `${s.side > 0 ? '魚往右衝 ➡' : '⬅ 魚往左衝'}　${steer}` : '⬇ 下鑽中！按住收線撐住！';
+    warn.classList.toggle('side', !!s.side && !s.surge && !s.warn);
   }
 
   bite(on) { if (this.biteEl) this.biteEl.classList.toggle('hidden', !on); if (!on && this.mainBtn) this.mainBtn.classList.remove('flash'); }

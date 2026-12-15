@@ -21,7 +21,7 @@ const ITEMS = [
 function pickItem() { const t = ITEMS.reduce((a, b) => a + b.w, 0); let r = Math.random() * t; for (const it of ITEMS) { r -= it.w; if (r <= 0) return it; } return ITEMS[0]; }
 function itemAsFish(it) { return { id: it.id, item: it, name: it.name, en: '', rarity: 0, len: [20, 30], wt: [0.3, 1], power: 1.2, surge: 0.05, jump: 0, wary: 0, price: it.coins, look: null }; }
 import { gear } from '../data/shopItems.js';
-import { TensionGame } from './TensionGame.js';
+import { TensionGame, FIGHT_STYLES, FAIL_TIPS } from './TensionGame.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
@@ -99,6 +99,25 @@ export class FishingSystem {
   lineGear() { return gear(Save.data.gear.line); }
   bobberGear() { return gear(Save.data.gear.bobber); }
   bait() { return gear(Save.data.gear.bait); }
+
+  // 新手第一條魚：教學模式（咬得快、不會先輕咬、浮標沉久一點、搏魚很寬容）
+  get tutorial() { return (Save.data.stats.catches || 0) === 0; }
+  // 自動難度：最近的搏魚成功率低就放寬（0～0.4），新手教學固定 0.5
+  assist() {
+    if (this.tutorial) return 0.5;
+    const log = Save.data.fightLog || [];
+    if (log.length < 4) return 0.15;
+    const rate = log.reduce((a, b) => a + b, 0) / log.length;
+    return THREE.MathUtils.clamp((0.6 - rate) * 1.0, 0, 0.4);
+  }
+  _logFight(ok) { const l = (Save.data.fightLog ||= []); l.push(ok ? 1 : 0); while (l.length > 12) l.shift(); }
+  // 稀有保底：連續 6 條以上沒釣到稀有魚，稀有以上的出現率逐步提高（最多 4 倍）
+  _withPity(eff) {
+    const n = Save.data.pity || 0;
+    if (n < 6) return eff;
+    const k = Math.min(4, 1 + (n - 5) * 0.3);
+    return { ...eff, rare: (eff.rare || 1) * k };
+  }
 
   _isWater(x, z) {
     const map = this.world.map;
@@ -268,17 +287,19 @@ export class FishingSystem {
     const buff = Perks.buffs();
     const ended = Perks.consume();
     if (ended.length) setTimeout(() => this.hud.toast(`${ended.join('、')} 的效果結束了`, 'warn'), 1500);
-    const eff = { ...baitG.effect };
+    const eff = this._withPity({ ...baitG.effect });
     if (buff.rare) eff.rare = (eff.rare || 1) * buff.rare;
     if (Perks.tool('tool_umbrella') && w.weather !== 'clear') eff.rare = (eff.rare || 1) * 1.25;
     this.lastSpot = this._spotTag(to.x, to.z);
     this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...eff, rare: (eff.rare || 1) * 1.8, uncommon: (eff.uncommon || 1) * 1.4 } : eff, line: this.lineGear() });
     const itemP = (0.07 + (eff.treasure || 0) + (buff.treasure || 0)) * (Perks.has('luck') ? 2 : 1);
     this.buffNow = buff;
-    if (!this.jumpBonus && !this.perfect && Math.random() < itemP) this.fish = itemAsFish(pickItem());
+    if (!this.jumpBonus && !this.perfect && !this.tutorial && Math.random() < itemP) this.fish = itemAsFish(pickItem());
     const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1);
     this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
     this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
+    if (this.tutorial) { this.biteAt = 2.5 + Math.random() * 1.5; this.nibbles = 0; setTimeout(() => this.state === 'waiting' && this.hud.toast('🎓 教學：盯著右上角的浮標特寫，浮標沉過黃線時按「揚竿」', 'gold'), 600); }
+    else if ((Save.data.pity || 0) >= 10 && Math.random() < 0.5) setTimeout(() => this.state === 'waiting' && this.hud.toast('水面下好像有個大傢伙在徘徊…', 'info'), 1500);
     this.state = 'waiting'; this.act = null; this.sink = 0;
     this._finder();
     this.hud.pip(true);
@@ -349,7 +370,7 @@ export class FishingSystem {
   _refish(leave) {
     const w = this.world;
     if (leave) {
-      this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this.bait().effect, line: this.lineGear() });
+      this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this._withPity(this.bait().effect), line: this.lineGear() });
       this._finder();
     }
     this.biteAt = this.waitT + (leave ? 3 + Math.random() * 4 : 1.5 + Math.random() * 2);
@@ -368,7 +389,7 @@ export class FishingSystem {
     this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
     this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0));
     const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
-    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook, mods: { calm: Perks.has('calm') || !!this.buffNow?.calm, jump: Perks.has('jump'), escape: Perks.has('escape'), reel: this.buffNow?.reel || 1, net: Perks.tool('tool_net') } });
+    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook, mods: { assist: this.assist(), calm: Perks.has('calm') || !!this.buffNow?.calm, jump: Perks.has('jump'), escape: Perks.has('escape'), reel: this.buffNow?.reel || 1, net: Perks.tool('tool_net') } });
     // 刺魚瞬間：慢動作＋鏡頭衝擊＋水花＋大字
     this.game.slowmo(0.3, 0.45);
     this.game.punch(perfectHook ? 12 : 8);
@@ -379,7 +400,11 @@ export class FishingSystem {
     this.state = 'fighting';
     this.player.lookLocked = false;
     if (this.player.avatar) this.player.avatar.pose = 'fight';
-    this.hud.setStatus(this.game.input.isTouch ? '按住「收線」拉近，張力過高時放開！' : '按住左鍵／空白鍵收線，張力變紅就放開！');
+    const sty = FIGHT_STYLES[this.tg.style];
+    const steerTip = this.game.input.isTouch ? '搖桿' : 'A／D 鍵';
+    this.hud.setStatus(this.fish.item ? (this.game.input.isTouch ? '按住「收線」拉近，張力過高時放開！' : '按住左鍵／空白鍵收線，張力變紅就放開！')
+      : `【${sty.name}】${sty.tip.replace('搖桿', steerTip)}`);
+    if (this.tutorial) setTimeout(() => this.state === 'fighting' && this.hud.toast('🎓 按住「收線」把魚拉近；指針跑進紅色就放開，等它降下來再按', 'gold'), 900);
     this.hud.setActions('fight'); this.hud.canReel(false);
     // 以咬鉤點為起點的掙扎方向
     this.fightDir = _b.copy(this.bobPos).sub(this.player.worldPos(_a)).setY(0).normalize().clone();
@@ -401,9 +426,32 @@ export class FishingSystem {
   }
 
   // ---------- 每影格 ----------
+  // 傳說魚出沒預兆：這張地圖的傳說魚出沒條件（時段＋天氣）剛好成立時，提示一次（同一天同一時段只提示一次）
+  _legendOmen() {
+    const w = this.world, d = Save.data;
+    const tc = timeClass(w.time);
+    for (const f of fishOfMap(w.map.id)) {
+      if (f.rarity !== 4 || f.special) continue;
+      if (f.time && !f.time.includes(tc)) continue;
+      if (f.weather && !f.weather.includes(w.weather)) continue;
+      if (!f.time && !f.weather) continue;
+      const key = `${f.id}:${new Date().toDateString()}:${tc}:${w.weather}`;
+      if ((d.legendSeen ||= {})[f.id] === key) continue;
+      d.legendSeen[f.id] = key; Save.save();
+      const caught = !!d.dex[f.id];
+      const zone = f.zone !== 'any' ? `，牠喜歡待在${({ deep: '深水區', pool: '深潭', reef: '礁緣', wreck: '沉船旁', rapids: '瀑布水花區', shallow: '淺灘', hole: '冰洞', vent: '熱泉口', roots: '盤根區', cloud: '雲海' })[f.zone] || '特別的水域'}` : '';
+      this.hud.toast(`🌟 傳說預兆：${caught ? f.name : '傳說中的魚王'}現在可能出沒${zone}！`, 'gold');
+      AudioEngine.fanfare?.(2);
+      for (let k = 0; k < 4; k++) setTimeout(() => { const h = this.hotspots[k % this.hotspots.length]; if (h) w.ripples?.spawn(h.x, w.waterLevel, h.z, 4, 2.4, 0.9); }, k * 500);
+      return;
+    }
+  }
+
   update(dt, input) {
     this.t += dt;
     const w = this.world;
+    this._omenT = (this._omenT ?? 4) - dt;
+    if (this._omenT <= 0) { this._omenT = 5; if (this.state === 'idle' || this.state === 'waiting') this._legendOmen(); }
     // 氣泡圈移動
     for (const h of this.hotspots) { h.t -= dt; if (h.t <= 0) this._moveHotspot(h); }
     // 跳魚事件
@@ -495,7 +543,8 @@ export class FishingSystem {
           if (this.nibbles > 0) { this.nibbles--; this.act = { type: 'nibble', t: 0, dur: 0.3 + Math.random() * 0.35, depth: 0.12 + Math.random() * 0.22 }; AudioEngine.nibble(); Haptics.nibble(); }
           else {
             const strong = THREE.MathUtils.clamp(this.fish.power / 10, 0, 1);
-            this.act = { type: 'bite', t: 0, depth: 0.62 + Math.random() * 0.25 + strong * 0.15, hold: (1.0 + Math.random() * 0.9 + bob.window * 2.5) * (1 - (this.fish.wary || 0) * 0.3), tug: Math.random() * 6 };
+            this.act = { type: 'bite', t: 0, depth: 0.62 + Math.random() * 0.25 + strong * 0.15, hold: (1.0 + Math.random() * 0.9 + bob.window * 2.5) * (1 - (this.fish.wary || 0) * 0.3) * (this.tutorial ? 2.2 : 1 + this.assist() * 0.6), tug: Math.random() * 6 };
+            if (this.tutorial) this.hud.toast('🎓 就是現在！按「揚竿」', 'gold');
             w.ripples.spawn(this.bobPos.x, w.waterLevel, this.bobPos.z, 1.0, 0.7, 0.45);
             if (Perks.tool('tool_bell')) setTimeout(() => AudioEngine.bell?.(), 150);
           }
@@ -527,7 +576,9 @@ export class FishingSystem {
       }
       case 'fighting': {
         const tg = this.tg;
-        tg.update(dt, input.primary);
+        const mv = input.readMove ? input.readMove() : { x: 0 };
+        const kb = input.keys ? (input.keys.has('ArrowRight') ? 1 : 0) - (input.keys.has('ArrowLeft') ? 1 : 0) : 0;
+        tg.update(dt, input.primary, THREE.MathUtils.clamp(mv.x + kb, -1, 1));
         for (const e of tg.events) this._onFightEvent(e);
         tg.events.length = 0;
         AudioEngine.setReel(input.primary ? 0.5 + this.reel().speed * 0.3 : 0);
@@ -535,7 +586,7 @@ export class FishingSystem {
         // 評價統計：張力停在綠色甜蜜區（45%～85%）的時間比例
         this.fstat.total += dt; if (tg.tension >= 0.45 && tg.tension <= 0.85) this.fstat.sweet += dt;
         this.game.fovZoom = 3 + Math.min(1, tg.tension) * 5 + (tg.surge > 0 ? 3 : 0);
-        this.hud.tension({ tension: tg.tension, stamina: tg.stamina, distance: tg.distance, surge: tg.surge > 0, warn: tg.surgeWarn > 0, max: tg.maxDistance });
+        this.hud.tension({ tension: tg.tension, stamina: tg.stamina, distance: tg.distance, surge: tg.surge > 0, warn: tg.surgeWarn > 0, max: tg.maxDistance, side: tg.side?.dir || 0, dive: !!tg.dive, touch: this.game.input.isTouch });
         // 魚的位置
         const p = this.player.worldPos(_a);
         const side = new THREE.Vector3(-this.fightDir.z, 0, this.fightDir.x);
@@ -582,14 +633,21 @@ export class FishingSystem {
       case 'jump': h.qte(e.dir); this.jumpAnim = 1.0; AudioEngine.jump(); Haptics.jump(); this.game.slowmo(0.45, 0.9); this.game.punch(7); if (this.shadowFish) { const g = this.shadowFish.group.position; this.world.splashes.burst(g.x, this.world.waterLevel, g.z, 40, 3.5); } break;
       case 'jumpOk': h.qte(null); h.toast('漂亮！壓竿成功', 'ok'); this.fstat.jumpOk++; break;
       case 'jumpFail': this.fstat.jumpFail++; h.qte(null); h.toast(e.escape ? '洗鰓甩鉤…' : '壓竿失敗！魚恢復了體力', 'warn'); break;
+      case 'side': AudioEngine.surgeWarn(); Haptics.surgeWarn(); this.player.shake = Math.max(this.player.shake, 0.03); break;
+      case 'sideOk': h.toast('擋住了！魚的體力下降', 'ok'); this.fstat.jumpOk++; Haptics.hook(false); break;
+      case 'sideFail': this.fstat.jumpFail++; if (!e.escape) h.toast('被魚拉走一大段…往反方向拉竿才擋得住', 'warn'); break;
+      case 'dive': h.toast('⬇ 魚往底下鑽！按住收線撐住！', 'danger'); Haptics.surge(); this.player.shake = Math.max(this.player.shake, 0.03); break;
+      case 'diveOk': h.toast('把牠拉離障礙物了！', 'ok'); this.fstat.jumpOk++; break;
     }
   }
 
   _fightEnd(result) {
     AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
     this.hud.tension(null); this.hud.qte(null);
+    if (!this.fish.item) this._logFight(result === 'caught');
     if (result === 'caught') {
       const fish = this.fish, size = this.size;
+      if (!fish.item) Save.data.pity = fish.rarity >= 2 ? 0 : (Save.data.pity || 0) + 1;
       this.bobber.visible = false; this.line.visible = false;
       this._removeShadow();
       this.state = 'catch';
@@ -616,7 +674,10 @@ export class FishingSystem {
     } else {
       Haptics.stop(); if (result !== 'snap') Haptics.escape(); this.game.fovZoom = 0;
       if (result === 'snap') { AudioEngine.snap(); this.hud.toast('啪！釣線斷了…張力太高', 'danger'); Haptics.snap(); }
-      else { AudioEngine.escape(); this.hud.toast(this.tg.slackTime > 2 ? '線太鬆，魚脫鉤了…' : '魚跑掉了…', 'warn'); }
+      else { AudioEngine.escape(); this.hud.toast({ slack: '線太鬆，魚脫鉤了…', snag: '魚鑽進障礙物，線磨斷了…', side: '魚橫衝掙脫了…', jump: '洗鰓甩鉤，魚跑了…', runaway: '魚游太遠，拉不回來了…' }[this.tg.reason] || '魚跑掉了…', 'warn'); }
+      const tip = FAIL_TIPS[this.tg.reason];
+      if (tip && !this.fish.item) setTimeout(() => this.hud.toast('💡 ' + tip, 'info'), 2600);
+      Save.save();
       const r = RARITY[this.fish.rarity];
       if (this.game.streak >= 2) setTimeout(() => this.hud.toast('連續釣獲中斷了…', 'warn'), 2400);
       this.game.streak = 0; this.hud.streak(0);
