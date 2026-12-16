@@ -17,31 +17,52 @@ export async function openCooking(game) {
   d.cook ||= {};
   const pool = [...d.cooler.map((c, i) => ({ c, from: 'cooler', i })), ...d.aquarium.map((c, i) => ({ c, from: 'aquarium', i }))];
   let pick = pool[0] || null, season = SEASONINGS[0];
-  const { wrap, body } = panel({ title: '營火烤魚', onClose: () => { wrap.remove(); game.lobby?.refreshProfile?.(); }, wide: true });
-  const draw = () => {
-    body.innerHTML = '';
-    if (!pool.length) { body.append(h('p', { class: 'muted' }, '漁獲箱和水族箱都是空的。先去釣幾條魚回來烤吧！')); return; }
-    body.append(h('p', { class: 'muted', style: { margin: '0 0 10px', fontSize: '13px' } }, '挑一條魚、選好調味料，到營火邊烤出金黃酥脆的完美烤魚。烤好可以自己吃（獲得釣魚加持）或賣給小吃攤。'));
-    const list = h('div', { class: 'cook-pick' });
-    pool.forEach((p) => {
-      const f = FISH_BY_ID[p.c.id]; const src = skinIcon(f.id);
-      list.append(h('button', { class: 'cook-fish' + (pick === p ? ' on' : ''), onclick: () => { pick = p; draw(); } },
-        src ? h('img', { src, alt: '' }) : h('div', { class: 'emo' }, '🐟'),
-        h('b', {}, f.name), h('small', { style: { color: RARITY[f.rarity].color } }, `${RARITY[f.rarity].name}・${fmtLen(p.c.len)}`),
-        h('small', { class: 'muted' }, p.from === 'cooler' ? '漁獲箱' : '水族箱')));
-    });
-    body.append(list);
-    const srow = h('div', { class: 'cook-season' }, h('span', { class: 'muted' }, '調味料'));
-    SEASONINGS.forEach((c) => {
-      const n = stockOf(d, c);
-      srow.append(h('button', { class: 'cook-s' + (season === c ? ' on' : ''), disabled: n <= 0, onclick: () => { season = c; draw(); } },
-        h('img', { src: `${BASE}shop/${c.id}.webp`, alt: '', onerror: (e) => { e.target.remove(); } }), h('span', {}, c.name), h('small', {}, n === Infinity ? '∞' : `×${n}`), c.mult > 1 ? h('em', {}, `+${Math.round((c.mult - 1) * 100)}%`) : null));
-    });
-    body.append(srow);
-    body.append(h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '12px' } },
-      h('button', { class: 'btn primary', disabled: !pick, onclick: () => { wrap.remove(); grill(game, pick, season); } }, h('img', { class: 'bi', src: `${import.meta.env.BASE_URL}ui/icon_cook.webp`, alt: '' }), '開始烤魚')));
+  const { wrap, body, panel: pnl } = panel({ title: '營火烤魚', onClose: () => { wrap.remove(); game.lobby?.refreshProfile?.(); }, wide: true });
+  if (!pool.length) {
+    body.append(h('p', { class: 'muted' }, '漁獲箱和水族箱都是空的。先去釣幾條魚回來烤吧！'));
+    root().append(wrap); return;
+  }
+  // 固定在面板底部的開始列：不管清單捲到哪都看得到「開始烤魚」
+  const sumImg = h('div', { class: 'cf-thumb' });
+  const sumTxt = h('div', { class: 'cf-txt' });
+  const startBtn = h('button', { class: 'btn primary cook-start', onclick: () => { if (!pick) return; wrap.remove(); grill(game, pick, season); } },
+    h('img', { class: 'bi', src: `${BASE}ui/icon_cook.webp`, alt: '' }), '開始烤魚');
+  const foot = h('div', { class: 'cook-foot' }, sumImg, sumTxt, startBtn);
+  const refresh = () => {
+    body.querySelectorAll('.cook-fish').forEach((el) => el.classList.toggle('on', el._p === pick));
+    body.querySelectorAll('.cook-s').forEach((el) => el.classList.toggle('on', el._c === season));
+    const f = pick && FISH_BY_ID[pick.c.id];
+    sumImg.innerHTML = '';
+    if (f) { const src = skinIcon(f.id); sumImg.append(src ? h('img', { src, alt: '' }) : h('span', {}, '🐟')); }
+    sumTxt.innerHTML = '';
+    sumTxt.append(h('b', {}, f ? `${f.name}・${fmtLen(pick.c.len)}` : '還沒選魚'), h('small', {}, `調味：${season.name}${season.mult > 1 ? `（售價 +${Math.round((season.mult - 1) * 100)}%）` : ''}`));
+    startBtn.disabled = !pick;
   };
-  draw();
+  body.append(h('p', { class: 'muted', style: { margin: '0 0 10px', fontSize: '13px' } }, '挑一條魚、選好調味料，按下方「開始烤魚」到營火邊烤。烤好可以自己吃（獲得釣魚加持）或賣給小吃攤。'));
+  body.append(h('div', { class: 'cook-step' }, h('i', {}, '1'), '挑一條魚'));
+  const list = h('div', { class: 'cook-pick' });
+  pool.forEach((p) => {
+    const f = FISH_BY_ID[p.c.id]; const src = skinIcon(f.id);
+    const el = h('button', { class: 'cook-fish', onclick: () => { pick = p; refresh(); } },
+      src ? h('img', { src, alt: '' }) : h('div', { class: 'emo' }, '🐟'),
+      h('b', {}, f.name), h('small', { style: { color: RARITY[f.rarity].color } }, `${RARITY[f.rarity].name}・${fmtLen(p.c.len)}`),
+      h('small', { class: 'muted' }, p.from === 'cooler' ? '漁獲箱' : '水族箱'));
+    el._p = p;
+    list.append(el);
+  });
+  body.append(list);
+  body.append(h('div', { class: 'cook-step' }, h('i', {}, '2'), '選調味料'));
+  const srow = h('div', { class: 'cook-season' });
+  SEASONINGS.forEach((c) => {
+    const n = stockOf(d, c);
+    const el = h('button', { class: 'cook-s', disabled: n <= 0, onclick: () => { season = c; refresh(); } },
+      h('img', { src: `${BASE}shop/${c.id}.webp`, alt: '' , onerror: (e) => { e.target.remove(); } }), h('span', {}, c.name), h('small', {}, n === Infinity ? '∞' : `×${n}`), c.mult > 1 ? h('em', {}, `+${Math.round((c.mult - 1) * 100)}%`) : null);
+    el._c = c;
+    srow.append(el);
+  });
+  body.append(srow);
+  pnl.append(foot);
+  refresh();
   root().append(wrap);
 }
 

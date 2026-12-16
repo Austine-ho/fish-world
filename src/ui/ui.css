@@ -364,6 +364,19 @@ body.catching .hud-top-left, body.catching .hud-touch, body.catching .hud-status
 .cook-s.on { border-color: var(--accent); background: rgba(255,207,122,.15); }
 .cook-s:disabled { opacity: .35; }
 .cook-s small { color: var(--muted); } .cook-s em { color: #ffd76a; font-style: normal; font-size: 11px; }
+.cook-step { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-weight: 700; font-size: 14px; }
+.cook-step i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #2a1a08; font-style: normal; font-size: 13px; }
+.cook-pick + .cook-step { margin-top: 14px; }
+.cook-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--stroke); background: rgba(30, 18, 8, .55); }
+.cook-foot .cf-thumb { width: 64px; height: 40px; display: grid; place-items: center; }
+.cook-foot .cf-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cook-foot .cf-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cook-foot .cf-txt b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cook-foot .cf-txt small { color: var(--muted); font-size: 12px; }
+.cook-start { font-size: 18px; padding: 12px 28px; border-radius: 999px; gap: 8px; animation: cookGlow 1.6s ease-in-out infinite; }
+.cook-start .bi { width: 26px; height: 26px; }
+.cook-start:disabled { animation: none; }
+@keyframes cookGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 160, 60, .55); transform: scale(1); } 50% { box-shadow: 0 0 22px 6px rgba(255, 140, 40, .55); transform: scale(1.04); } }
 .cook-game { position: absolute; inset: 0; z-index: 8; overflow: hidden; background: #120a06; pointer-events: auto; animation: fadein .4s; }
 .cg-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 85%, #6a2a08 0, #1a0c06 55%, #06070c 100%) center/cover; background-size: cover; background-position: center 70%; }
 .cg-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
