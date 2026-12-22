@@ -6,6 +6,8 @@ import { Haptics } from '../core/Haptics.js';
 import { FISH_BY_ID, RARITY } from '../data/fishDatabase.js';
 import { COOK_ITEMS } from '../data/shopItems.js';
 import { loadSkins, skinIcon } from '../world/FishSkins.js';
+import { fishLabel, variantFilter } from '../gameplay/Seasons.js';
+import { Progress } from '../gameplay/Progress.js';
 
 const BASE = import.meta.env.BASE_URL;
 const SEASONINGS = COOK_ITEMS.filter((c) => !c.permanent);
@@ -33,9 +35,9 @@ export async function openCooking(game) {
     body.querySelectorAll('.cook-s').forEach((el) => el.classList.toggle('on', el._c === season));
     const f = pick && FISH_BY_ID[pick.c.id];
     sumImg.innerHTML = '';
-    if (f) { const src = skinIcon(f.id); sumImg.append(src ? h('img', { src, alt: '' }) : h('span', {}, '🐟')); }
+    if (f) { const src = skinIcon(f.id); sumImg.append(src ? h('img', { src, alt: '', style: { filter: variantFilter(pick.c.v) } }) : h('span', {}, '🐟')); }
     sumTxt.innerHTML = '';
-    sumTxt.append(h('b', {}, f ? `${f.name}・${fmtLen(pick.c.len)}` : '還沒選魚'), h('small', {}, `調味：${season.name}${season.mult > 1 ? `（售價 +${Math.round((season.mult - 1) * 100)}%）` : ''}`));
+    sumTxt.append(h('b', {}, f ? `${fishLabel(pick.c)}・${fmtLen(pick.c.len)}` : '還沒選魚'), h('small', {}, `調味：${season.name}${season.mult > 1 ? `（售價 +${Math.round((season.mult - 1) * 100)}%）` : ''}`));
     startBtn.disabled = !pick;
   };
   body.append(h('p', { class: 'muted', style: { margin: '0 0 10px', fontSize: '13px' } }, '挑一條魚、選好調味料，按下方「開始烤魚」到營火邊烤。烤好可以自己吃（獲得釣魚加持）或賣給小吃攤。'));
@@ -44,8 +46,8 @@ export async function openCooking(game) {
   pool.forEach((p) => {
     const f = FISH_BY_ID[p.c.id]; const src = skinIcon(f.id);
     const el = h('button', { class: 'cook-fish', onclick: () => { pick = p; refresh(); } },
-      src ? h('img', { src, alt: '' }) : h('div', { class: 'emo' }, '🐟'),
-      h('b', {}, f.name), h('small', { style: { color: RARITY[f.rarity].color } }, `${RARITY[f.rarity].name}・${fmtLen(p.c.len)}`),
+      src ? h('img', { src, alt: '', style: { filter: variantFilter(p.c.v) } }) : h('div', { class: 'emo' }, '🐟'),
+      h('b', {}, fishLabel(p.c)), h('small', { style: { color: RARITY[f.rarity].color } }, `${RARITY[f.rarity].name}・${fmtLen(p.c.len)}`),
       h('small', { class: 'muted' }, p.from === 'cooler' ? '漁獲箱' : '水族箱'));
     el._p = p;
     list.append(el);
@@ -169,6 +171,8 @@ function grill(game, pick, season) {
     d.stats.dishes = (d.stats.dishes || 0) + 1;
     if (stars === 3) d.stats.perfectDishes = (d.stats.perfectDishes || 0) + 1;
     Save.save();
+    Progress.xp(game, 10 + stars * 8, '烤魚');
+    Progress.check(game);
     stars >= 2 ? AudioEngine.fanfare(stars === 3 ? 3 : 1) : AudioEngine.escape();
     const mealId = stars === 3 ? 'meal_perfect' : stars === 2 ? (season.buff === 'reel' ? 'meal_chili' : 'meal_good') : null;
     const res = h('div', { class: 'cg-result glass' },

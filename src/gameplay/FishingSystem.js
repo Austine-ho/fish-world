@@ -12,15 +12,14 @@ import { buildBobber, BOB_H, MARK_SINK } from '../world/Bobbers.js';
 import { Haptics } from '../core/Haptics.js';
 
 // 撈到的雜物／寶物（取代魚，張力戰很輕鬆）
-const ITEMS = [
-  { id: 'item_bottle', name: '漂流瓶', icon: '🍾', coins: 80, w: 4, tips: ['櫻花鉤吻鮭只在起霧的清晨出現，而且會躲在深潭附近。', '下雨的深夜，鰻魚會離開石縫四處遊蕩。', '瀑布下的白色水花區，香魚和爬岩鰍最多。', '看到魚跳出水面時，趕快往那裡拋竿！', '黃昏時深潭的鯰魚會開始覓食。'] },
-  { id: 'item_boot', name: '舊雨靴', icon: '🥾', coins: 5, w: 5, desc: '不知道是誰掉的，裡面住著一隻小蝦。' },
-  { id: 'item_lure', name: '前人遺失的路亞', icon: '🪝', coins: 150, w: 2, desc: '一顆保存得還不錯的手工木頭路亞，可以賣個好價錢。' },
-  { id: 'item_chest', name: '生鏽的小鐵盒', icon: '🧰', coins: 600, w: 0.6, desc: '打開一看，裡面是一疊用油紙包好的舊硬幣！' },
-];
-function pickItem() { const t = ITEMS.reduce((a, b) => a + b.w, 0); let r = Math.random() * t; for (const it of ITEMS) { r -= it.w; if (r <= 0) return it; } return ITEMS[0]; }
+// 寶物清單在 data/story.js（寶物圖鑑）；漂流瓶裡可能是釣魚小提示，也可能是瓶中信
+const BOTTLE_TIPS = ['櫻花鉤吻鮭只在起霧的清晨出現，而且會躲在深潭附近。', '下雨的深夜，鰻魚會離開石縫四處遊蕩。', '瀑布下的白色水花區，香魚和爬岩鰍最多。', '看到魚跳出水面時，趕快往那裡拋竿！', '黃昏時深潭的鯰魚會開始覓食。'];
+const ITEMS = TREASURES.map((t) => (t.id === 'item_bottle' ? { ...t, tips: BOTTLE_TIPS } : t));
+function pickItem(mapId) { const pool = ITEMS.filter((it) => !it.maps || it.maps.includes(mapId)); const t = pool.reduce((a, b) => a + b.w, 0); let r = Math.random() * t; for (const it of pool) { r -= it.w; if (r <= 0) return it; } return pool[0]; }
 function itemAsFish(it) { return { id: it.id, item: it, name: it.name, en: '', rarity: 0, len: [20, 30], wt: [0.3, 1], power: 1.2, surge: 0.05, jump: 0, wary: 0, price: it.coins, look: null }; }
 import { gear } from '../data/shopItems.js';
+import { TREASURES } from '../data/story.js';
+import { seasonFish } from './Seasons.js';
 import { TensionGame, FIGHT_STYLES, FAIL_TIPS } from './TensionGame.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -114,10 +113,15 @@ export class FishingSystem {
   // 稀有保底：連續 6 條以上沒釣到稀有魚，稀有以上的出現率逐步提高（最多 4 倍）
   _withPity(eff) {
     const n = Save.data.pity || 0;
+    // 自然事件（流星雨、滿月）也在這裡加成
+    const em = this.game.events?.mods() || {};
+    if (em.rare || em.legend) eff = { ...eff, rare: (eff.rare || 1) * (em.rare || 1), legend: (eff.legend || 1) * (em.legend || 1) };
     if (n < 6) return eff;
     const k = Math.min(4, 1 + (n - 5) * 0.3);
     return { ...eff, rare: (eff.rare || 1) * k };
   }
+  // 當季魚出現率 ×3
+  _boost() { const f = seasonFish(this.world.map.id); return f ? { [f.id]: 3 } : null; }
 
   _isWater(x, z) {
     const map = this.world.map;
@@ -291,11 +295,11 @@ export class FishingSystem {
     if (buff.rare) eff.rare = (eff.rare || 1) * buff.rare;
     if (Perks.tool('tool_umbrella') && w.weather !== 'clear') eff.rare = (eff.rare || 1) * 1.25;
     this.lastSpot = this._spotTag(to.x, to.z);
-    this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...eff, rare: (eff.rare || 1) * 1.8, uncommon: (eff.uncommon || 1) * 1.4 } : eff, line: this.lineGear() });
+    this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth, spotTag: this.lastSpot, perfect: this.perfect || this.jumpBonus, bait: this.jumpBonus ? { ...eff, rare: (eff.rare || 1) * 1.8, uncommon: (eff.uncommon || 1) * 1.4 } : eff, line: this.lineGear(), boost: this._boost() });
     const itemP = (0.07 + (eff.treasure || 0) + (buff.treasure || 0)) * (Perks.has('luck') ? 2 : 1);
     this.buffNow = buff;
-    if (!this.jumpBonus && !this.perfect && !this.tutorial && Math.random() < itemP) this.fish = itemAsFish(pickItem());
-    const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1);
+    if (!this.jumpBonus && !this.perfect && !this.tutorial && Math.random() < itemP) this.fish = itemAsFish(pickItem(w.map.id));
+    const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1) * (this.game.events?.mods().wait ?? 1);
     this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
     this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
     if (this.tutorial) { this.biteAt = 2.5 + Math.random() * 1.5; this.nibbles = 0; setTimeout(() => this.state === 'waiting' && this.hud.toast('🎓 教學：盯著右上角的浮標特寫，浮標沉過黃線時按「揚竿」', 'gold'), 600); }
@@ -430,7 +434,7 @@ export class FishingSystem {
   _refish(leave) {
     const w = this.world;
     if (leave) {
-      this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this._withPity(this.bait().effect), line: this.lineGear() });
+      this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this._withPity(this.bait().effect), line: this.lineGear(), boost: this._boost() });
       this._finder();
     }
     this.biteAt = this.waitT + (leave ? 3 + Math.random() * 4 : 1.5 + Math.random() * 2);
@@ -447,7 +451,7 @@ export class FishingSystem {
     AudioEngine.hookSet(perfectHook);
     Haptics.hook(perfectHook);
     this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
-    this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0));
+    this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0) + (seasonFish(this.world.map.id)?.id === this.fish.id ? 0.15 : 0));
     const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
     this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook, mods: { assist: this.assist(), calm: Perks.has('calm') || !!this.buffNow?.calm, jump: Perks.has('jump'), escape: Perks.has('escape'), reel: this.buffNow?.reel || 1, net: Perks.tool('tool_net') } });
     // 刺魚瞬間：慢動作＋鏡頭衝擊＋水花＋大字

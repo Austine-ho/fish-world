@@ -8,6 +8,8 @@ import { FISH_BY_ID, RARITY, SIZE_NAMES, growFish } from '../data/fishDatabase.j
 import { HOME_ITEMS, TANK_CAP } from '../data/shopItems.js';
 import { createFish } from '../world/FishEntity.js';
 import { loadSkins, skinIcon } from '../world/FishSkins.js';
+import { fishLabel, variantFilter, VARIANTS } from '../gameplay/Seasons.js';
+import { MAP_BY_ID } from '../world/MapRegistry.js';
 import { WS } from '../shaders/common.glsl.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -143,7 +145,7 @@ export function openHome(game) {
   function fishScale(c) { return THREE.MathUtils.clamp(0.16 + Math.sqrt(c.len / 100) * 0.45, 0.2, 0.9) * (dims.W / 3); }
   function addFish(c) {
     const f = FISH_BY_ID[c.id]; if (!f?.look) return;
-    const e = createFish(f, { preview: true }); e.setSwim(5, 0.06);
+    const e = createFish(f, { preview: true, variant: c.v }); e.setSwim(5, 0.06);
     const s = fishScale(c); e.group.scale.setScalar(s);
     const b = bounds(s);
     e.group.position.set(THREE.MathUtils.randFloat(b.x0, b.x1), THREE.MathUtils.randFloat(b.y0, b.y1), THREE.MathUtils.randFloat(b.z0, b.z1));
@@ -253,6 +255,7 @@ export function openHome(game) {
       h('button', { class: 'btn small primary', onclick: () => dropFood(foodSel, fishes) }, h('img', { class: 'bi', src: `${BASE}shop/food_flakes.webp`, alt: '' }), '全部餵'),
       h('button', { class: 'btn small', onclick: openStock }, h('img', { class: 'bi', src: `${BASE}ui/icon_cooler.webp`, alt: '' }), '放魚／管理'),
       h('button', { class: 'btn small', onclick: openDecor }, h('img', { class: 'bi', src: `${BASE}shop/decor_coral.webp`, alt: '' }), '裝飾'),
+      h('button', { class: 'btn small', onclick: openPrints }, '🖼 魚拓牆'),
       ...(H.level < 3 ? [h('button', { class: 'btn small', onclick: upgrade }, h('img', { class: 'bi', src: `${BASE}shop/aqua_lv3.webp`, alt: '' }), '升級魚缸')] : []),
       h('button', { class: 'btn small', onclick: (e) => { e.stopPropagation(); viewMode = true; ui.classList.add('hide'); game.toast('觀賞模式：點一下畫面回來'); } }, h('img', { class: 'bi', src: `${BASE}ui/icon_view.webp`, alt: '' }), '觀賞'),
       h('button', { class: 'btn small', onclick: async () => { if (opening || document.querySelector('.panel-wrap')) return; opening = true; try { const { openShop } = await import('./ShopUI.js'); if (wrap.isConnected && !document.querySelector('.panel-wrap')) openShop(game, 'aqua'); } finally { opening = false; } } }, h('img', { class: 'bi', src: `${BASE}ui/icon_shop.webp`, alt: '' }), '商店'));
@@ -267,8 +270,8 @@ export function openHome(game) {
     const left = hungry(c) ? 0 : Math.ceil((FEED_CD - (Date.now() - c.fed)) / 1000);
     card.style.display = '';
     card.innerHTML = '';
-    card.append(h('div', { class: 'hc-top' }, skinIcon(c.id) ? h('img', { src: skinIcon(c.id), alt: '' }) : null,
-      h('div', {}, h('span', { class: 'badge', style: { background: r.color, color: '#111' } }, r.name), h('h3', {}, f.name), h('div', { class: 'muted' }, `${SIZE_NAMES[c.size] || c.size}・${fmtLen(c.len)}・${c.weight} kg`))),
+    card.append(h('div', { class: 'hc-top' }, skinIcon(c.id) ? h('img', { src: skinIcon(c.id), alt: '', style: { filter: variantFilter(c.v) } }) : null,
+      h('div', {}, h('span', { class: 'badge', style: { background: r.color, color: '#111' } }, r.name), h('h3', {}, fishLabel(c)), h('div', { class: 'muted' }, `${SIZE_NAMES[c.size] || c.size}・${fmtLen(c.len)}・${c.weight} kg`))),
       h('div', { class: 'hc-stat' }, h('span', {}, '成長'), h('b', {}, c.len0 ? `${fmtLen(c.len0)} → ${fmtLen(c.len)}（+${growPct}%）` : '剛搬進來')),
       h('div', { class: 'hc-stat' }, h('span', {}, '目前價值'), h('b', { class: 'coin' }, `🪙 ${fmt(c.price)}`)),
       h('div', { class: 'hc-stat' }, h('span', {}, '狀態'), h('b', {}, left ? `吃飽了（${left} 秒後會餓）` : '肚子餓了，可以餵')),
@@ -285,7 +288,7 @@ export function openHome(game) {
     const body = h('div', { class: 'hs-body' }); s.append(body); ui.append(s);
     const draw = () => { body.innerHTML = ''; build(body, draw); }; draw(); return draw;
   }
-  const row = (c, btns) => { const f = FISH_BY_ID[c.id] || { name: c.id }; return h('div', { class: 'hs-row' }, skinIcon(c.id) ? h('img', { src: skinIcon(c.id), alt: '' }) : h('span', {}, '🐟'), h('div', { class: 'grow' }, h('b', {}, f.name), h('small', { class: 'muted' }, ` ${fmtLen(c.len)}${c.len0 ? `（原 ${fmtLen(c.len0)}）` : ''}`)), h('span', { class: 'coin' }, `🪙 ${fmt(c.price)}`), ...btns); };
+  const row = (c, btns) => { return h('div', { class: 'hs-row' }, skinIcon(c.id) ? h('img', { src: skinIcon(c.id), alt: '', style: { filter: variantFilter(c.v) } }) : h('span', {}, '🐟'), h('div', { class: 'grow' }, h('b', {}, fishLabel(c)), h('small', { class: 'muted' }, ` ${fmtLen(c.len)}${c.len0 ? `（原 ${fmtLen(c.len0)}）` : ''}`)), h('span', { class: 'coin' }, `🪙 ${fmt(c.price)}`), ...btns); };
   function openStock() {
     drawList = sheet('放魚進魚缸／管理', (b, draw) => {
       const cap = TANK_CAP[H.level];
@@ -298,6 +301,26 @@ export function openHome(game) {
         if (d.aquarium.length >= cap) { game.toast(H.level < 3 ? '魚缸滿了！升級魚缸可以養更多' : '魚缸滿了'); return; }
         d.cooler.splice(d.cooler.indexOf(c), 1); c.seen = Date.now(); d.aquarium.push(c); lastFish = [...d.aquarium]; Save.save(); addFish(c); AudioEngine.splash?.(0.3); drawHead(); draw();
       } }, '放進魚缸')])));
+    });
+  }
+  // 魚拓牆：破紀錄、首次、變種、皇冠、史詩以上的魚可以在釣到時做成魚拓
+  function openPrints() {
+    sheet(`魚拓牆（${(d.prints || []).length}）`, (b, draw) => {
+      const list = d.prints || [];
+      if (!list.length) { b.append(h('p', { class: 'muted' }, '還沒有魚拓。釣到首次、破紀錄、皇冠巨物、變種或史詩以上的魚時，按「🖼 魚拓」就會掛在這裡。')); return; }
+      const wall = h('div', { class: 'print-wall' });
+      [...list].reverse().forEach((p) => {
+        const f = FISH_BY_ID[p.id]; if (!f) return;
+        const src = skinIcon(p.id);
+        wall.append(h('div', { class: 'print' },
+          src ? h('img', { src, alt: '' }) : h('div', { class: 'print-emo' }, '🐟'),
+          h('div', { class: 'print-name' }, `${p.v && VARIANTS[p.v] ? VARIANTS[p.v].name : ''}${f.name}`),
+          h('div', { class: 'print-meta' }, `${fmtLen(p.len)}・${p.weight} kg${p.crown ? '・👑' : ''}`),
+          h('div', { class: 'print-meta' }, `${MAP_BY_ID[p.map]?.name || ''}・${new Date(p.date).toLocaleDateString('zh-TW')}`),
+          h('div', { class: 'print-seal' }, (d.playerName || '釣').slice(0, 2)),
+          h('button', { class: 'print-del', title: '拿下來', onclick: () => confirmBox(`把「${f.name}」的魚拓拿下來？拿下後就沒有了。`, () => { d.prints.splice(d.prints.indexOf(p), 1); Save.save(); draw(); }, '拿下來') }, '✕')));
+      });
+      b.append(wall);
     });
   }
   function openDecor() {

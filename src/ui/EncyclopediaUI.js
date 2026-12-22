@@ -7,6 +7,7 @@ import { FIGHT_STYLES, fightStyle } from '../gameplay/TensionGame.js';
 import { PLAYABLE_MAPS, MAP_BY_ID } from '../world/MapRegistry.js';
 import { createFish } from '../world/FishEntity.js';
 import { skinIcon, loadSkins, getSkin } from '../world/FishSkins.js';
+import { VARIANTS, VARIANT_KEYS, seasonFish, season, SEASON_ICON } from '../gameplay/Seasons.js';
 
 // 共用預覽渲染器（避免重複建立 WebGL context）
 let preview = null;
@@ -39,12 +40,12 @@ export function mountPreview(host, species, opts = {}) {
   }
   _mount(host, species, opts);
 }
-function _mount(host, species, { silhouette = false, autoRotate = true } = {}) {
+function _mount(host, species, { silhouette = false, autoRotate = true, variant = null } = {}) {
   const p = getPreview();
   if (p.host !== host) { host.prepend(p.renderer.domElement); p.host = host; }
   if (p.fish) { p.scene.remove(p.fish.group); p.fish.dispose(); p.fish = null; }
   if (species) {
-    const f = createFish(species, { preview: true, dark: silhouette });
+    const f = createFish(species, { preview: true, dark: silhouette, variant });
     f.setSwim(4, 0.05);
     const s = species.look.shape === 'ray' ? 1.1 : species.look.shape === 'crab' ? 2.2 : species.look.shape === 'sunfish' ? 1.3 : 1.6;
     f.group.scale.setScalar(s);
@@ -161,6 +162,11 @@ export function openDex(game, focusId = null) {
         h('div', { class: 'stat' }, '最重紀錄', h('b', {}, fmtWeight(rec.maxWeight))),
         h('div', { class: 'stat' }, '累積釣獲', h('b', {}, `${rec.count} 條`)),
         h('div', { class: 'stat' }, '首次釣獲', h('b', {}, `${new Date(rec.firstDate).toLocaleDateString('zh-TW')}`))),
+        h('div', { class: 'dex-vars' }, h('span', { class: 'muted' }, '變種：'), ...VARIANT_KEYS.map((k) => {
+          const n = rec.vars?.[k] || 0, v = VARIANTS[k];
+          return h('button', { class: 'chip' + (n ? '' : ' locked'), disabled: !n, title: n ? `已釣 ${n} 條` : '還沒釣到', onclick: (e) => { e.currentTarget.parentNode.querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); e.currentTarget.classList.add('on'); mountPreview(view, f, { variant: k }); } }, n ? `${v.icon} ${v.name}×${n}` : `🔒 ${v.name}`);
+        })),
+        seasonFish(f.map)?.id === f.id ? h('div', { class: 'stat', style: { fontSize: '12px', color: '#ffb36a' } }, `${SEASON_ICON[season()]} 這一季的當季魚：出現率提高、收購價 +30%`) : null,
         h('p', { style: { fontSize: '13px', lineHeight: 1.7 } }, f.desc),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, `標準體長 ${fmtLen(f.len[0])}～${fmtLen(f.len[1])}・基礎收購價 🪙 ${f.price}`));
     } else detail.append(h('p', { class: 'muted', style: { fontSize: '13px' } }, '在符合條件的時段、天氣與水域拋竿，就有機會遇見牠。'));

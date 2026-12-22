@@ -48,7 +48,7 @@ const P = {
   water: '<path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 18c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>',
 };
 // 介面圖示：有 Gemini 產的圖（public/ui/icon_*.webp）就用圖，沒有才用線條 SVG
-const GI = { map: 'map', book: 'dex', shop: 'shop', fire: 'cook', home: 'home', shirt: 'wardrobe', camera: 'camera', gear: 'settings', x: 'close', eye: 'view', menu: 'menu', download: 'download', trash: 'trash', lock: 'lock', play: 'play', box: 'cooler', back: 'back', sun: 'day', cloud: 'rain', fish: 'cooler', user: 'wardrobe', water: 'map' };
+const GI = { star: 'star', quest: 'quest', map: 'map', book: 'dex', shop: 'shop', fire: 'cook', home: 'home', shirt: 'wardrobe', camera: 'camera', gear: 'settings', x: 'close', eye: 'view', menu: 'menu', download: 'download', trash: 'trash', lock: 'lock', play: 'play', box: 'cooler', back: 'back', sun: 'day', cloud: 'rain', fish: 'cooler', user: 'wardrobe', water: 'map' };
 const UI_BASE = import.meta.env.BASE_URL + 'ui/';
 export const icon = (name, cls = 'icon') => (GI[name] ? `<img class="${cls} gi" src="${UI_BASE}icon_${GI[name]}.webp" alt="" draggable="false">` : `<svg class="${cls}" viewBox="0 0 24 24">${P[name] || ''}</svg>`);
 export const uiIcon = (id, cls = 'icon gi') => `<img class="${cls}" src="${UI_BASE}icon_${id}.webp" alt="" draggable="false">`;

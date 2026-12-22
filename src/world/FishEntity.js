@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { physMat, stdMat, patchMaterial } from '../shaders/common.glsl.js';
 import { getSkin, photoBodyGeometry } from './FishSkins.js';
+import { VARIANTS } from '../gameplay/Seasons.js';
+const VARIANT_FILTER = Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.filter]));
 
 const TAU = Math.PI * 2;
 
@@ -362,10 +364,28 @@ function buildCrab(look, mats) {
   return g;
 }
 
-export function createFish(species, { preview = false, dark = false } = {}) {
+// 變種魚：把貼圖用 CSS 濾鏡重畫一份（金色、白化、墨黑、碧藍），同一張貼圖＋濾鏡只做一次
+const _varCache = new Map();
+function variantTex(tex, filter) {
+  if (!tex || !filter || !tex.image) return tex;
+  const key = tex.uuid + filter;
+  if (_varCache.has(key)) return _varCache.get(key);
+  const img = tex.image, w = img.width || img.naturalWidth, hh = img.height || img.naturalHeight;
+  if (!w || !hh) return tex;
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const g = c.getContext('2d');
+  g.filter = filter; g.drawImage(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; t.repeat.copy(tex.repeat); t.offset.copy(tex.offset);
+  _varCache.set(key, t);
+  return t;
+}
+
+export function createFish(species, { preview = false, dark = false, variant = null } = {}) {
   const look = species.look;
+  const vf = variant && !dark ? VARIANT_FILTER[variant] : null;
   const tx = fishTexture(species.id, look);
-  const tex = tx.map;
+  const tex = vf ? variantTex(tx.map, vf) : tx.map;
   const glow = look.glow ? new THREE.Color(look.glow) : null;
   const body = physMat({
     map: tex, normalMap: tx.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: look.rough ?? 0.4, metalness: (look.metal ?? 0.15) * 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 0.7,
@@ -376,6 +396,7 @@ export function createFish(species, { preview = false, dark = false } = {}) {
   const fin = new THREE.MeshPhysicalMaterial({ color: finCol, map: finTexture(), roughness: 0.35, clearcoat: 0.6, transparent: true, depthWrite: false, opacity: look.finOpacity ?? 0.92, side: THREE.DoubleSide, emissive: glow || 0x000000, emissiveIntensity: glow ? 0.8 : 0 });
   fin.userData.sway = body.userData.sway;
   patchMaterial(fin, { sway: true, world: !preview });
+  if (vf) { const fc = { gold: 0xffc94a, albino: 0xf4ecea, melan: 0x2a2a30, jade: 0x5ad8ff }[variant]; if (fc) fin.color.set(fc); if (variant === 'gold') { body.metalness = 0.6; body.roughness = 0.3; } }
   if (dark) { body.color.setRGB(0.02, 0.03, 0.04); body.map = null; body.emissiveIntensity = 0; fin.color.setRGB(0.02, 0.03, 0.04); fin.map = null; }
   const mats = { body, fin };
   const group = new THREE.Group();
@@ -385,8 +406,10 @@ export function createFish(species, { preview = false, dark = false } = {}) {
   const skin = look.shape !== 'crab' && species.id !== 'manta' ? getSkin(species.id) : null;
   if (skin) {
     // 照片魚：輪廓生成魚身＋照片投影（鰭、眼睛、花紋都來自照片）
-    const pm = physMat({ map: dark ? null : skin.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.15, envMapIntensity: 0.5,
-      emissive: glow || 0x000000, emissiveMap: glow ? skin.tex : null, emissiveIntensity: glow ? (look.glowI ?? 1.2) * 0.4 : 0 }, { sway: true, world: !preview });
+    const skinTex = vf ? variantTex(skin.tex, vf) : skin.tex;
+    const pm = physMat({ map: dark ? null : skinTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.15, envMapIntensity: 0.5,
+      emissive: glow || 0x000000, emissiveMap: glow ? skinTex : null, emissiveIntensity: glow ? (look.glowI ?? 1.2) * 0.4 : 0 }, { sway: true, world: !preview });
+    if (variant === 'gold') { pm.metalness = 0.55; pm.roughness = 0.3; }
     pm.alphaMap = null;
     if (dark) pm.color.setRGB(0.02, 0.03, 0.04);
     pm.userData.sway = pm.userData.sway || body.userData.sway;

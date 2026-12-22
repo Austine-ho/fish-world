@@ -8,6 +8,7 @@ import { OUTFITS } from '../data/shopItems.js';
 import { Quality } from '../core/Quality.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { MAP_BY_ID } from '../world/MapRegistry.js';
+import { xpNeed, ACHIEVEMENTS } from '../gameplay/Progress.js';
 
 export class LobbyUI {
   constructor(game) { this.game = game; this.el = null; this.sub = null; }
@@ -26,6 +27,7 @@ export class LobbyUI {
     el.append(h('div', { class: 'lobby-menu glass' },
       item('map', '出發釣魚', '選擇 15 大光影水境', () => this.game.openMapSelect(), true),
       item('book', '漁獲圖鑑', `已收集 ${Object.keys(d.dex).length} 種`, () => this.game.openDex()),
+      item('star', '釣手手冊', `Lv.${d.level || 1}・成就 ${Object.keys(d.ach || {}).length}/${ACHIEVEMENTS.length}・釣友・大賽・蝦籠`, () => this.game.openJournal()),
       item('shop', '釣具商店', `漁獲箱 ${d.cooler.length} 條待售`, () => this.game.openShop()),
       item('home', '我的家', `水族箱 ${d.aquarium.length} 條・餵魚長大`, () => this.game.openHome()),
       item('fire', '營火烤魚', `把漁獲烤成美味料理`, () => this.game.openCooking()),
@@ -40,7 +42,7 @@ export class LobbyUI {
     const d = Save.data;
     this.profile.innerHTML = '';
     this.profile.append(h('div', { class: 'avatar-dot' }, (d.playerName || '?').slice(0, 1)),
-      h('div', {}, h('div', { class: 'name' }, d.playerName), h('div', { class: 'title-tag' }, d.title || '見習釣手')),
+      h('div', {}, h('div', { class: 'name' }, d.playerName, h('span', { class: 'lv-tag' }, `Lv.${d.level || 1}`)), h('div', { class: 'title-tag' }, d.title || '見習釣手'), h('div', { class: 'xp-mini' }, h('i', { style: { width: `${Math.round((d.xp || 0) / xpNeed(d.level || 1) * 100)}%` } }))),
       h('div', { class: 'coin', style: { fontSize: '18px' } }, `🪙 ${fmt(d.coins)}`));
   }
 

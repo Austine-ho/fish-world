@@ -170,7 +170,7 @@ export function timeClass(hour) {
 }
 
 // 依條件挑選咬鉤魚種
-export function pickFish({ mapId, hour, weather, depth, spotTag, perfect, bait, line, rng = Math.random }) {
+export function pickFish({ mapId, hour, weather, depth, spotTag, perfect, bait, line, boost = null, rng = Math.random }) {
   const tc = timeClass(hour);
   const pool = fishOfMap(mapId).filter((f) => {
     if (f.time && !f.time.includes(tc)) return false;
@@ -194,6 +194,7 @@ export function pickFish({ mapId, hour, weather, depth, spotTag, perfect, bait, 
     }
     if (f.wary && line) w *= 1 - f.wary * (1 - (line.stealth || 0)) * 0.6;
     if (f.zone !== 'any' && f.zone === spotTag) w *= 2.2;
+    if (boost && boost[f.id]) w *= boost[f.id];
     return Math.max(w, 0.01);
   });
   const total = weights.reduce((a, b) => a + b, 0);
@@ -229,6 +230,6 @@ export function growFish(c, pct, over = false) {
   const r = Math.max(0, (c.len - f.len[0]) / (f.len[1] - f.len[0]));
   c.weight = Math.round((f.wt[0] + (f.wt[1] - f.wt[0]) * Math.pow(r, 2.2)) * 100) / 100;
   c.size = r > 0.96 ? 'CROWN' : r > 0.7 ? 'L' : r > 0.35 ? 'M' : 'S';
-  c.price = salePrice(f, { sizeClass: c.size, r: Math.min(r, 1.8) });
+  c.price = Math.round(salePrice(f, { sizeClass: c.size, r: Math.min(r, 1.8) }) * ({ gold: 3, albino: 2.5, melan: 2, jade: 3.5 }[c.v] || 1));
   return Math.round((c.len - before) * 10) / 10;
 }

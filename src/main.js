@@ -28,6 +28,13 @@ import { PhotoModeUI } from './ui/PhotoModeUI.js';
 import { h, root, panel, fmt, fmtLen, fmtWeight, icon } from './ui/dom.js';
 import { RARITY, SIZE_NAMES, salePrice, fishOfMap, FISH, TIME_NAMES, WEATHER_NAMES, ZONE_NAMES } from './data/fishDatabase.js';
 import { gear, RODS, REELS, LINES, BOBBERS, BAITS, COOK_ITEMS } from './data/shopItems.js';
+import { Progress, catchXp } from './gameplay/Progress.js';
+import { rollVariant, VARIANTS, isSeasonFish, season, SEASON_PRICE, SEASONS, SEASON_ICON, seasonFish } from './gameplay/Seasons.js';
+import { Npcs } from './gameplay/Npcs.js';
+import { Tourney } from './gameplay/Tourney.js';
+import { EventSystem } from './gameplay/Events.js';
+import { Traps } from './gameplay/Traps.js';
+import { LETTERS } from './data/story.js';
 
 const TIMES = [6.5, 12, 18.2, 23];
 
@@ -48,6 +55,7 @@ class Game {
     this.lobby = new LobbyUI(this);
     this.photo = new PhotoModeUI(this);
     this.fishing = new FishingSystem(this);
+    this.events = new EventSystem(this);
     this.player = null;
     this.mode = 'lobby';
     this._last = performance.now();
@@ -91,6 +99,12 @@ class Game {
     this.renderer.renderer.compile(this.world.scene, this.world.camera);
     await this._frames(2);
     await this._loading(false);
+    if (Save.hasProfile()) {
+      Tourney.announce(this);
+      const ready = Traps.list().reduce((n, t) => n + Traps.ready(t), 0);
+      if (ready) setTimeout(() => this.toast(`🦐 捕蝦籠裡有 ${ready} 樣東西等你收成（釣手手冊 → 捕蝦籠）`, 'info'), 2200);
+      Progress.check(this);
+    }
   }
 
   rebuildLobbyAvatar() {
@@ -115,6 +129,7 @@ class Game {
   async openCooking() { Input.unlockPointer?.(); const { openCooking } = await import('./ui/CookingUI.js'); openCooking(this); }
   async openDex(id) { await loadSkins([]); openDex(this, id); }
   openShop(tab) { return openShop(this, tab); }
+  async openJournal(tab) { Input.unlockPointer?.(); const { openJournal } = await import('./ui/JournalUI.js'); openJournal(this, tab); }
 
   // ---------- 釣場 ----------
   // 全螢幕＋鎖定橫向（需在使用者點擊時呼叫；iPhone Safari 不支援，改提示加入主畫面）
@@ -154,6 +169,9 @@ class Game {
     this.hud.mount(map);
     this.fishing.setup();
     this._buildScenic(map);
+    Npcs.place(this);
+    Traps.placeBuoy(this);
+    this.events.reset();
     this.mode = 'play';
     Input.enabled = true;
     this.world.camera.fov = isTouch && innerHeight > innerWidth ? 78 : 65;
@@ -165,6 +183,8 @@ class Game {
     await this._frames(3);
     await this._loading(false);
     this.hud.toast(map.name, 'info');
+    { const sf = seasonFish(map.id), s = season(); if (sf) setTimeout(() => this.hud.toast(`${SEASON_ICON[s]} ${SEASONS[s]}季的當季魚：${this.save.dex[sf.id] ? sf.name : `？？？（${RARITY[sf.rarity].name}）`}・出現率提高、收購價 +30%`, 'info'), 2600); }
+    Tourney.announce(this);
     if (!isTouch) setTimeout(() => this.hud.toast('點擊畫面鎖定滑鼠視角・WASD 走動', 'info'), 1500);
     this._checkOrientation();
   }
@@ -272,6 +292,7 @@ class Game {
       b('play', '繼續釣魚', () => wrap.remove(), 'main'),
       b('box', `漁獲箱（${this.save.cooler.length}）・就地出售`, () => { wrap.remove(); this.openShop('sell'); }),
       b('book', '漁獲圖鑑', () => { wrap.remove(); this.openDex(); }),
+      b('star', `釣手手冊・Lv.${this.save.level || 1}（成就、釣友、大賽、蝦籠）`, () => { wrap.remove(); this.openJournal(); }),
       b('fire', '營火烤魚', () => { wrap.remove(); this.openCooking(); }),
       b('eye', `小趣味收集冊（${(this.save.found || []).filter((k) => FUNS.includes(k)).length} / ${FUNS.length}）`, () => { wrap.remove(); this.openFuns(); }),
       b('shop', '更換釣具與魚餌', () => { wrap.remove(); this.openShop('rod'); }),
@@ -362,12 +383,28 @@ class Game {
     this.mode = 'catch';
     this.player.frozen = true;
     Save.addCoins(item.coins); AudioEngine.coin();
-    const msg = item.tips ? `紙條上寫著：「${item.tips[Math.floor(Math.random() * item.tips.length)]}」` : item.desc;
+    const d = this.save; d.items ||= {};
+    const firstItem = !d.items[item.id];
+    d.items[item.id] = (d.items[item.id] || 0) + 1;
+    let msg = item.desc;
+    if (item.tips) {
+      // 漂流瓶：還沒收齊的話 65% 是瓶中信
+      const n = d.letters || 0;
+      if (n < LETTERS.length && Math.random() < 0.65) {
+        d.letters = n + 1;
+        msg = `📜 瓶中信（第 ${n + 1} / ${LETTERS.length} 封）\n${LETTERS[n]}`;
+        if (d.letters === LETTERS.length) { Save.addCoins(2000); if (!d.titles.includes('瓶中信的收件人')) d.titles.push('瓶中信的收件人'); setTimeout(() => this.toast('📜 瓶中信全部收齊！🪙 +2000・稱號「瓶中信的收件人」', 'gold'), 1200); }
+      } else msg = `紙條上寫著：「${item.tips[Math.floor(Math.random() * item.tips.length)]}」`;
+    }
+    if (firstItem) setTimeout(() => this.toast(`📦 寶物圖鑑新增「${item.name}」`, 'gold'), 700);
+    Save.save();
+    Progress.xp(this, 5, '寶物');
+    Progress.check(this);
     const ui = h('div', { class: 'catch glass' },
       h('div', { class: 'rarity', style: { color: '#ffd27a' } }, '◆ 意外收穫'),
       h('div', { style: { fontSize: '54px', textAlign: 'center', margin: '4px 0' } }, item.icon),
       h('h2', {}, item.name),
-      h('p', {}, msg),
+      h('p', { class: 'keep', style: { whiteSpace: 'pre-line', lineHeight: 1.7 } }, msg),
       h('div', { class: 'stat-grid' }, h('div', { class: 'stat' }, '獲得', h('b', { class: 'coin' }, `🪙 ${fmt(item.coins)}`))),
       h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { ui.remove(); this.catchUI = null; this.player.frozen = false; this.mode = 'play'; this.hud.update(); done(); } }, '收下')));
     root().append(ui);
@@ -384,6 +421,12 @@ class Game {
     const newRecord = !first && (size.len > rec.maxLen || size.weight > rec.maxWeight);
     let price = salePrice(fish, size);
     if (newRecord) price = Math.round(price * 1.25);
+    // 變種、當季魚、彩虹事件
+    const variant = rollVariant(fish, this.events.mods().variant || 1);
+    const seasonal = isSeasonFish(fish, this.world.map.id);
+    if (variant) price = Math.round(price * VARIANTS[variant].mult);
+    if (seasonal) price = Math.round(price * SEASON_PRICE);
+    if (this.events.mods().price) price = Math.round(price * this.events.mods().price);
     // 搏魚評價加成
     const GRADE = { S: 1.3, A: 1.15, B: 1, C: 1 };
     if (info.grade) price = Math.round(price * GRADE[info.grade]);
@@ -395,9 +438,18 @@ class Game {
     // 每日委託
     for (const q of Quests.onCatch(this.world.map, fish, size, { spotTag: info.spotTag, hour: this.world.time })) {
       setTimeout(() => { this.hud.toast(`📜 委託完成：${q.text}　🪙+${q.reward}`, 'gold'); AudioEngine.coin(); }, 600);
+      Progress.xp(this, 30, '每日委託');
     }
-    d.dex[fish.id] = { count: (rec?.count || 0) + 1, maxLen: Math.max(rec?.maxLen || 0, size.len), maxWeight: Math.max(rec?.maxWeight || 0, size.weight), firstDate: rec?.firstDate || now, firstMap: rec?.firstMap || this.world.map.id };
+    d.dex[fish.id] = { ...(rec || {}), count: (rec?.count || 0) + 1, maxLen: Math.max(rec?.maxLen || 0, size.len), maxWeight: Math.max(rec?.maxWeight || 0, size.weight), firstDate: rec?.firstDate || now, firstMap: rec?.firstMap || this.world.map.id };
+    const newVariant = variant && !rec?.vars?.[variant];
+    if (variant) { d.dex[fish.id].vars = { ...(rec?.vars || {}) }; d.dex[fish.id].vars[variant] = (d.dex[fish.id].vars[variant] || 0) + 1; }
     d.stats.catches++;
+    if (this.world.time >= 20 || this.world.time < 5) d.stats.nightCatches = (d.stats.nightCatches || 0) + 1;
+    if (this.world.weather === 'storm') d.stats.stormCatches = (d.stats.stormCatches || 0) + 1;
+    if (seasonal) { d.stats.seasonal = (d.stats.seasonal || 0) + 1; d.seasonsFished ||= []; if (!d.seasonsFished.includes(season())) d.seasonsFished.push(season()); }
+    Npcs.onCatch(this, this.world.map.id, fish, size);
+    Tourney.onCatch(this, this.world.map.id, fish, size);
+    Progress.xp(this, catchXp(fish, size, { first, variant, seasonal }), '釣獲');
     if (size.sizeClass === 'CROWN') d.stats.crowns = (d.stats.crowns || 0) + 1;
     if (newRecord) d.stats.records = (d.stats.records || 0) + 1;
     Save.save();
@@ -405,7 +457,7 @@ class Game {
     this.player.frozen = true;
     // 第一人稱展示漁獲
     const disp = new THREE.Group();
-    const f = createFish(fish, { preview: true });
+    const f = createFish(fish, { preview: true, variant });
     const lenM = size.len / 100;
     // 一般魚最多放大到 1.5 m；超過 3 m 的巨物（虎鯨、大王魷魚、鱷魚…）放大到 2.3 並撐滿整個畫面，再加鏡頭震動
     const giant = lenM > 3;
@@ -425,12 +477,14 @@ class Game {
     // 介面
     const r = RARITY[fish.rarity];
     const tags = [];
+    if (variant) tags.push(h('span', { style: { background: VARIANTS[variant].color, color: '#111' } }, `${VARIANTS[variant].icon} ${VARIANTS[variant].name}變種 ×${VARIANTS[variant].mult}${newVariant ? '・新收錄' : ''}`));
+    if (seasonal) tags.push(h('span', { style: { background: '#ffb36a', color: '#2a1408' } }, `${SEASON_ICON[season()]} 當季魚 +30%`));
     if (first) tags.push(h('span', { style: { background: '#7ad8ff', color: '#06182a' } }, '🆕 首次釣獲'));
     if (newRecord) tags.push(h('span', { style: { background: '#ff5a8a', color: '#fff' } }, 'NEW RECORD'));
     else if (!first && rec.maxLen - size.len < Math.max(2, rec.maxLen * 0.06)) tags.push(h('span', { style: { background: 'rgba(255,90,138,.25)', color: '#ffb0c8' } }, `差 ${fmtLen(Math.max(0.1, Math.round((rec.maxLen - size.len) * 10) / 10))} 破紀錄`));
     tags.push(h('span', { style: { background: 'rgba(255,255,255,.15)' } }, SIZE_NAMES[size.sizeClass]));
     if (fish.protected) tags.push(h('span', { style: { background: '#6fe39a', color: '#111' } }, '保育類・須放流'));
-    const keep = () => { d.cooler.push({ id: fish.id, len: size.len, weight: size.weight, size: size.sizeClass, price, date: now, map: this.world.map.id }); Save.save(); this.toast(`已放入漁獲箱（${d.cooler.length}）`, 'ok'); finish(); };
+    const keep = () => { d.cooler.push({ id: fish.id, len: size.len, weight: size.weight, size: size.sizeClass, price, date: now, map: this.world.map.id, v: variant || undefined }); Save.save(); this.toast(`已放入漁獲箱（${d.cooler.length}）`, 'ok'); finish(); };
     const release = () => {
       const reward = fish.protected ? Math.round(price * 0.35) : Math.round(price * 0.08);
       Save.addCoins(reward); AudioEngine.coin();
@@ -440,7 +494,7 @@ class Game {
       if (fish.gift) { const gf = fish.gift; setTimeout(() => { Reward.coins(this, gf.coins, `${gf.msg} +${gf.coins} 金幣`); if (gf.title && Reward.title(this, gf.title)) this.toast(`獲得稱號「${gf.title}」`, 'gold'); }, 1600); }
       finish();
     };
-    const finish = () => { this._closeCatch(true); this._checkMilestones(fish); done(); };
+    const finish = () => { this._closeCatch(true); this._checkMilestones(fish); Progress.check(this); done(); };
     this._catchDone = done;
     // 稀有度光芒＋評價章
     const burst = h('div', { class: `catch-burst r${fish.rarity}`, style: { '--rc': r.color } });
@@ -450,7 +504,7 @@ class Game {
       info.grade && h('div', { class: `grade-stamp g${info.grade}`, title: '搏魚評價' }, info.grade, h('small', {}, info.grade === 'S' ? '收購 +30%' : info.grade === 'A' ? '收購 +15%' : '張力控制')),
       h('div', { class: 'catch-head' },
         h('div', { class: 'rarity', style: { color: r.color } }, `◆ ${r.name}`),
-        h('h2', {}, fish.name, h('span', { class: 'en' }, fish.en)),
+        h('h2', {}, variant ? `${VARIANTS[variant].name}${fish.name}` : fish.name, h('span', { class: 'en' }, fish.en)),
         h('div', { class: 'tags' }, ...tags)),
       h('div', { class: 'stat-grid' },
         h('div', { class: 'stat' }, '體長', h('b', { class: 'count-up', 'data-to': size.len }, fmtLen(0)), newRecord ? h('small', { class: 'old-rec' }, `舊紀錄 ${fmtLen(rec.maxLen)}`) : null),
@@ -460,6 +514,11 @@ class Game {
       h('p', {}, fish.desc),
       h('div', { class: 'acts' },
         h('button', { class: 'btn', onclick: () => this._shareCard(fish, size, { first, newRecord, grade: info.grade }) }, '📤 漁獲卡'),
+        (newRecord || first || variant || size.sizeClass === 'CROWN' || fish.rarity >= 3) ? h('button', { class: 'btn', onclick: (e) => {
+          d.prints ||= []; if (d.prints.length >= 40) { this.toast('魚拓牆滿了（40 張），到「我的家 → 魚拓牆」拿掉幾張吧', 'warn'); return; }
+          d.prints.push({ id: fish.id, len: size.len, weight: size.weight, date: now, map: this.world.map.id, v: variant || undefined, crown: size.sizeClass === 'CROWN' });
+          Save.save(); e.currentTarget.disabled = true; e.currentTarget.textContent = '✓ 已做成魚拓'; this.toast('🖼 魚拓做好了，掛在「我的家 → 魚拓牆」', 'ok'); Progress.check(this);
+        } }, '🖼 魚拓') : null,
         fish.protected ? null : h('button', { class: 'btn primary', onclick: keep }, '放入漁獲箱'),
         h('button', { class: fish.protected ? 'btn primary' : 'btn', onclick: release }, fish.protected ? '拍照後放流' : '放生')));
     if (d.cooler.length >= (Perks.tool('tool_cooler') ? 80 : 40) - 2 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
@@ -576,6 +635,7 @@ class Game {
       if (this.mode === 'play') this.fishing.update(dt, Input);
       else if (this.fishing.state !== 'idle' && this.mode !== 'catch') this.fishing.update(dt, { primary: false });
       w.update(dt, this.t, this.player.worldPos());
+      this.events.update(dt);
       // 打卡點
       let near = null;
       for (const s of this.scenic) {

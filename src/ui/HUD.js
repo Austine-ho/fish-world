@@ -27,7 +27,7 @@ export class HUD {
     this.coinEl = h('span', { class: 'coin' });
     el.append(h('div', { class: 'hud-top-left' },
       h('div', { class: 'hud-map glass' }, h('b', {}, `${map.id} ${map.name}`), h('span', {}, map.type)),
-      h('div', { class: 'hud-chips' }, this.timeBtn, this.wxBtn, h('div', { class: 'btn small glass' }, this.coinEl)),
+      h('div', { class: 'hud-chips' }, this.timeBtn, this.wxBtn, h('div', { class: 'btn small glass' }, this.coinEl), this.evEl = h('div', { class: 'btn small glass hud-ev hidden' })),
       this.questEl = h('div', { class: 'hud-quests glass' + (matchMedia('(pointer: coarse)').matches ? ' min' : ''), onclick: () => this.questEl.classList.toggle('min') })));
     this._questRender = () => this.renderQuests(map);
     Quests.listeners.add(this._questRender);
@@ -159,6 +159,22 @@ export class HUD {
     this.toasts.append(t);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
     setTimeout(() => t.remove(), 3200);
+  }
+
+  // 經驗值小飄字（不佔 toast 欄位）
+  xp(n, why = '') {
+    if (!this.el || !n) return;
+    const t = h('div', { class: 'xp-float' }, `+${n} 經驗${why ? `・${why}` : ''}`);
+    this.el.append(t); setTimeout(() => t.remove(), 1900);
+  }
+  // 自然事件倒數
+  event(e, sec) {
+    if (!this.evEl) return;
+    if (!e) { this.evEl.classList.add('hidden'); return; }
+    const s = Math.max(0, Math.ceil(sec));
+    const txt = `${e.icon} ${e.name} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (this.evEl.textContent !== txt) { this.evEl.textContent = txt; this.evEl.title = e.desc; }
+    this.evEl.classList.remove('hidden');
   }
 
   pip(on) { this.pipEl?.classList.toggle('hidden', !on); this.pipOn = !!on; }

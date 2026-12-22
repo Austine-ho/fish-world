@@ -1,4 +1,5 @@
 // 釣具商店與漁獲收購站：出售／水族箱、釣竿、捲線器、釣線、浮標、魚餌、地圖通行證
+import { fishLabel } from '../gameplay/Seasons.js';
 import { h, panel, root, fmt, fmtLen, fmtWeight, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
 import { RODS, REELS, LINES, BOBBERS, BAITS, TOOLS, COOK_ITEMS, PERK_NAMES, HOME_ITEMS, TANK_CAP } from '../data/shopItems.js';
@@ -20,7 +21,7 @@ export function openShop(game, tab = 'sell') {
     const f = FISH_BY_ID[c.id]; const r = RARITY[f.rarity];
     return h('div', { class: 'catch-row' },
       h('span', { class: 'badge', style: { background: r.color, color: '#111' } }, r.name),
-      h('div', { class: 'grow' }, h('b', {}, f.name), ' ', h('span', { class: 'muted', style: { fontSize: '12px' } }, `${SIZE_NAMES[c.size]}・${fmtLen(c.len)}・${fmtWeight(c.weight)}`)),
+      h('div', { class: 'grow' }, h('b', {}, fishLabel(c)), ' ', h('span', { class: 'muted', style: { fontSize: '12px' } }, `${SIZE_NAMES[c.size]}・${fmtLen(c.len)}・${fmtWeight(c.weight)}`)),
       h('span', { class: 'coin' }, `🪙 ${fmt(c.price)}`), ...actions);
   };
 
