@@ -25,6 +25,10 @@ const PALETTES = {
   karst: (h, s, wl, n) => (h < wl - 0.2 ? c(0x5a5a48, n) : mix(0x4a6a3a, 0x5a7a44, n)),
   seabed: (h, s, wl, n) => mix(0x8a8270, 0x6a6458, n),
   meadow: (h, s, wl, n) => (h < -2 ? c(0x4a4450, n) : s > 0.8 ? c(0x5a5660, n) : mix(0x4a7a3a, 0x5d8a40, n)),
+  // 釣蝦場：池底磁磚、棚內水泥地、棚外草地（棚外地面抬高 0.45，用高度分）
+  shrimp: (h, s, wl, n) => (h < wl ? c(0x2a4a48, n) : h < 0.75 ? mix(0x7a7c80, 0x6a6c70, n) : mix(0x2e4424, 0x3a5228, n)),
+  // 潮間帶：濕亮的灰褐泥灘、潮溝邊較深、海堤上方是草
+  tidal: (h, s, wl, n) => (h < wl - 0.3 ? c(0x3a3428, n) : h < 0.6 ? mix(0x5a5040, 0x4a4234, n) : h < 1.6 ? mix(0x6a6450, 0x5a5440, n) : mix(0x4a6a30, 0x5a7a38, n)),
 };
 // 各調色盤對應的真實材質組（public/textures，Poly Haven CC0）
 const SURFACES = {
@@ -42,6 +46,8 @@ const SURFACES = {
   karst:    { flat: 'forest', steep: 'moss', shore: 'shore', scale: 0.33, photo: 0.45 },
   seabed:   { flat: 'sand', steep: 'rock', scale: 0.3, photo: 0.6 },
   meadow:   { flat: 'forest', steep: 'cliff', scale: 0.33, photo: 0.4 },
+  shrimp:   { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.55 },
+  tidal:    { flat: 'swamp_mud', steep: 'mud', scale: 0.25, photo: 0.7 },
 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 function c(hex, n) { _c.setHex(hex).multiplyScalar(0.85 + n * 0.3); return _c; }
@@ -194,7 +200,7 @@ export class World {
       colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const rough = { harbor: 0.3, concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[t.palette] ?? 0.95;
+    const rough = { harbor: 0.3, concrete: 0.35, shrimp: 0.4, tidal: 0.32, snow: 0.55, cave: 0.7, road: 0.8 }[t.palette] ?? 0.95;
     const surf = SURFACES[t.palette] || SURFACES.forest;
     const mat = stdMat({ vertexColors: true, roughness: rough, metalness: 0 }, Quality.level === 'low' ? {} : { surface: { ...surf, shore: Quality.level === 'high' ? surf.shore : null } });
     if (t.hole) {
@@ -302,7 +308,7 @@ export class World {
     wu.uRain.value = rainy ? 1 : 0;
     if (this.rain) { this.rain.visible = rainy; this.rain.material.uniforms.uIntensity.value = this.weather === 'storm' ? 1 : 0.65; }
     WS.uWind.value = this.weather === 'storm' ? 3 : rainy ? 1.6 : 1;
-    if (this.terrainMat) this.terrainMat.roughness = rainy ? (this.wetRough ?? 0.45) : ({ harbor: 0.3, concrete: 0.35, snow: 0.55, cave: 0.7, road: 0.8 }[map.terrain?.palette] ?? 0.95);
+    if (this.terrainMat) this.terrainMat.roughness = rainy ? (this.wetRough ?? 0.45) : ({ harbor: 0.3, concrete: 0.35, shrimp: 0.4, tidal: 0.32, snow: 0.55, cave: 0.7, road: 0.8 }[map.terrain?.palette] ?? 0.95);
     AudioEngine.setRain(rainy);
     if (this.snow) this.snow.visible = this.weather === 'snow';
     this.scene.environmentIntensity = (map.envIntensity ?? 1) * (0.35 + (1 - st.night) * 0.65);

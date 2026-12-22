@@ -1,4 +1,4 @@
-// 75 種魚類資料：所屬地圖、稀有度、出沒時段／天氣、水域、尺寸重量、售價、搏魚特性、外觀參數與生態簡介
+// 魚類資料（含 16 釣蝦場、17 潮間帶的蝦蟹）：所屬地圖、稀有度、出沒時段／天氣、水域、尺寸重量、售價、搏魚特性、外觀參數與生態簡介
 export const RARITY = [
   { key: 'common', name: '普通', color: '#b8bec6', weight: 56 },
   { key: 'uncommon', name: '罕見', color: '#5fd17a', weight: 27 },
@@ -9,8 +9,8 @@ export const RARITY = [
 
 export const TIME_NAMES = { dawn: '清晨', day: '白天', dusk: '黃昏', night: '深夜' };
 export const WEATHER_NAMES = { clear: '晴', rain: '雨', fog: '霧', snow: '雪', storm: '暴風雨' };
-export const ZONE_NAMES = { any: '任何水域', shallow: '淺灘', deep: '深水區', rapids: '瀑布水花區', reef: '礁緣', wreck: '沉船旁', hole: '冰洞', pool: '深潭', vent: '熱泉口', roots: '盤根區', cloud: '雲海',
-  siren: '人魚礁湖（特殊釣點）', pod: '虎鯨洄游海域（特殊釣點）', abyss: '海溝深淵（特殊釣點）', dragonpool: '龍潭（特殊釣點）', cloudgate: '雲海龍門（特殊釣點）', crocden: '鱷魚灘（特殊釣點）', kraken: '章魚礁（特殊釣點）' };
+export const ZONE_NAMES = { any: '任何水域', shallow: '淺灘', deep: '深水區', rapids: '瀑布水花區', reef: '礁緣', wreck: '沉船旁', hole: '冰洞', pool: '深潭', vent: '熱泉口', roots: '盤根區', cloud: '雲海', flat: '泥灘（徒手抓）',
+  siren: '人魚礁湖（特殊釣點）', pod: '虎鯨洄游海域（特殊釣點）', abyss: '海溝深淵（特殊釣點）', dragonpool: '龍潭（特殊釣點）', cloudgate: '雲海龍門（特殊釣點）', kingpond: '公蝦池', crocden: '鱷魚灘（特殊釣點）', kraken: '章魚礁（特殊釣點）' };
 
 // F(id, 名稱, 英文, 地圖, 稀有度, [長度cm], [重量kg], 基礎售價, 選項)
 function F(id, name, en, map, rarity, len, wt, price, o = {}) {
@@ -133,6 +133,26 @@ export const FISH = [
   F('crystalkoi', '晶羽鯉', 'Crystal-plume Carp', '15', 2, [40, 80], [1, 6], 500, { zone: 'cloud', desc: '鰭像水晶羽毛般半透明，傳說是從空島水晶池中誕生的。', look: { shape: 'fusiform', hScale: 1.3, back: '#bfe8ff', belly2: '#ffffff', pattern: 'marble', accent: '#7ac8ff', fin: '#cfeeff', glow: '#8fd8ff', glowI: 0.8, finOpacity: 0.45, tailSize: 1.6, irid: 1 } }),
   F('moonkoi', '月光錦鯉', 'Moonlight Koi', '15', 3, [60, 110], [3, 14], 1700, { zone: 'cloud', time: ['night'], power: 10, desc: '只在月光下現身的錦鯉，白色鱗片上的紅斑會隨月相改變形狀。', look: { shape: 'fusiform', hScale: 1.4, back: '#f8f8ff', belly2: '#ffffff', pattern: 'koi', accent: '#ff3a3a', fin: '#ffffff', glow: '#d0e0ff', glowI: 0.5, barbels: true, tailSize: 1.5, finOpacity: 0.7 } }),
   F('cloudwhale', '雲鯨幼體', 'Cloud Whale Calf', '15', 4, [300, 600], [400, 1500], 9000, { zone: 'cloud', time: ['night', 'dawn'], power: 18, surge: 0.7, jump: 0.3, desc: '在星河雲海中長大的神秘生物，成年後據說能托起一整座空島。溫柔地放牠回雲海吧。', look: { shape: 'shark', hScale: 1.4, wScale: 1.4, back: '#7a8ad8', belly2: '#f0f4ff', pattern: 'galaxy', accent: '#ffffff', fin: '#8a9ae8', tail: 'lunate', dorsal: 0.3, glow: '#a0b0ff', glowI: 0.5, eye: 0.7, irid: 0.5 } }),
+  // ---- 16 夜市釣蝦場（室內水泥池，泰國蝦為主；咬餌很輕、不會跳，力氣小但會倒退衝） ----
+  F('prawn_f', '泰國蝦（母蝦）', 'Giant River Prawn (female)', '16', 0, [12, 18], [0.03, 0.07], 18, { power: 1.2, surge: 0.25, jump: 0, wary: 0.1, desc: '釣蝦場最常見的泰國蝦，學名羅氏沼蝦。母蝦螯短、肚子寬，抱卵時腹部滿是橘色的卵。', look: { shape: 'fusiform', wScale: 1.3, hScale: 0.7, back: '#7a8a9a', belly2: '#d8e0e8', pattern: 'bars', bars: 6, accent: '#4a5a6a', fin: '#e08a4a', tail: 'fork' } }),
+  F('whiteleg', '白蝦', 'Whiteleg Shrimp', '16', 0, [10, 16], [0.02, 0.05], 15, { power: 1, surge: 0.2, jump: 0, desc: '原本是海水養殖蝦，有些蝦場會混池放養。身體半透明，烤熟後是漂亮的橘紅色。', look: { shape: 'fusiform', wScale: 1.2, hScale: 0.65, back: '#c8ccd0', belly2: '#f0f2f4', pattern: 'spots', accent: '#6a6a70', fin: '#e8b0a0', tail: 'fork' } }),
+  F('prawn_m', '泰國蝦（公蝦）', 'Giant River Prawn (male)', '16', 1, [16, 25], [0.06, 0.2], 60, { power: 2, surge: 0.4, jump: 0, wary: 0.2, desc: '公蝦頭大、兩隻長螯比身體還長。上鉤後會用力往後彈，拉太急螯一夾就脫鉤。', look: { shape: 'fusiform', wScale: 1.4, hScale: 0.75, back: '#4a6a8a', belly2: '#c8d4e0', pattern: 'bars', bars: 6, accent: '#2a3a5a', fin: '#f08a3a', tail: 'fork' } }),
+  F('redclaw', '澳洲淡水龍蝦', 'Redclaw Crayfish', '16', 1, [12, 22], [0.05, 0.25], 80, { power: 2.2, surge: 0.3, jump: 0, desc: '又叫紅螯螯蝦，大螯外側有一塊鮮紅色的斑。蝦場常拿牠來當「龍蝦池」的主角。', look: { shape: 'fusiform', wScale: 1.5, hScale: 0.75, back: '#3a6a6a', belly2: '#a8c0b0', pattern: 'marble', accent: '#c03a2a', fin: '#3a6a6a', tail: 'round' } }),
+  F('bluepaw', '藍鉗大公蝦', 'Blue-claw Champion Prawn', '16', 2, [22, 32], [0.15, 0.4], 320, { zone: 'kingpond', power: 3.2, surge: 0.55, jump: 0, wary: 0.4, desc: '長到極限的老公蝦，兩隻藍色長螯又粗又硬。蝦場的「賽神蝦」比賽，冠軍公蝦超過 300 公克。', look: { shape: 'fusiform', wScale: 1.5, hScale: 0.8, back: '#1a4ab0', belly2: '#b8c8e8', pattern: 'bars', bars: 6, accent: '#0a2060', fin: '#f08a3a', tail: 'fork' } }),
+  F('goldprawn', '黃金泰國蝦', 'Golden Giant Prawn', '16', 3, [18, 28], [0.1, 0.3], 1300, { time: ['night', 'dusk'], power: 3, surge: 0.5, jump: 0, wary: 0.5, desc: '體色變異的泰國蝦，整隻像黃金一樣發亮。老闆說十幾年才看過兩隻。', look: { shape: 'fusiform', wScale: 1.4, hScale: 0.75, back: '#e8b030', belly2: '#ffe8a0', pattern: 'bars', bars: 6, accent: '#b07a10', fin: '#ffb030', tail: 'fork', metal: 0.5 } }),
+  F('prawnking', '蝦王', 'Prawn King', '16', 4, [30, 42], [0.3, 0.6], 5200, { zone: 'kingpond', time: ['night'], power: 4.5, surge: 0.7, jump: 0, wary: 0.6, desc: '傳說蝦場最深的角落住著一隻沒人釣得起來的老公蝦，殼是深寶藍色、螯上全是傷疤。', look: { shape: 'fusiform', wScale: 1.6, hScale: 0.85, back: '#1a2a6a', belly2: '#8a9ad8', pattern: 'bars', bars: 6, accent: '#0a0a3a', fin: '#c05aff', tail: 'fork', irid: 0.6 } }),
+
+  // ---- 17 夕陽潮間帶（螃蟹用手抓：zone 'flat' 只在泥灘上出現；潮溝用釣竿釣彈塗魚、烏魚、青蟹） ----
+  F('fiddler', '弧邊招潮蟹', 'Arcuate Fiddler Crab', '17', 0, [2, 4], [0.005, 0.02], 16, { sea: true, zone: 'flat', desc: '公蟹有一隻特別大的橘紅色螯，退潮時會在洞口不停揮舞，像在招喚潮水回來。', look: { shape: 'crab', fiddler: true, back: '#6a7a8a', belly2: '#c0c8d0', pattern: 'spots', accent: '#3ab0c0', fin: '#e8582a' } }),
+  F('soldier', '短指和尚蟹', 'Soldier Crab', '17', 0, [1.5, 2.5], [0.003, 0.01], 14, { sea: true, zone: 'flat', desc: '圓滾滾的淺藍色身體像一顆小球，會成群在沙灘上行軍，一受驚就螺旋狀鑽進沙裡。', look: { shape: 'crab', back: '#8ab0e0', belly2: '#e8eef8', pattern: 'plain', fin: '#c8a0d0' } }),
+  F('bluemudskipper', '大彈塗魚', 'Blue-spotted Mudskipper', '17', 0, [8, 18], [0.01, 0.06], 20, { sea: true, power: 1.5, jump: 0.5, desc: '會用胸鰭在泥灘上「走路」的魚，身上有亮藍色斑點，求偶時會高高跳起來展示。', look: { shape: 'catfish', back: '#5a5a3a', belly2: '#c8c0a0', pattern: 'spots', accent: '#4ab0ff', fin: '#6a6a4a', eye: 1.5, dorsal: 1.4, tail: 'round' } }),
+  F('ghostcrab', '角眼沙蟹', 'Horn-eyed Ghost Crab', '17', 1, [3, 5], [0.02, 0.06], 55, { sea: true, zone: 'flat', desc: '眼柄頂端長著像角一樣的突起，跑得飛快，是沙灘上的短跑冠軍。', look: { shape: 'crab', back: '#d8c8a0', belly2: '#f0e8d0', pattern: 'plain', fin: '#e8dcc0' } }),
+  F('hermit', '寄居蟹', 'Land Hermit Crab', '17', 1, [3, 7], [0.01, 0.05], 50, { sea: true, zone: 'flat', desc: '住在空螺殼裡，長大了就要找更大的殼搬家。常躲在潮間帶的石頭底下。', look: { shape: 'crab', back: '#b04a5a', belly2: '#f0d0c0', pattern: 'spots', accent: '#e8d0a0', fin: '#a03a4a' } }),
+  F('mullet', '烏魚', 'Flathead Grey Mullet', '17', 1, [30, 70], [0.5, 4], 110, { sea: true, power: 5, jump: 0.45, desc: '冬天洄游到臺灣西岸產卵，烏魚子就是牠的卵。潮水漲起時會成群衝進潮溝。', look: { shape: 'fusiform', back: '#4a5a64', belly2: '#e0e4e8', pattern: 'stripes', accent: '#3a444c', fin: '#5a646c', metal: 0.5, tail: 'fork' } }),
+  F('mudcrab', '鋸緣青蟹', 'Mud Crab', '17', 2, [10, 22], [0.3, 1.8], 420, { sea: true, power: 5, surge: 0.3, jump: 0, desc: '紅蟳、沙公都是牠。大螯的力氣可以夾斷手指，退潮時躲在潮溝邊的泥洞裡。', look: { shape: 'crab', back: '#3a4a2a', belly2: '#c0b080', pattern: 'marble', accent: '#e08a3a', fin: '#3a4a2a' } }),
+  F('twfiddler', '臺灣招潮蟹', 'Taiwanese Fiddler Crab', '17', 3, [2, 3.5], [0.005, 0.015], 900, { sea: true, zone: 'flat', protected: true, desc: '臺灣特有種，只住在西部幾處河口濕地。棲地越來越少，抓到要拍照後放回原處。', look: { shape: 'crab', fiddler: true, back: '#2a3a4a', belly2: '#c8d0d8', pattern: 'spots', accent: '#3ad8e0', fin: '#ff7a2a' } }),
+  F('goldcrab', '夕照黃金蟹', 'Sunset Golden Crab', '17', 4, [5, 9], [0.05, 0.15], 6000, { sea: true, zone: 'flat', time: ['dusk'], desc: '只在夕陽把泥灘染成金色的那幾分鐘出現，整隻蟹殼像拋光過的黃金。據說抓到牠的人會一整年好運。', look: { shape: 'crab', fiddler: true, back: '#e8a020', belly2: '#ffe8a0', pattern: 'plain', fin: '#ff8a20', metal: 0.6 } }),
+
   // ---- 特殊生物（每張圖 1～3 種；有的只在「特殊釣點」出現，見各地圖 spots 裡 special: true 的水域） ----
   F('mermaid', '美人魚', 'Mermaid', '03', 4, [150, 190], [50, 70], 20000, { sea: true, special: true, zone: 'siren', time: ['dusk', 'night'], weather: ['clear'], protected: true, power: 9, surge: 0.5, jump: 0.5, wary: 0.8, gift: { coins: 6000, title: '人魚的朋友', msg: '美人魚把一顆發光的珍珠放在你手心，游回月光裡。' }, desc: '傳說只在晴朗的黃昏與月夜，才會在環礁裡的人魚礁湖唱歌。被釣到時並不害怕，只是好奇地看著你。放她回去，她會留下禮物。', look: { wScale: 1.7, round: 1.15, shape: 'eel', hScale: 2.4, back: '#2a8a8a', belly2: '#f0d8c8', pattern: 'scales', fin: '#3ac0b0', tail: 'fork', irid: 1 } }),
   F('seaturtle', '綠蠵龜', 'Green Sea Turtle', '03', 3, [70, 120], [60, 180], 1600, { sea: true, special: true, zone: 'reef', time: ['day', 'dusk'], protected: true, power: 9, surge: 0.4, jump: 0, desc: '會回到自己出生的沙灘產卵的長壽海龜，在礁緣吃海草。保育類，拍照後放流。', look: { wScale: 3.2, round: 2.4, shape: 'ray', back: '#6a5a3a', belly2: '#e0d8a0', pattern: 'spots', accent: '#3a2a1a', fin: '#7a6a4a', tail: 'whip' } }),

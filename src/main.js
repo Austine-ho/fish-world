@@ -31,6 +31,7 @@ import { gear, RODS, REELS, LINES, BOBBERS, BAITS, COOK_ITEMS } from './data/sho
 import { Progress, catchXp } from './gameplay/Progress.js';
 import { rollVariant, VARIANTS, isSeasonFish, season, SEASON_PRICE, SEASONS, SEASON_ICON, seasonFish } from './gameplay/Seasons.js';
 import { Npcs } from './gameplay/Npcs.js';
+import { CrabHunt } from './gameplay/CrabHunt.js';
 import { Tourney } from './gameplay/Tourney.js';
 import { EventSystem } from './gameplay/Events.js';
 import { Traps } from './gameplay/Traps.js';
@@ -170,6 +171,7 @@ class Game {
     this.fishing.setup();
     this._buildScenic(map);
     Npcs.place(this);
+    CrabHunt.place(this);
     Traps.placeBuoy(this);
     this.events.reset();
     this.mode = 'play';
@@ -461,7 +463,8 @@ class Game {
     const lenM = size.len / 100;
     // 一般魚最多放大到 1.5 m；超過 3 m 的巨物（虎鯨、大王魷魚、鱷魚…）放大到 2.3 並撐滿整個畫面，再加鏡頭震動
     const giant = lenM > 3;
-    const s = giant ? 2.3 : Math.min(Math.max(lenM, 0.35), 1.5);
+    // 螃蟹、小蝦實際只有幾公分：展示時放大到看得清楚
+    const s = giant ? 2.3 : Math.min(Math.max(lenM, fish.look?.shape === 'crab' ? 0.62 : 0.35), 1.5);
     f.group.scale.setScalar(s);
     f.setSwim(16, 0.1);
     disp.add(f.group);

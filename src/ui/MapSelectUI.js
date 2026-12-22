@@ -4,7 +4,9 @@ import { openUnlock } from './UnlockUI.js';
 import { h, panel, root, fmt, confirmBox, icon } from './dom.js';
 import { skinIcon, loadSkins } from '../world/FishSkins.js';
 import { Save } from '../core/SaveManager.js';
-import { PLAYABLE_MAPS } from '../world/MapRegistry.js';
+import { PLAYABLE_MAPS, MAP_BY_ID } from '../world/MapRegistry.js';
+// 前一張地圖：主題地圖（after）接在指定地圖後面，其他照順序
+const prevOf = (m) => (m.after ? MAP_BY_ID[m.after] : PLAYABLE_MAPS[PLAYABLE_MAPS.indexOf(m) - 1]);
 import { fishOfMap, WEATHER_NAMES } from '../data/fishDatabase.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 
@@ -24,11 +26,13 @@ const GRAD = {
   '13': 'linear-gradient(170deg,#c8d4cc 0%,#7a9a80 50%,#3a5a48 100%)',
   '14': 'linear-gradient(170deg,#3a8aff 0%,#1a4ad8 50%,#0a1a4a 100%)',
   '15': 'linear-gradient(170deg,#0a0a30 0%,#5a4ab0 50%,#d8e0ff 100%)',
+  '16': 'linear-gradient(170deg,#0e1622 0%,#2a6a5a 50%,#e8f4ff 100%)',
+  '17': 'linear-gradient(170deg,#ff8a3a 0%,#c8784a 45%,#4a3a30 100%)',
 };
 
 const BASE = import.meta.env.BASE_URL;
 // 釣點在世界地圖上的位置（圖片寬、高的百分比），對照 public/world/world_map.webp 實際畫的位置
-const PIN = { '01': [32, 49], '02': [20, 26], '03': [12, 82], '04': [40, 31], '05': [19, 64], '06': [77, 56], '07': [90, 76], '08': [37, 70], '09': [57, 73], '10': [70, 36], '11': [57, 21], '12': [74, 84], '13': [52, 50], '14': [41, 88], '15': [85, 19] };
+const PIN = { '01': [32, 49], '02': [20, 26], '03': [12, 82], '04': [40, 31], '05': [19, 64], '06': [77, 56], '07': [90, 76], '08': [37, 70], '09': [57, 73], '10': [70, 36], '11': [57, 21], '12': [74, 84], '13': [52, 50], '14': [41, 88], '15': [85, 19], '16': [64, 47], '17': [29, 80] };
 const timeName = (t) => (t < 9 ? 'dawn' : t < 16.5 ? 'day' : t < 20 ? 'dusk' : 'night');
 const TIME_ZH = { dawn: '清晨', day: '白天', dusk: '黃昏', night: '深夜' };
 
@@ -49,7 +53,7 @@ export function openMapSelect(game) {
   wrap.append(stage, head, info);
   let cur = null;
   const pins = {};
-  const nextId = PLAYABLE_MAPS.find((m) => !d.maps.includes(m.id))?.id;
+  const nextId = PLAYABLE_MAPS.find((m) => !d.maps.includes(m.id) && (!prevOf(m) || d.maps.includes(prevOf(m).id)))?.id;
   PLAYABLE_MAPS.forEach((m) => {
     const [x, y] = PIN[m.id] || [50, 50];
     const unlocked = d.maps.includes(m.id);
@@ -64,7 +68,7 @@ export function openMapSelect(game) {
     cur = m; Object.entries(pins).forEach(([id, p]) => p.classList.toggle('sel', id === m.id));
     const unlocked = d.maps.includes(m.id);
     const fish = fishOfMap(m.id); const got = fish.filter((f) => d.dex[f.id]).length;
-    const prev = PLAYABLE_MAPS[PLAYABLE_MAPS.indexOf(m) - 1];
+    const prev = prevOf(m);
     const can = !prev || d.maps.includes(prev.id);
     const tn = timeName(m.time);
     info.style.display = ''; info.innerHTML = '';
@@ -116,7 +120,7 @@ export function openMapList(game) {
         h('div', { class: 'type', style: { marginBottom: '8px', lineHeight: 1.4 } }, m.desc),
         h('div', { class: 'meta' }, h('div', { class: 'progress' }, h('i', { style: { width: `${(got / fish.length) * 100}%` } })), h('span', {}, `🐟 ${got}/${fish.length}`), h('span', { style: { marginLeft: '8px' } }, m.weathers.map((w) => WEATHER_NAMES[w]).join('・'))));
       if (!unlocked) {
-        const prev = PLAYABLE_MAPS[PLAYABLE_MAPS.indexOf(m) - 1];
+        const prev = prevOf(m);
         const can = !prev || d.maps.includes(prev.id);
         card.append(h('div', { class: 'lock' }, h('div', { style: { fontSize: '26px' } }, '🔒'),
           can ? h('span', { class: 'btn small primary', onclick: (e) => { e.stopPropagation(); buy(m); } }, `通行證 🪙 ${fmt(m.price)}`) : h('span', { class: 'muted', style: { fontSize: '12px' } }, '請先解鎖前一張地圖')));

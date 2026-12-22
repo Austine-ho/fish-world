@@ -358,7 +358,9 @@ function buildCrab(look, mats) {
     leg.position.set(-0.05 + i * 0.08, 0, sz * 0.12); leg.rotation.y = sz * (Math.PI / 2 + (i - 1) * 0.45); g.add(leg);
   }
   for (const sz of [-1, 1]) {
-    const claw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mats.body); claw.scale.set(1.6, 0.8, 0.8); claw.position.set(0.3, 0, sz * 0.12); g.add(claw);
+    // 招潮蟹：一隻特大的彩色螯
+    const big = look.fiddler && sz > 0;
+    const claw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), big ? mats.fin : mats.body); claw.scale.set(big ? 3.6 : 1.6, big ? 1.5 : 0.8, big ? 1.1 : 0.8); claw.position.set(big ? 0.36 : 0.3, big ? 0.05 : 0, sz * (big ? 0.16 : 0.12)); g.add(claw);
   }
   g.rotation.y = 0;
   return g;
@@ -417,6 +419,12 @@ export function createFish(species, { preview = false, dark = false, variant = n
     const m = new THREE.Mesh(photoBodyGeometry(skin, look), pm);
     m.castShadow = true; inner.add(m);
     if (dark) { pm.map = skin.tex; pm.color.setRGB(0, 0, 0); pm.roughness = 1; pm.clearcoat = 0; }
+  } else if (look.shape === 'crab' && preview && getSkin(species.id)) {
+    // 漁獲展示：螃蟹直接用照片（程序生成的螃蟹近看太粗糙）
+    const sk = getSkin(species.id);
+    const pm = new THREE.MeshStandardMaterial({ map: vf ? variantTex(sk.tex, vf) : sk.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: variant === 'gold' ? 0.5 : 0 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, sk.aspect || 0.5), pm);
+    inner.add(m);
   } else if (look.shape === 'crab') {
     inner.add(buildCrab(look, mats));
   } else {

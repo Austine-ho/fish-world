@@ -18,6 +18,7 @@ import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
 import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, yachtCabin, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage, fireflyTrees, nightEyes, waterMist, auroraGlow } from './Extras.js';
+import { buildShrimpPond, buildTidalFlat } from './ThemeMaps.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
 
 const TAU = Math.PI * 2;
@@ -1104,6 +1105,23 @@ export const BUILDERS = {
     skyLanterns(ctx, { n: 36, r: 70 });
     skyManta(ctx, { y: -12, r: 60, speed: 0.04, s: 7 }); skyManta(ctx, { y: -6, r: 95, speed: -0.03, s: 5 });
     glowShrooms(ctx, placeOnTerrain(ctx, 60, { x: 0, z: 0, w: 40, d: 40 }, (x, z, h) => h > -1 && Math.hypot(x - 8, z - 4) > 4 && Math.hypot(x, z + 6) > 5, 1.2, 2.2), scatter);
+  },
+
+  '16'(ctx) {
+    buildShrimpPond(ctx);
+    // 棚外：田邊的檳榔樹、樹叢、草、路燈
+    const outside = (x, z) => Math.max(Math.abs(x - 5) - 23, -26 - z, z - 10) > 0;
+    palms(ctx, 26, { x: 5, z: -8, w: 110, d: 90 }, (x, z, h) => outside(x, z) && h > 0.8, 0.9, 1.3);
+    trees(ctx, 'oak', 40, { x: 5, z: -8, w: 160, d: 140 }, (x, z, h) => outside(x, z) && Math.hypot(x - 5, z + 8) > 40, 0.8, 1.4, foliageMaterial(), false);
+    grass(ctx, 400, { x: 5, z: -8, w: 90, d: 80 }, (x, z, h) => outside(x, z) && h > 0.8, 0x3a5a2a, 0.6);
+    for (const [x, z] of [[-20, 9], [30, 9]]) streetLight(ctx, { x, y: ctx.heightAt(x, z), z, color: 0xffc070 });
+    ctx.scene.add(createParticles({ count: 60, area: [70, 4, 50], center: [5, 1.5, -8], color: 0xd8ff8a, size: 0.08, mode: 3, speed: 0.5 }));
+  },
+
+  '17'(ctx) {
+    buildTidalFlat(ctx, { trees, rocks, grass });
+    heronNear(ctx, 6, -22, 20); heronNear(ctx, -14, -24, 16);
+    addBirds(ctx, { x: 0, z: -40, y: 18, n: 10, r: 40 });
   },
 };
 

@@ -24,7 +24,7 @@ export function openUnlock(game, reason = '') {
     } }, '啟用');
     body.append(
       reason ? h('p', { class: 'unlock-reason' }, reason) : null,
-      h('p', {}, `免費版可以玩 ${FREE_MAPS.length} 座水境（晨霧松林溪谷、高山鏡面冰湖、秘境珊瑚環礁島）。完整版一次買斷 NT$199，開放其餘 12 座水境，存檔、裝備、水族箱全部沿用；一組序號可用在 3 台裝置。`),
+      h('p', {}, `免費版可以玩 ${FREE_MAPS.length} 座水境（晨霧松林溪谷、高山鏡面冰湖、秘境珊瑚環礁島）。完整版一次買斷 NT$199，開放其餘 14 座水境（含釣蝦場、潮間帶抓螃蟹），存檔、裝備、水族箱全部沿用；一組序號可用在 3 台裝置。`),
       h('ul', { class: 'unlock-list' }, h('li', {}, '地底螢光溶洞、雨夜霓虹港、極光冰原、天空之島…共 12 座'), h('li', {}, '對應的 60 多種新魚與圖鑑'), h('li', {}, '沒有內購、沒有廣告，一次買斷')),
       h('a', { class: 'btn primary unlock-buy', href: BUY_URL, target: '_blank', rel: 'noopener' }, '到靠港 DOCKIN 購買序號'),
       h('div', { class: 'unlock-row' }, input, go), msg);

@@ -1,4 +1,4 @@
-// 15 大場景（+大廳）完整參數：光照、霧、水色、波浪、地形函數、出生點、釣點、打卡點、環境音、調色
+// 17 大場景（+大廳）完整參數：光照、霧、水色、波浪、地形函數、出生點、釣點、打卡點、環境音、調色
 import { makeNoise, smooth, clamp } from './noise.js';
 
 const W = (deg, L, st) => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180), st, L];
@@ -389,6 +389,62 @@ export const MAPS = [
     ambience: [['wind', 0.6], ['chimes', 1]],
     grade: { sat: 1.12, contrast: 1.05, bloom: 0.75, bloomThreshold: 0.65, exposure: 1.2 },
     defaultZone: 'cloud',
+  },
+  {
+    id: '16', name: '夜市釣蝦場', type: '鐵皮屋頂水泥蝦池', price: 3200, vehicle: null, after: '05',
+    desc: '日光燈管照在綠色的池水上，打氣機咕嘟咕嘟冒泡，角落的烤爐飄來鹽烤泰國蝦的香味。',
+    time: 21.5, weather: 'clear', weathers: ['clear'],
+    sky: { azimuth: 0.3, clouds: 0.45, moon: 2.4, nightAmb: 0.55 },
+    fog: { density: 0.005, height: 0, falloff: 0.05, color: 0x1a2230, colorMix: 0.5 },
+    water: { level: 0, waves: [W(20, 3, 0.012), W(-60, 1.6, 0.008)], speed: 0.6, absorb: [0.9, 0.35, 0.6], scatter: [0.03, 0.07, 0.04], detail: 0.25, mirror: 0.25, foam: 0.3 },
+    terrain: {
+      size: 260, height: (x, z) => {
+        // 兩座水泥池（大池、公蝦池）挖下去，其餘是蝦場水泥地；遠處是夜裡的田野與山丘
+        const pit = (x0, x1, z0, z1) => clamp(Math.min(x - x0, x1 - x, z - z0, z1 - z) / 0.25, 0, 1);
+        const k = Math.max(pit(-8.5, 8.5, -16.5, -4.5), pit(12.5, 19.5, -14.5, -6.5));
+        let h = 0.55 + (-1.5 - 0.55) * k;
+        const d = Math.hypot(x, z + 5);
+        const out = Math.max(Math.abs(x - 5) - 21, -24 - z, z - 8);
+        h += smooth(0, 2, out) * 0.45;
+        h += smooth(40, 70, d) * n2.fbm(x * 0.03, z * 0.03, 3) * 1.5 + smooth(80, 130, d) * (n2.ridge(x * 0.008, z * 0.008, 4) * 40 + 4);
+        return h;
+      },
+      palette: 'shrimp',
+    },
+    spawn: { x: 0, z: -3.4, yaw: 0 },
+    bounds: 26,
+    spots: [{ x: 0, z: -10.5, r: 7, tag: 'pool', name: '泰國蝦大池' }, { x: 16, z: -10.5, r: 3.6, tag: 'kingpond', name: '公蝦池' }],
+    scenic: [{ x: -6, z: -1, name: '日光燈蝦池', yaw: 0.4 }, { x: 13, z: 1, name: '鹽烤泰國蝦', yaw: -0.8 }],
+    ambience: [['water', 0.5], ['crickets', 0.6], ['city', 0.25]],
+    grade: { sat: 1.1, contrast: 1.05, bloom: 0.5, bloomThreshold: 0.7, exposure: 1.3, tint: [0.99, 1.02, 1.0] },
+  },
+  {
+    id: '17', name: '夕陽潮間帶', type: '退潮泥灘與潮溝', price: 5000, vehicle: null, after: '08',
+    desc: '退潮後露出一大片會反光的泥灘，招潮蟹在洞口揮著大螯，遠方的風車慢慢轉，夕陽把一切染成金色。',
+    time: 17.4, weather: 'clear', weathers: ['clear', 'fog'],
+    sky: { azimuth: Math.PI * 1.02, clouds: 0.45, glow: 0xff6a20, horizon: 0xffa050, mix: 0.4 },
+    fog: { density: 0.0028, height: 0, falloff: 0.04, color: 0xe8a878, colorMix: 0.45 },
+    water: { level: 0, waves: [W(10, 7, 0.03), W(60, 4, 0.02), W(-30, 2.4, 0.015)], speed: 0.7, absorb: [0.6, 0.3, 0.28], scatter: [0.04, 0.07, 0.06], detail: 0.3, mirror: 0.45, foam: 0.6 },
+    terrain: {
+      size: 600, height: (x, z) => {
+        // 緩緩往海邊（-z）傾斜的泥灘；中間一條蜿蜒潮溝；零星小水窪；身後（+z）是海堤與草地
+        let h = 0.22 + z * 0.006 + n3.fbm(x * 0.12, z * 0.12, 3) * 0.06;
+        const cz = -26 + Math.sin(x * 0.045) * 7 + Math.sin(x * 0.013) * 5;
+        const dc = Math.abs(z - cz);
+        if (dc < 9) h = Math.min(h, -1.6 * (1 - (dc / 9) ** 2) + 0.05);
+        h -= 0.3 * Math.max(0, n4.fbm(x * 0.09 + 3, z * 0.09, 2) - 0.25) * 3;
+        if (z < -60) h -= (-60 - z) * 0.05;
+        h += smooth(14, 22, z) * 2.2;
+        return h;
+      },
+      palette: 'tidal',
+    },
+    spawn: { x: 0, z: 4, yaw: 0 },
+    bounds: 48,
+    spots: [{ x: 0, z: -26, r: 8, tag: 'creek', name: '潮溝' }],
+    scenic: [{ x: -8, z: -4, name: '夕照泥灘', yaw: 0.2 }, { x: 10, z: 8, name: '海堤風車', yaw: -0.5 }],
+    ambience: [['water', 0.6], ['wind', 0.6], ['birds', 0.5]],
+    grade: { sat: 1.12, contrast: 1.06, bloom: 0.45, exposure: 1.15, tint: [1.04, 0.99, 0.93] },
   },
 ];
 

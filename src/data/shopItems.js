@@ -49,6 +49,7 @@ export const BAITS = [
   { id: 'bait_mealworm', name: '麵包蟲', price: 80, pack: 10, desc: '罕見魚咬鉤率 +40%，等待時間 -15%。', effect: { uncommon: 1.4, wait: 0.85 } },
   { id: 'bait_corn', name: '甜玉米粒', price: 40, pack: 20, desc: '鯉科魚的最愛，咬鉤速度 +30%。', effect: { wait: 0.7 } },
   { id: 'bait_bread', name: '吐司麵包球', price: 30, pack: 20, desc: '捏成小球的白吐司，便宜又好用，咬鉤速度 +20%。', effect: { wait: 0.8 } },
+  { id: 'bait_liver', name: '雞肝蝦餌', price: 60, pack: 20, desc: '釣蝦場必備的雞肝：咬餌速度 +40%，上鉤的蝦更大隻。', effect: { wait: 0.6, size: 0.08 } },
   { id: 'bait_cheese', name: '起司塊', price: 160, pack: 10, desc: '香味濃郁，罕見魚 +60%。', effect: { uncommon: 1.6 } },
   { id: 'bait_shrimp', name: '活溪蝦', price: 120, pack: 10, desc: '淡水魚咬鉤率 +40%、稀有魚 +25%。', effect: { fresh: 1.4, rare: 1.25, wait: 0.9 } },
   { id: 'bait_krill', name: '南極磷蝦', price: 180, pack: 10, desc: '海水魚咬鉤率 +60%、稀有魚 +30%。', effect: { sea: 1.6, rare: 1.3 } },
