@@ -1,5 +1,5 @@
 // 釣手手冊：等級、成就、釣友委託、每週大賽、當季魚、捕蝦籠、瓶中信、寶物圖鑑
-import { h, panel, root, fmt, fmtLen } from './dom.js';
+import { h, panel, root, fmt, fmtLen, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { FISH_BY_ID, RARITY } from '../data/fishDatabase.js';
@@ -17,10 +17,10 @@ const TABS = [['lv', '等級'], ['ach', '成就'], ['npc', '釣友'], ['tour', '
 export async function openJournal(game, tab = 'lv') {
   await loadSkins([]);
   const d = Save.data;
-  let cur = tab;
+  let cur = tab, trapSel = null;
   const { wrap, body } = panel({ title: '釣手手冊', onClose: () => { clearInterval(tick); wrap.remove(); game.lobby?.refreshProfile?.(); }, tabs: TABS, activeTab: tab, onTab: (k) => { cur = k; draw(); }, wide: true });
   const tick = setInterval(() => { if (!wrap.isConnected) clearInterval(tick); else if (cur === 'trap') draw(); }, 15000);
-  const fishImg = (id, v) => { const src = skinIcon(id); return src ? h('img', { class: 'jr-fish', src, alt: '', style: v ? { filter: VARIANTS[v].filter } : {} }) : h('span', { class: 'jr-fish' }, '🐟'); };
+  const fishImg = (id, v, unk) => { const src = skinIcon(id); return src ? h('img', { class: 'jr-fish', src, alt: '', style: unk ? { filter: 'brightness(0) opacity(.6)' } : v ? { filter: VARIANTS[v].filter } : {} }) : h('span', { class: 'jr-fish' }, '🐟'); };
 
   const draw = () => {
     body.innerHTML = '';
@@ -100,7 +100,7 @@ export async function openJournal(game, tab = 'lv') {
     for (const m of PLAYABLE_MAPS) {
       const f = seasonFish(m.id, s); if (!f) continue;
       const unlocked = d.maps.includes(m.id), got = d.dex[f.id];
-      grid.append(h('div', { class: 'jr-npc' + (unlocked ? '' : ' lock') }, unlocked ? fishImg(f.id) : h('span', { class: 'jr-npc-ic' }, '🔒'),
+      grid.append(h('div', { class: 'jr-npc' + (unlocked ? '' : ' lock') }, unlocked ? fishImg(f.id, null, !got) : h('span', { class: 'jr-npc-ic' }, '🔒'),
         h('div', { class: 'grow' }, h('b', {}, unlocked ? (got ? f.name : `？？？（${RARITY[f.rarity].name}）`) : '？？？', h('small', { class: 'muted' }, `　${m.id} ${m.name}`)))));
     }
     body.append(grid);
@@ -128,11 +128,13 @@ export async function openJournal(game, tab = 'lv') {
           const got = Traps.harvest(game, t); AudioEngine.coin();
           game.toast(`🦐 收成 ${got.length} 樣：${got.map((x) => x.name + (x.len ? ` ${fmtLen(x.len)}` : '')).join('、')}（魚已放進漁獲箱）`, 'ok'); draw();
         } }, '收成'),
-        h('button', { class: 'btn small', onclick: () => { if (Traps.ready(t) && !confirm('籠子裡還有東西，確定直接收回嗎？')) return; Traps.remove(t); draw(); } }, '收回')));
+        h('button', { class: 'btn small', onclick: () => { const go = () => { Traps.remove(t); draw(); }; if (Traps.ready(t)) confirmBox('籠子裡還有東西，直接收回就拿不到了。確定嗎？', go, '收回'); else go(); } }, '收回')));
     }
     if (list.length < slots) {
       const avail = PLAYABLE_MAPS.filter((m) => d.maps.includes(m.id) && !list.some((t) => t.map === m.id));
       const sel = h('select', { class: 'jr-select' }, ...avail.map((m) => h('option', { value: m.id }, `${m.id} ${m.name}`)));
+      if (avail.some((m) => m.id === trapSel)) sel.value = trapSel;   // 定時重畫時保留選到一半的地圖
+      sel.addEventListener('change', () => { trapSel = sel.value; });
       body.append(h('div', { class: 'jr-trap new' }, h('span', { class: 'jr-npc-ic' }, '➕'), h('div', { class: 'grow' }, h('b', {}, '放一個新的蝦籠'), sel),
         h('button', { class: 'btn small primary', disabled: !avail.length, onclick: () => { if (Traps.place(sel.value)) { AudioEngine.splash?.(0.3); game.toast(`🦐 蝦籠放在「${MAP_BY_ID[sel.value].name}」了`, 'ok'); draw(); } } }, '放下')));
     }

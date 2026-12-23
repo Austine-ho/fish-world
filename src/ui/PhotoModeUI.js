@@ -80,7 +80,7 @@ export class PhotoModeUI {
     this.el.remove(); this.el = null;
     g.hud.show(true);
     g.player.setView(this.saved.view);
-    g.player.frozen = g.fishing.state !== 'idle';
+    g.player.frozen = !['idle', 'waiting'].includes(g.fishing.state);
     g.mode = 'play';
   }
 }

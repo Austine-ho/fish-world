@@ -1,4 +1,5 @@
 import { AudioEngine } from '../core/AudioEngine.js';
+import { Reward } from '../gameplay/Rewards.js';
 // 依 MapRegistry 程序化生成各場景的地形裝飾、建築、載具、植被與特效
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -514,9 +515,9 @@ export const BUILDERS = {
     ctx.onLighting((st) => {
       const d = st.sunDir.y > 0.05 ? st.sunDir : st.lightDir;
       shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().setY(Math.max(d.y, 0.6)).normalize());
-      shaft.material.uniforms.uInt.value = (st.sunDir.y > 0 ? 0.45 : 0.12);
+      shaft.material.uniforms.uInt.value = (st.sunDir.y > 0 ? 0.17 : 0.06);
       spot.intensity = (st.sunDir.y > 0 ? 900 : 160); spot.color.copy(st.lightColor);
-      shaft.material.uniforms.uColor.value.copy(st.lightColor);
+      shaft.material.uniforms.uColor.value.copy(st.lightColor).lerp(new THREE.Color(0x9af0e0), 0.45);   // 光穿過潮濕洞氣，帶一點青綠
     });
     // 鐘乳石／石筍
     const stal = new THREE.ConeGeometry(0.45, 3, 10, 8); displace(stal, 0.12, 2.5, 4); stal.rotateX(Math.PI); stal.translate(0, -1.5, 0);
@@ -1034,6 +1035,7 @@ export const BUILDERS = {
 
   '14'(ctx) {
     yacht(ctx);
+    ctx.vehicle.hull = [[-8.6, 0.1], [-8, 0.4], [-7, 1], [-6, 1.4], [-5, 1.9], [-4, 2.3], [-2, 2.6], [8, 2.7], [8.7, 2.7]];
     // 沉船
     const wg = new THREE.Group();
     const hull = boatHull(46, 10, 7, 0x3a3430, 0.3); hull.material = stdMat({ map: hullTex('#4a3a30', '#2a2420', { rust: 2 }), roughness: 1 }); wg.add(hull);

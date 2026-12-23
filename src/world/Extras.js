@@ -172,8 +172,10 @@ export function hammock(ctx, a, b, h = 1.2) {
   ctx.addInteract({ fun: 'hammock', x: mid.x, z: mid.z, r: 1.8, label: () => (lying ? '從吊床上起來' : '躺上吊床晃一下'), use: (game) => {
     const p = game.player;
     if (!lying) { lying = p; back = p.pos.clone(); p.frozen = true; p.pos.set(mid.x, mid.y - 1.87, mid.z); p.pitch = 1.0; rockAmp = 0.12; game.toast?.(['椰子葉在頭頂沙沙作響，雲慢慢飄過去。', '海風好舒服，差點睡著。'][(Math.random() * 2) | 0]); }
-    else { p.frozen = false; p.pos.copy(back); p.pitch = 0; lying = null; rockAmp = 0.05; }
+    else { p.frozen = false; p.noCast = null; p.pos.copy(back); p.pitch = 0; lying = null; rockAmp = 0.05; }
+    if (lying) p.noCast = '先從吊床上起來，才能拋竿';
   } });
+  ctx.animate(() => { if (lying) lying.frozen = true; });
   ctx.animate((t) => { gH.rotation.z = Math.sin(t * 0.9) * rockAmp; if (lying) { lying.pos.x = mid.x + Math.sin(t * 0.9) * 0.1; lying.pos.y = mid.y - 1.87; } });
 }
 
@@ -2211,7 +2213,7 @@ export function sportfishGear(ctx, g) {
     if (!seated) { back0 = p.pos.clone(); seated = p; p.pos.set(0, 1.4, -4.25); p.yaw = 0; p.pitch = -0.05; p.frozen = true; game.toast?.('坐上搏魚椅，腳踩踏板、竿子插進中間的竿座，等大魚！'); }
     else { p.frozen = false; p.pos.copy(back0); seated = null; }
   } });
-  ctx.animate(() => { if (seated && seated.frozen) { seated.pos.x = 0; seated.pos.z = -4.25; seated.pos.y = 1.4; } });
+  ctx.animate(() => { if (seated) { seated.frozen = true; seated.pos.x = 0; seated.pos.z = -4.25; seated.pos.y = 1.4; } });
   // 外伸桿（左右各一根，斜向外上方）
   for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 9, 6), chrome); o.geometry.translate(0, 4.5, 0); o.position.set(sx * 1.95, 3.4, 4.2); o.rotation.set(0.3, 0, sx * -0.42); g.add(o); }
   // 塔架（飛橋上方）

@@ -233,7 +233,7 @@ export function rollSize(f, bonus = 0, rng = Math.random) {
   return { len: Math.round(len * 10) / 10, weight: Math.round(weight * 100) / 100, sizeClass, r };
 }
 
-export const SIZE_NAMES = { S: 'S', M: 'M', L: 'L', CROWN: '👑 皇冠巨物' };
+export const SIZE_NAMES = { S: '小型', M: '中型', L: '大型', CROWN: '👑 皇冠巨物' };
 
 export function salePrice(f, size) {
   const mult = { S: 0.75, M: 1, L: 1.45, CROWN: 2.6 }[size.sizeClass] || 1;

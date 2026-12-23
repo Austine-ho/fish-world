@@ -251,7 +251,7 @@ export function openHome(game) {
   function drawBar() {
     bar.innerHTML = '';
     const foods = HOME_ITEMS.filter((i) => i.kind === 'food');
-    bar.append(h('div', { class: 'home-foods' }, ...foods.map((f) => h('button', { class: 'home-food' + (foodSel === f.id ? ' on' : ''), onclick: () => { foodSel = f.id; drawBar(); } }, h('img', { src: `${BASE}shop/${f.id}.webp`, alt: '', onerror: (e) => (e.target.style.display = 'none') }), h('span', {}, `${f.name.replace('綜合', '')} ×${H.food[f.id] || 0}`)))),
+    bar.append(h('div', { class: 'home-foods' }, ...foods.map((f) => h('button', { class: 'home-food' + (foodSel === f.id ? ' on' : ''), onclick: () => { foodSel = f.id; drawBar(); } }, h('img', { src: `${BASE}shop/${f.id}.webp`, alt: '', onerror: (e) => (e.target.style.display = 'none') }), h('span', {}, h('em', {}, `${f.name.replace('綜合', '')} `), `×${H.food[f.id] || 0}`)))),
       h('button', { class: 'btn small primary', onclick: () => dropFood(foodSel, fishes) }, h('img', { class: 'bi', src: `${BASE}shop/food_flakes.webp`, alt: '' }), '全部餵'),
       h('button', { class: 'btn small', onclick: openStock }, h('img', { class: 'bi', src: `${BASE}ui/icon_cooler.webp`, alt: '' }), '放魚／管理'),
       h('button', { class: 'btn small', onclick: openDecor }, h('img', { class: 'bi', src: `${BASE}shop/decor_coral.webp`, alt: '' }), '裝飾'),

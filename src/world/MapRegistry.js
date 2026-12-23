@@ -153,7 +153,8 @@ export const MAPS = [
     id: '05', name: '雨夜賽博霓虹港', type: '濕滑貨櫃碼頭', price: 2200, vehicle: null,
     desc: '高飽和霓虹招牌倒映在積水碼頭上，雨絲劃過濃霧中的體積光。',
     time: 23, weather: 'rain', weathers: ['rain', 'clear', 'fog'],
-    sky: { azimuth: 0, clouds: 0.95, brightness: 0.6, horizon: 0x3a1a4a, mix: 0.7 },
+    sky: { azimuth: 0, clouds: 0.95, brightness: 0.6, horizon: 0x3a1a4a, mix: 0.7, lift: [0.075, 0.03, 0.10], nightAmb: 0.55 },
+    envIntensity: 2,
     fog: { density: 0.009, height: 0, falloff: 0.06, color: 0x1e1a2c, colorMix: 0.7 },
     water: { level: 0, waves: [W(10, 12, 0.05), W(70, 6, 0.04), W(-40, 3, 0.03)], speed: 0.8, absorb: [0.9, 0.55, 0.45], scatter: [0.01, 0.015, 0.025], detail: 0.4 },
     terrain: {
@@ -169,7 +170,7 @@ export const MAPS = [
     spots: [{ x: 0, z: -40, r: 10, tag: 'deep', name: '航道中央' }, { x: -22, z: -12, r: 7, tag: 'kraken', name: '章魚礁', special: 0xff7a5a }],
     scenic: [{ x: -14, z: 2, name: '霓虹倒影', yaw: 0.3 }, { x: 16, z: 4, name: '貨櫃迷宮', yaw: -0.4 }],
     ambience: [['city', 1], ['water', 0.5]],
-    grade: { sat: 1.25, contrast: 1.12, bloom: 0.95, bloomThreshold: 0.55, vignette: 0.55, tint: [1.0, 0.95, 1.06] },
+    grade: { sat: 1.25, contrast: 1.12, bloom: 0.95, bloomThreshold: 0.55, exposure: 1.4, vignette: 0.45, tint: [1.0, 0.95, 1.06] },
   },
   {
     id: '06', name: '夕陽沙漠綠洲', type: '棕櫚樹沙岸', price: 2800, vehicle: null,
@@ -200,7 +201,8 @@ export const MAPS = [
     id: '07', name: '暴風雨遠洋漁船', type: '搖晃的遠洋拖網船', price: 3800, vehicle: 'trawler',
     desc: '巨浪推著船身劇烈起伏，探照燈掃過雨霧，閃電瞬間照亮整片怒海。',
     time: 19.5, weather: 'storm', weathers: ['storm', 'rain', 'clear'],
-    sky: { azimuth: 0.5, clouds: 1 },
+    sky: { azimuth: 0.5, clouds: 1, lift: [0.028, 0.05, 0.07], nightAmb: 0.6 },
+    envIntensity: 1.8,
     fog: { density: 0.01, height: 0, falloff: 0.02, color: 0x2a3440, colorMix: 0.6 },
     water: { level: 0, waves: storm, speed: 1, absorb: [0.5, 0.15, 0.1], scatter: [0.0, 0.04, 0.06], detail: 0.7, foam: 1.6, fade: 500 },
     terrain: null, deep: -300,
@@ -208,13 +210,13 @@ export const MAPS = [
     spots: [{ x: -20, z: -26, r: 12, tag: 'pod', name: '虎鯨洄游海域', special: 0x9ae0ff }],
     scenic: [{ x: 0, z: -5, name: '船頭怒濤', yaw: 0 }, { x: 0, z: 4, name: '雷光甲板', yaw: Math.PI }],
     ambience: [['storm', 1], ['windstrong', 1]],
-    grade: { sat: 0.85, contrast: 1.15, bloom: 0.6, vignette: 0.6, tint: [0.92, 0.98, 1.05] },
+    grade: { sat: 0.85, contrast: 1.15, bloom: 0.6, exposure: 1.3, vignette: 0.5, tint: [0.92, 0.98, 1.05] },
   },
   {
     id: '08', name: '紅樹林迷霧沼澤', type: '手划平底木舟', price: 4500, vehicle: 'canoe',
     desc: '貼著水面的低矮霧氣籠罩盤根錯節的紅樹林，螢火蟲在墨綠水面上閃爍。',
     time: 19.3, weather: 'clear', weathers: ['clear', 'fog', 'rain'],
-    sky: { azimuth: -0.8, clouds: 0.4, moon: 2.2, milky: true, nightAmb: 0.3 },
+    sky: { azimuth: -0.8, clouds: 0.4, moon: 2.6, milky: true, nightAmb: 0.5, lift: [0.008, 0.018, 0.014] },
     fog: { density: 0.012, height: -0.5, falloff: 0.35, color: 0x6a7a6a, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.4, absorb: [1.2, 0.9, 1.3], scatter: [0.025, 0.04, 0.015], detail: 0.25 },
     terrain: {
@@ -249,7 +251,7 @@ export const MAPS = [
     id: '10', name: '火山地熱硫磺湖', type: '黑色冷卻熔岩岸', price: 6800, vehicle: null,
     desc: '岩漿的紅光與冷冽月光在黃綠硫磺湖面交會，濃密白煙從水面蒸騰而起。',
     time: 22.5, weather: 'clear', weathers: ['clear', 'fog'],
-    sky: { azimuth: 0.2, clouds: 0.25, moon: 3.6, milky: true, nightAmb: 0.5 },
+    sky: { azimuth: 0.2, clouds: 0.25, moon: 3.6, milky: true, nightAmb: 0.6, lift: [0.035, 0.014, 0.012] },
     fog: { density: 0.006, height: 0, falloff: 0.08, color: 0x4a3030, colorMix: 0.5 },
     water: { level: 0, waves: calm, speed: 0.5, absorb: [0.7, 0.35, 1.5], scatter: [0.05, 0.065, 0.012], detail: 0.45 },
     terrain: {
@@ -371,7 +373,8 @@ export const MAPS = [
     id: '15', name: '星河雲海天空之島', type: '懸浮空島草坪懸崖', price: 22000, vehicle: null,
     desc: '腳下雲海翻湧，頭頂銀河橫亙，發光的水晶池水滿溢而出化成雲瀑。',
     time: 22, weather: 'clear', weathers: ['clear'],
-    sky: { azimuth: 0.4, clouds: 0.15, milky: true, alwaysStars: true, zenith: 0x0a0a30, mix: 0.4, moon: 2.4, nightAmb: 0.42 },
+    sky: { azimuth: 0.4, clouds: 0.15, milky: true, alwaysStars: true, zenith: 0x0a0a30, mix: 0.4, moon: 3.4, nightAmb: 0.75, lift: [0.022, 0.026, 0.07] },
+    envIntensity: 1.8,
     fog: { density: 0.002, height: -18, falloff: 0.05, color: 0x2a2a5a, colorMix: 0.5 },
     water: { level: -18, waves: [W(20, 30, 0.12), W(80, 15, 0.1)], speed: 0.3, cloud: true, absorb: [1, 1, 1], scatter: [0.1, 0.1, 0.1], detail: 0 },
     terrain: {

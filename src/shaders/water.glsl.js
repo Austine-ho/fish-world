@@ -147,7 +147,9 @@ void main(){
   float shore = 1.0 - smoothstep(0.0, 0.22, depth);
   float lap = 0.5 + 0.5 * sin(depth * 40.0 - uTime * 1.6);
   float fn = vnoise(vXZ * 3.0 + uTime * 0.6) * 0.6 + vnoise(vXZ * 9.0 - uTime) * 0.4;
-  float foam = shore * smoothstep(0.5, 0.85, fn * 0.8 + lap * 0.35 + shore * 0.2) * uFoam * 0.75;
+  // 用較大尺度的雜訊把岸邊泡沫打散成一段一段的花邊，不會變成一整條白帶
+  float lace = smoothstep(0.38, 0.72, vnoise(vXZ * 0.55 + uTime * 0.05) * 0.55 + vnoise(vXZ * 5.0 - uTime * 0.25) * 0.45);
+  float foam = shore * smoothstep(0.5, 0.95, fn * 0.8 + lap * 0.35 + shore * 0.1) * uFoam * 0.6 * (0.12 + 0.88 * lace);
   foam += smoothstep(0.6, 1.6, vHeight) * smoothstep(0.35, 0.85, fn) * uFoam * 0.6;
   foam = clamp(foam, 0.0, 1.0);
   float fogA = fogAmount(vWorld);

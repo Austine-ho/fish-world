@@ -1,5 +1,5 @@
 // 營火烤魚小遊戲：從漁獲箱／水族箱挑一條魚＋調味料 → 控制火候、適時翻面 → 上菜評分 → 自己吃（料理加持）或賣給小吃攤
-import { h, panel, root, fmt, fmtLen } from './dom.js';
+import { h, panel, root, fmt, fmtLen, confirmBox } from './dom.js';
 import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { Haptics } from '../core/Haptics.js';
@@ -96,7 +96,7 @@ function grill(game, pick, season) {
     h('div', { class: 'cg-bg', style: { backgroundImage: `url(${BASE}cook/cook_bg.webp)` } }),
     canvas,
     h('div', { class: 'cg-grill' }, fishImg),
-    h('div', { class: 'cg-top' }, h('div', { class: 'cg-name' }, `${f.name}・${fmtLen(pick.c.len)}`, h('small', {}, `調味：${season.name}`)), mA, mB),
+    h('div', { class: 'cg-top' }, h('div', { class: 'cg-name' }, `${fishLabel(pick.c)}・${fmtLen(pick.c.len)}`, h('small', {}, `調味：${season.name}`)), mA, mB),
     h('div', { class: 'cg-heat' }, h('span', {}, '火力'), h('div', { class: 'track' }, heatBar)),
     tip,
     h('div', { class: 'cg-acts' }, fanBtn, flipBtn, serveBtn), quitBtn);
@@ -106,7 +106,7 @@ function grill(game, pick, season) {
   const fan = () => { heat = Math.min(1.15, heat + (fanPro ? 0.2 : 0.14)); AudioEngine.click(); ui.classList.remove('puff'); void ui.offsetWidth; ui.classList.add('puff'); };
   fanBtn.onclick = fan;
   flipBtn.onclick = () => { if (flipping > 0) return; flipping = 0.4; down = 1 - down; AudioEngine.plop(); Haptics.nibble(); fishImg.classList.toggle('flipped'); };
-  quitBtn.onclick = () => { if (confirm('放棄這條魚？（魚不會退回）')) close(); };
+  quitBtn.onclick = () => confirmBox('放棄這條魚？魚不會退回。', close, '放棄');
   const close = () => { done = true; ui.remove(); document.body.classList.remove('catching'); game.lobby?.refreshProfile?.(); };
 
   // 火焰粒子
@@ -118,10 +118,10 @@ function grill(game, pick, season) {
   const look = (v) => {
     // 熟度 → 顏色：生（原色）→ 金黃 → 焦黑
     const cook = Math.min(1, v / 75), burn = Math.max(0, (v - 88) / 40);
-    return `sepia(${(cook * 0.75).toFixed(2)}) saturate(${(1 + cook * 0.5 - burn * 0.9).toFixed(2)}) brightness(${(1 - cook * 0.08 - burn * 0.62).toFixed(2)}) contrast(${(1 + cook * 0.1).toFixed(2)})`;
+    return `${pick.c.v ? `${variantFilter(pick.c.v)} ` : ''}sepia(${(cook * 0.75).toFixed(2)}) saturate(${(1 + cook * 0.5 - burn * 0.9).toFixed(2)}) brightness(${(1 - cook * 0.08 - burn * 0.62).toFixed(2)}) contrast(${(1 + cook * 0.1).toFixed(2)})`;
   };
   const frame = (now) => {
-    if (done) return;
+    if (done || !ui.clientWidth) { if (!done && ui.isConnected) requestAnimationFrame(frame); return; }   // 畫面沒有大小時（隱藏／已移除）不畫
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     heat += (0.3 - heat) * dt * 0.22;                          // 火自然變小
     if (heat > 0.82 && Math.random() < dt * 0.9) { flare = 1.2; AudioEngine.sizzle(2); Haptics.nibble(); tip.textContent = '🔥 火太大了，冒火了！小心烤焦'; }
@@ -179,7 +179,7 @@ function grill(game, pick, season) {
       h('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)),
       h('h2', {}, grade),
       h('div', { class: 'cg-plate', style: { backgroundImage: `url(${BASE}cook/cook_plate.webp)` } }, fishImg.cloneNode(true)),
-      h('p', { class: 'muted' }, `${f.name}・${season.name}調味・兩面熟度 ${Math.round(side[0])}／${Math.round(side[1])}`),
+      h('p', { class: 'muted' }, `${fishLabel(pick.c)}・${season.name}調味・兩面熟度 ${Math.round(side[0])}／${Math.round(side[1])}`),
       h('div', { class: 'acts' },
         h('button', { class: 'btn', disabled: !mealId, onclick: () => { d.buffs ||= {}; d.buffs[mealId] = (d.buffs[mealId] || 0) + 5; Save.save(); game.toast(`好吃！獲得「${mealId === 'meal_perfect' ? '完美烤魚加持' : mealId === 'meal_chili' ? '麻辣烤魚加持' : '烤魚加持'}」，持續 5 次拋竿`, 'gold'); close(); } }, mealId ? '😋 自己吃（獲得釣魚加持）' : '這…還是別吃了'),
         h('button', { class: 'btn primary', onclick: () => { Save.addCoins(dish); Save.save(); AudioEngine.coin(); game.toast(`小吃攤收購了你的料理：🪙 ${fmt(dish)}`, 'ok'); close(); } }, `賣給小吃攤 🪙 ${fmt(dish)}`)));

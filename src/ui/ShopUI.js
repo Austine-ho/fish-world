@@ -15,7 +15,7 @@ export function openShop(game, tab = 'sell') {
   const { wrap, body, head } = panel({ title: '釣具商店', onClose: () => { wrap.remove(); game.lobby?.refreshProfile(); game.hud?.update(); }, tabs, activeTab: tab, onTab: (k) => { cur = k; draw(); }, wide: true });
   const coinTag = h('span', { class: 'coin', style: { fontSize: '18px', marginRight: '10px' } });
   head.insertBefore(coinTag, head.lastChild);
-  const refresh = () => { coinTag.textContent = `🪙 ${fmt(d.coins)}`; game.lobby?.refreshProfile(); game.hud?.update(); };
+  const refresh = () => { coinTag.replaceChildren(h('span', {}, `🪙 ${fmt(d.coins)}`)); game.lobby?.refreshProfile(); game.hud?.update(); };
 
   const fishRow = (c, i, actions) => {
     const f = FISH_BY_ID[c.id]; const r = RARITY[f.rarity];
@@ -53,7 +53,7 @@ export function openShop(game, tab = 'sell') {
         const total = d.cooler.reduce((a, c) => a + c.price, 0);
         body.append(h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } },
           h('span', {}, `漁獲箱 ${d.cooler.length} 條・總值 `, h('span', { class: 'coin' }, `🪙 ${fmt(total)}`)),
-          h('button', { class: 'btn primary', onclick: () => { Save.addCoins(total); d.cooler = []; Save.save(); AudioEngine.coin(); game.toast(`全部售出，獲得 🪙 ${fmt(total)}`); draw(); } }, '全部出售')));
+          h('button', { class: 'btn primary', onclick: () => confirmBox(`把 ${d.cooler.length} 條漁獲全部賣掉？可得 🪙 ${fmt(total)}`, () => { Save.addCoins(total); d.cooler = []; Save.save(); AudioEngine.coin(); game.toast(`全部售出，獲得 🪙 ${fmt(total)}`); draw(); }, '全部賣掉') }, '全部出售')));
         d.cooler.forEach((c, i) => body.append(fishRow(c, i, [
           h('button', { class: 'btn small', onclick: () => { const lv = d.home?.level || 1; if (d.aquarium.length >= TANK_CAP[lv]) { game.toast(lv < 3 ? '水族箱滿了！升級魚缸可以養更多' : '水族箱滿了'); return; } d.aquarium.push(c); d.cooler.splice(i, 1); Save.save(); draw(); } }, '放入水族箱'),
           h('button', { class: 'btn small primary', onclick: () => { Save.addCoins(c.price); d.cooler.splice(i, 1); Save.save(); AudioEngine.coin(); draw(); } }, '出售'),

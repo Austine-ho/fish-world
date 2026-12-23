@@ -49,6 +49,7 @@ uniform sampler2D sA_d, sA_n, sA_r, sB_d, sB_n, sB_r; uniform vec3 sA_avg, sB_av
 uniform sampler2D sC_d, sC_n, sC_r; uniform vec3 sC_avg;
 #endif
 uniform float uSurfScale, uSurfPhoto, uSurfNormal;
+float sWet = 0.0;
 float sLum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `;
 
@@ -88,6 +89,14 @@ export const SURF_COLOR = /* glsl */`
     vec3 photo = sD * (sLum(base) / max(sLum(sAvg), 0.03));            // 照片色相＋調色盤亮度
     diffuseColor.rgb = mix(tinted, photo, uSurfPhoto);
     sNFade = uSurfNormal * (1.0 - smoothstep(35.0, 140.0, sDist));
+    #ifdef SURF_WET
+      // 積水：低頻雜訊決定水窪形狀，水面平滑、顏色變深、映出天空
+      float wn = vnoise(vWsPos.xz * 0.15) * 0.6 + vnoise(vWsPos.xz * 0.47 + 7.3) * 0.28 + vnoise(vWsPos.xz * 1.9) * 0.12;
+      sWet = smoothstep(0.47, 0.56, wn) * (1.0 - wS) * (1.0 - smoothstep(SURF_WET - 0.5, SURF_WET, vWsPos.y));
+      float damp = smoothstep(0.34, 0.5, wn) * (1.0 - wS);
+      diffuseColor.rgb *= mix(1.0, 0.72, damp) * mix(1.0, 0.55, sWet);
+      sNFade *= 1.0 - 0.97 * sWet;
+    #endif
   }`;
 
 export const SURF_NORMAL = /* glsl */`
@@ -98,4 +107,4 @@ export const SURF_NORMAL = /* glsl */`
   }`;
 
 export const SURF_ROUGH = /* glsl */`
-  roughnessFactor = clamp(roughnessFactor * (0.45 + sRough * 0.75), 0.04, 1.0);`;
+  roughnessFactor = mix(clamp(roughnessFactor * (0.45 + sRough * 0.75), 0.04, 1.0), 0.05, sWet);`;

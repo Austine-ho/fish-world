@@ -4,10 +4,9 @@ import { Input } from '../core/Input.js';
 import { isTouch } from '../core/Quality.js';
 import { Save } from '../core/SaveManager.js';
 import { RARITY } from '../data/fishDatabase.js';
-import { WEATHER_NAMES } from '../data/fishDatabase.js';
+import { WEATHER_NAMES, TIME_NAMES, timeClass } from '../data/fishDatabase.js';
 import { Quests } from '../gameplay/Quests.js';
 
-const TIME_PRESETS = [[6.5, '清晨'], [12, '正午'], [18.2, '黃昏'], [23, '深夜']];
 
 export class HUD {
   _set(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
@@ -54,13 +53,12 @@ export class HUD {
       <div class="warn hidden">⚠ 暴衝！放線！</div>
       <svg viewBox="0 0 300 170">
         <defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#6fe39a"/><stop offset=".55" stop-color="#ffcf7a"/><stop offset=".85" stop-color="#ff7a4a"/><stop offset="1" stop-color="#ff3a3a"/></linearGradient></defs>
-        <path d="M30 150 A120 120 0 0 1 270 150" stroke="rgba(255,255,255,.15)" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M30 150 A120 120 0 0 1 270 150" stroke="rgba(8,16,26,.42)" stroke-width="18" fill="none" stroke-linecap="round"/>
         <path d="M30 150 A120 120 0 0 1 270 150" stroke="rgba(111,227,154,.25)" stroke-width="22" fill="none" stroke-dasharray="0 170 151 400" />
         <path class="arc-fill" d="M30 150 A120 120 0 0 1 270 150" stroke="url(#tg)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="0 400"/>
-        <line class="needle" x1="150" y1="150" x2="150" y2="44" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="150" cy="150" r="7" fill="#fff"/>
-        <text x="30" y="168" fill="rgba(255,255,255,.5)" font-size="11" text-anchor="middle">鬆</text>
-        <text x="270" y="168" fill="rgba(255,255,255,.5)" font-size="11" text-anchor="middle">斷</text>
+        <line class="needle" x1="150" y1="68" x2="150" y2="22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        <text x="30" y="168" fill="rgba(255,255,255,.9)" font-size="12" font-weight="700" text-anchor="middle">鬆</text>
+        <text x="270" y="168" fill="rgba(255,255,255,.9)" font-size="12" font-weight="700" text-anchor="middle">斷</text>
       </svg>
       <div class="info"><div class="dist">0.0 m</div><div class="muted" style="font-size:11px">魚隻耐力</div><div class="stam"><i></i></div></div>`;
     el.append(this.tensionEl);
@@ -72,7 +70,7 @@ export class HUD {
     this.qteEl = h('div', { class: 'qte hidden' }, h('div', { class: 'lab' }, '魚躍出水面！壓低竿頭'), this.qteL, this.qteR);
     el.append(this.qteEl);
     // 浮標特寫圓窗：3D 畫面由 main.js 每影格畫進這個區域
-    this.pipEl = h('div', { class: 'pip hidden' }, h('div', { class: 'pip-lens' }), h('div', { class: 'pip-cap' }, '浮標特寫・沉過', h('b', {}, '黃線'), '就揚竿'));
+    this.pipEl = h('div', { class: 'pip hidden' }, h('div', { class: 'pip-lens' }, ...[0, 1, 2, 3, 4].map((i) => h('i', { style: { '--i': i } }))), h('div', { class: 'pip-cap' }, '浮標特寫・沉過', h('b', {}, '黃線'), '就揚竿'));
     el.append(this.pipEl);
     this.sonarEl = h('div', { class: 'sonar glass hidden' }, h('div', {}, '聲納感應'), h('div', { class: 'ring' }, h('i')), h('div', { class: 'sv' }, ''));
     el.append(this.sonarEl);
@@ -130,15 +128,15 @@ export class HUD {
   streak(n) {
     if (!this.streakEl) return;
     this.streakEl.classList.toggle('hidden', n < 2);
-    if (n >= 2) { this.streakEl.textContent = `🔥 連續釣獲 ×${n}　收購價 +${Math.min(50, (n - 1) * 10)}%`; this.streakEl.classList.remove('pop'); void this.streakEl.offsetWidth; this.streakEl.classList.add('pop'); }
+    if (n >= 2) { this.streakEl.replaceChildren(`🔥 連續釣獲 ×${n}`, h('span', {}, `　收購價 +${Math.min(50, (n - 1) * 10)}%`)); this.streakEl.classList.remove('pop'); void this.streakEl.offsetWidth; this.streakEl.classList.add('pop'); }
   }
   show(v) { if (this.el) this.el.style.display = v ? '' : 'none'; }
 
   update() {
     if (!this.el) return;
     const w = this.game.world;
-    const tp = TIME_PRESETS.reduce((a, b) => (Math.abs(b[0] - w.time) < Math.abs(a[0] - w.time) ? b : a));
-    this._set(this.timeBtn, `${uiIcon(w.time < 9 ? 'dawn' : w.time < 16.5 ? 'day' : w.time < 20 ? 'dusk' : 'night')} ${tp[1]} ${String(Math.floor(w.time)).padStart(2, '0')}:${String(Math.floor((w.time % 1) * 60)).padStart(2, '0')}`);
+    const tc = timeClass(w.time);   // 和魚的出沒時段用同一套判斷
+    this._set(this.timeBtn, `${uiIcon(tc)} ${TIME_NAMES[tc]} ${String(Math.floor(w.time)).padStart(2, '0')}:${String(Math.floor((w.time % 1) * 60)).padStart(2, '0')}`);
     this._set(this.wxBtn, `${uiIcon(w.weather === 'clear' ? 'clear' : w.weather)} ${WEATHER_NAMES[w.weather] || w.weather}`);
     this._set(this.coinEl, `${uiIcon('coin', 'gi-coin')} ${fmt(this.game.save.coins)}`);
   }
@@ -177,7 +175,17 @@ export class HUD {
     this.evEl.classList.remove('hidden');
   }
 
-  pip(on) { this.pipEl?.classList.toggle('hidden', !on); this.pipOn = !!on; }
+  // mode：'bobber' 浮標特寫（等魚）、'under' 水下跟拍（搏魚）
+  pip(on, mode = 'bobber') {
+    this.pipEl?.classList.toggle('hidden', !on); this.pipOn = !!on; this.pipMode = mode;
+    if (!on || !this.pipEl) return;
+    const under = mode === 'under';
+    this.pipEl.style.visibility = '';
+    this.pipEl.classList.toggle('under', under); this.pipEl.classList.remove('hot');
+    const cap = this.pipEl.querySelector('.pip-cap');
+    if (under) cap.textContent = '水下視角'; else cap.innerHTML = '浮標特寫・沉過<b>黃線</b>就揚竿';
+  }
+  pipState(text, hot) { if (!this.pipEl) return; this.pipEl.classList.toggle('hot', !!hot); const cap = this.pipEl.querySelector('.pip-cap'); if (cap.textContent !== text) cap.textContent = text; }
   pipRect() { const l = this.pipEl?.querySelector('.pip-lens'); return l ? l.getBoundingClientRect() : null; }
 
   setActions(mode) {
@@ -202,6 +210,7 @@ export class HUD {
 
   tension(s) {
     if (!this.tensionEl) return;
+    this.el?.classList.toggle('fighting', !!s);
     if (!s) { this.tensionEl.classList.add('hidden'); return; }
     const el = this.tensionEl;
     el.classList.remove('hidden');
@@ -209,8 +218,9 @@ export class HUD {
     const t = Math.min(1, s.tension);
     el.querySelector('.arc-fill').setAttribute('stroke-dasharray', `${t * L} 400`);
     const a = Math.PI - t * Math.PI;
-    el.querySelector('.needle').setAttribute('x2', 150 + Math.cos(a) * 106);
-    el.querySelector('.needle').setAttribute('y2', 150 - Math.sin(a) * 106);
+    // 指針只畫外側一段，中間留給距離和耐力
+    const nd = el.querySelector('.needle'), cs = Math.cos(a), sn = Math.sin(a);
+    nd.setAttribute('x1', 150 + cs * 92); nd.setAttribute('y1', 150 - sn * 92); nd.setAttribute('x2', 150 + cs * 130); nd.setAttribute('y2', 150 - sn * 130);
     el.querySelector('.dist').textContent = `${s.distance.toFixed(1)} m`;
     el.querySelector('.stam i').style.width = `${s.stamina * 100}%`;
     el.classList.toggle('surge', s.surge);
@@ -221,11 +231,23 @@ export class HUD {
     warn.classList.toggle('side', !!s.side && !s.surge && !s.warn);
   }
 
+  // 大魚搶餌的抉擇：k = 剩餘時間比例；null 收起
+  steal(k, holding = false) {
+    if (!this.el) return;
+    if (k === null) { if (this.stealEl) this.el.classList.remove('focus'); this.stealEl?.remove(); this.stealEl = null; return; }
+    if (!this.stealEl) {
+      this.stealEl = h('div', { class: 'steal glass' }, h('b', {}, '🦈 大魚來搶餌！'), h('div', { class: 'opts' }, h('span', { class: 'keep' }, '按住收線：搶回小魚'), h('span', { class: 'let' }, '放開：讓牠吞，賭大的')), h('div', { class: 'bar' }, h('i')));
+      this.el.append(this.stealEl); this.el.classList.add('focus');
+    }
+    this.stealEl.classList.toggle('holding', holding);
+    this.stealEl.querySelector('.bar i').style.transform = `scaleX(${Math.max(0, k)})`;
+  }
+
   bite(on) { if (this.biteEl) this.biteEl.classList.toggle('hidden', !on); if (!on && this.mainBtn) this.mainBtn.classList.remove('flash'); }
 
   qte(dir) {
     if (!this.qteEl) return;
-    this.qteEl.classList.toggle('hidden', !dir);
+    this.qteEl.classList.toggle('hidden', !dir); this.el?.classList.toggle('focus', !!dir);
     this.qteL.classList.toggle('target', dir === 'left');
     this.qteR.classList.toggle('target', dir === 'right');
     this.qteEl.querySelector('.lab').textContent = Input.isTouch ? '魚躍出水面！點擊亮起的方向' : `魚躍出水面！按 ${dir === 'left' ? '← / Q' : '→ / E'} 壓竿`;

@@ -7,7 +7,7 @@ import { AVATAR_OPTIONS } from '../world/AvatarBuilder.js';
 import { OUTFITS } from '../data/shopItems.js';
 import { Quality } from '../core/Quality.js';
 import { AudioEngine } from '../core/AudioEngine.js';
-import { MAP_BY_ID } from '../world/MapRegistry.js';
+import { MAP_BY_ID, PLAYABLE_MAPS } from '../world/MapRegistry.js';
 import { xpNeed, ACHIEVEMENTS } from '../gameplay/Progress.js';
 
 export class LobbyUI {
@@ -25,7 +25,7 @@ export class LobbyUI {
     this.refreshProfile();
     const item = (ic, label, sub, fn, main) => h('button', { class: 'menu-item' + (main ? ' main' : ''), onclick: () => { if (document.querySelector('#ui .panel-wrap, .home, .wmap, .cook-game') || this._busy) return; this._busy = true; setTimeout(() => (this._busy = false), 600); AudioEngine.unlock(); AudioEngine.click(); fn(); } }, h('span', { html: icon(ic) }), h('span', {}, label, h('small', {}, sub)));
     el.append(h('div', { class: 'lobby-menu glass' },
-      item('map', '出發釣魚', '選擇 15 大光影水境', () => this.game.openMapSelect(), true),
+      item('map', '出發釣魚', `選擇 ${PLAYABLE_MAPS.length} 大光影水境`, () => this.game.openMapSelect(), true),
       item('book', '漁獲圖鑑', `已收集 ${Object.keys(d.dex).length} 種`, () => this.game.openDex()),
       item('star', '釣手手冊', `Lv.${d.level || 1}・成就 ${Object.keys(d.ach || {}).length}/${ACHIEVEMENTS.length}・釣友・大賽・蝦籠`, () => this.game.openJournal()),
       item('shop', '釣具商店', `漁獲箱 ${d.cooler.length} 條待售`, () => this.game.openShop()),
@@ -74,11 +74,11 @@ export class LobbyUI {
     this.sub?.remove();
     const d = Save.data;
     const side = h('div', { class: 'side-panel glass' });
-    const head = h('div', { class: 'panel-head' }, h('h2', {}, '角色衣櫥'), h('button', { class: 'btn round', html: icon('x'), onclick: () => { side.remove(); this.sub = null; this.game.lobbyCam(false); } }));
+    const head = h('div', { class: 'panel-head' }, h('h2', {}, '角色衣櫥'), h('button', { class: 'btn round', html: icon('x'), onclick: () => { side.remove(); this.sub = null; this.el?.classList.remove('ward-on'); this.game.lobbyCam(false); } }));
     const body = h('div', { class: 'panel-body ward' });
     side.append(head, body);
     this.sub = side;
-    this.game.lobbyCam(true);
+    this.game.lobbyCam(true); this.el?.classList.add('ward-on');
     const owned = (id) => d.wardrobe.includes(id) || !OUTFITS.find((o) => o.id === id);
     const apply = (k, v) => { d.avatar[k] = v; Save.save(); this.game.rebuildLobbyAvatar(); draw(); };
     const buy = (o) => {
@@ -153,8 +153,8 @@ export class LobbyUI {
       h('div', { class: 'settings-row' }, h('span', {}, '音效音量'), range(d.settings.volume, (v) => { d.settings.volume = v; AudioEngine.setVolume(v); Save.save(); })),
       h('div', { class: 'settings-row' }, h('span', {}, '音樂音量'), range(d.settings.music, (v) => { d.settings.music = v; AudioEngine.setMusicVolume(v); Save.save(); })),
       h('div', { class: 'settings-row' }, h('span', {}, '視角靈敏度'), range(d.settings.sensitivity, (v) => { d.settings.sensitivity = v; this.game.input.sensitivity = v; Save.save(); }, 0.3, 2.5, 0.1)),
-      h('div', { class: 'settings-row' }, h('span', { class: 'muted', style: { fontSize: '12px' } }, '操作：WASD 移動・Shift 奔跑・滑鼠視角・左鍵／空白 拋竿與收線・右鍵／F 抽竿與揚竿・Q/E 壓竿・V 視角・P 攝影・T 時間・Y 天氣')),
-      !fromGame && h('div', { class: 'settings-row' }, h('span', {}, '重置存檔'), h('button', { class: 'btn small', onclick: () => confirmBox('確定要清除所有進度（金幣、圖鑑、照片、裝備）嗎？此動作無法復原。', () => { Save.reset(); location.reload(); }, '清除') }, '清除所有進度')));
+      h('div', { class: 'settings-row' }, h('span', { class: 'muted', style: { fontSize: '12px' } }, this.game.input.isTouch ? '操作：左下搖桿走路（推到底是跑）・右半邊滑動轉視角・按住「拋竿」蓄力、放開拋出・等魚時按「揚竿」刺魚・搏魚時按住「收線」' : '操作：WASD 移動・Shift 奔跑・滑鼠視角・左鍵／空白 拋竿與收線・右鍵／F 抽竿與揚竿・Q/E 壓竿・V 視角・P 攝影・T 時間・Y 天氣')),
+      fromGame ? '' : h('div', { class: 'settings-row' }, h('span', {}, '重置存檔'), h('button', { class: 'btn small', onclick: () => confirmBox('確定要清除所有進度（金幣、圖鑑、照片、裝備）嗎？此動作無法復原。', () => { Save.reset(); location.reload(); }, '清除') }, '清除所有進度')));
     root().append(wrap);
   }
 }

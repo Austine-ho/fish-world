@@ -106,7 +106,7 @@ export const CrabHunt = {
       }
     });
     this._crabs = crabs; game.crabHunt = this;
-    setTimeout(() => game.toast?.('🦀 退潮了！泥灘上的螃蟹怕腳步聲：慢慢走靠近，站著等牠出洞，再按「抓」', 'ok'), 2600);
+    setTimeout(() => game.world.map?.id === '17' && game.toast?.('🦀 退潮了！泥灘上的螃蟹怕腳步聲：慢慢走靠近，站著等牠出洞，再按「抓」', 'ok'), 2600);
   },
 
   _emerge(game, c) {
@@ -144,10 +144,12 @@ export const CrabHunt = {
     const btn = h('button', { class: 'btn primary crab-btn' }, '抓！');
     const ui = h('div', { class: 'crab-game glass' }, info, h('div', { class: 'crab-bar' }, green, needle), btn);
     root().append(ui);
-    const end = (ok) => {
-      if (!alive) return; alive = false;
+    const end = (ok, silent) => {
+      if (!alive) return; alive = false; CrabHunt._cancel = null;
       ui.remove(); document.removeEventListener('keydown', key);
-      CrabHunt._busy = false; pl.frozen = false; cb(ok);
+      CrabHunt._busy = false; pl.frozen = false;
+      if (silent) return;   // 離開地圖：直接收掉，不算成功也不算失敗
+      cb(ok);
       if (ok) { const size = rollSize(sp); game.onCatch(sp, size, () => {}, { spotTag: 'flat' }); }
       else game.toast(['牠用大螯夾了你一下，溜回洞裡了！', '差一點！牠鑽回洞裡了。', '手一滑，螃蟹跑掉了。'][(Math.random() * 3) | 0], 'warn');
     };
@@ -159,18 +161,19 @@ export const CrabHunt = {
         start = 0.1 + Math.random() * (0.8 - zone); green.style.left = `${start * 100}%`; info.querySelector('small').textContent = '再一次！';
       } else { misses++; Haptics.escape(); if (misses >= 2 || sp.rarity < 2) end(false); else info.querySelector('small').textContent = '沒抓到，還有一次機會！'; }
     };
-    const key = (e) => { if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); hit(); } };
+    const key = (e) => { if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && !game.paused) hit(); } };
     btn.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(); });
     document.addEventListener('keydown', key);
-    let last = performance.now();
+    CrabHunt._cancel = () => end(false, true);
+    let last = performance.now(), left = 9;
     const tick = (now) => {
       if (!alive) return;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = game.paused ? 0 : Math.min(0.05, (now - last) / 1000); last = now;
+      if ((left -= dt) <= 0) return end(false);
       pos += dir * dt * speed; if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; }
       needle.style.left = `${pos * 100}%`;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    setTimeout(() => end(false), 9000);
   },
 };

@@ -37,7 +37,7 @@ const SURFACES = {
   atoll:    { flat: 'sand', steep: 'sand', scale: 0.3, photo: 0.6 },
   cave:     { flat: 'cave_floor', steep: 'cave_wet_rock', scale: 0.35, photo: 0.75 },
   concrete: { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.5 },
-  harbor:   { flat: 'wet_asphalt', steep: 'concrete', scale: 0.3, photo: 0.85 },
+  harbor:   { flat: 'wet_asphalt', steep: 'concrete', scale: 0.3, photo: 0.85, wet: 6 },
   desert:   { flat: 'sand', steep: 'cliff', shore: 'shore', scale: 0.3, photo: 0.5 },
   mud:      { flat: 'swamp_mud', steep: 'mud', scale: 0.3, photo: 0.8 },
   road:     { flat: 'asphalt', steep: 'asphalt', scale: 0.2, photo: 0.5 },
@@ -47,7 +47,7 @@ const SURFACES = {
   seabed:   { flat: 'sand', steep: 'rock', scale: 0.3, photo: 0.6 },
   meadow:   { flat: 'forest', steep: 'cliff', scale: 0.33, photo: 0.4 },
   shrimp:   { flat: 'concrete', steep: 'concrete', scale: 0.25, photo: 0.55 },
-  tidal:    { flat: 'swamp_mud', steep: 'mud', scale: 0.25, photo: 0.7 },
+  tidal:    { flat: 'swamp_mud', steep: 'mud', scale: 0.25, photo: 0.7, wet: 1.2 },
 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 function c(hex, n) { _c.setHex(hex).multiplyScalar(0.85 + n * 0.3); return _c; }
@@ -296,7 +296,7 @@ export class World {
     this.lightDir = st.lightDir.clone();
     this.hemi.color.copy(st.zenith).lerp(new THREE.Color(1, 1, 1), 0.3);
     this.hemi.groundColor.copy(st.ground);
-    this.hemi.intensity = map.cave ? 0.3 : st.ambient * 0.5;
+    this.hemi.intensity = map.cave ? 0.6 : st.ambient * 0.5;
     if (map.cave) { this.hemi.color.setHex(0x4ad8c8); this.hemi.groundColor.setHex(0x183830); }
     const wu = this.waterU;
     wu.uZenith.value.copy(st.zenith); wu.uHorizon.value.copy(st.horizon);

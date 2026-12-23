@@ -178,6 +178,8 @@ export function computeSkyState(hour, map, weather) {
   }
   const brightness = sky.brightness ?? 1;
   zen.multiplyScalar(brightness); hor.multiplyScalar(brightness);
+  // 夜空底光：城市光害、雲底微光、雪地／雲海反光；沒有它夜景在手機上會整片死黑
+  if (sky.lift) { const [r, g, b] = sky.lift; hor.r += r * night; hor.g += g * night; hor.b += b * night; zen.r += r * night * 0.4; zen.g += g * night * 0.4; zen.b += b * night * 0.4; }
   const fog = map.fog || {};
   const fogColor = hor.clone().lerp(zen, 0.15);
   if (fog.color) fogColor.lerp(C(fog.color), fog.colorMix ?? 0.5);

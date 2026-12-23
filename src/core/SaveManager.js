@@ -1,7 +1,9 @@
 // 玩家存檔：金幣、裝備、圖鑑、地圖解鎖、相簿…（localStorage）
 // 測試帳號：網址加上 ?test 會改用獨立的測試存檔，不影響一般進度
 export const TEST_MODE = new URLSearchParams(location.search).has('test');
-const KEY = TEST_MODE ? 'afterlight-angler-save-test' : 'afterlight-angler-save-v1';
+// 體驗帳號：?test=all 全部內容開放並附體驗面板，同樣是獨立存檔
+export const ALL_MODE = new URLSearchParams(location.search).get('test') === 'all';
+const KEY = ALL_MODE ? 'afterlight-angler-save-all' : TEST_MODE ? 'afterlight-angler-save-test' : 'afterlight-angler-save-v1';
 
 function defaults() {
   return {
@@ -50,6 +52,8 @@ export const Save = {
         const parsed = JSON.parse(raw);
         const d = defaults();
         this.data = reviveInfinity({ ...d, ...parsed, avatar: { ...d.avatar, ...parsed.avatar }, gear: { ...d.gear, ...parsed.gear }, settings: { ...d.settings, ...parsed.settings }, home: { ...d.home, ...parsed.home }, stats: { ...d.stats, ...parsed.stats } });
+        // 數值壞掉（NaN 會被存成 null）時補回來，避免金幣、經驗整個算不出來
+        for (const k of ['coins', 'xp', 'level']) if (k in this.data && !Number.isFinite(this.data[k])) this.data[k] = k === 'level' ? 1 : 0;
       }
     } catch (e) { console.warn('存檔讀取失敗，使用新存檔', e); this.data = defaults(); }
     return this.data;
@@ -65,7 +69,7 @@ export const Save = {
   },
   reset() { this.data = defaults(); this.save(); },
   hasProfile() { return !!this.data.playerName; },
-  addCoins(n) { this.data.coins = Math.max(0, Math.round(this.data.coins + n)); if (n > 0) this.data.stats.coinsEarned += n; this.save(); },
+  addCoins(n) { if (!Number.isFinite(n)) return; this.data.coins = Math.max(0, Math.round(this.data.coins + n)); if (n > 0) this.data.stats.coinsEarned += n; this.save(); },
   // 預留雲端帳號介面（Supabase / Firebase Auth）
   auth: {
     provider: null,

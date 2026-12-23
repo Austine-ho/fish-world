@@ -230,13 +230,14 @@ export class Renderer {
   }
 
   // 子畫面（浮標特寫）：先畫到離屏貼圖，再用圓形遮罩貼到畫布指定位置（CSS 像素、左上為原點）
-  renderPip(cam, rect) {
+  // under：水下模式（搏魚時跟拍魚）——藏起水面與天空，換成水色漸層背景與濃霧
+  renderPip(cam, rect, under = null) {
     if (!this.scene || !rect || rect.width < 8) return;
     const r = this.renderer, sky = this.scene.userData.sky, w = this.water;
     const dpr = r.getPixelRatio(), S = Math.round(rect.width * dpr);
     if (!this.pipRT || this.pipRT.width !== S) {
       this.pipRT?.dispose();
-      this.pipRT = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: 4 });
+      this.pipRT = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, samples: Quality.level === 'low' ? 0 : 4 });
       if (!this.pipQuad) {
         const c = document.createElement('canvas'); c.width = c.height = 128;
         const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 60, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000');
@@ -251,8 +252,11 @@ export class Renderer {
     if (sky) sky.position.copy(cam.position);
     cam.aspect = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const useRefl = w?.uniforms.uUseRefl.value; if (w) w.uniforms.uUseRefl.value = 0;
-    r.setRenderTarget(this.pipRT); r.clear(); r.render(this.scene, cam);
-    r.setRenderTarget(null);
+    // 陰影沿用主畫面剛算好的，不重算；中途出錯也一定要把場景還原
+    const restore = under ? this._underwater(under) : null, au = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    try { r.setRenderTarget(this.pipRT); r.clear(); r.render(this.scene, cam); }
+    finally { r.setRenderTarget(null); r.shadowMap.autoUpdate = au; restore?.(); }
     if (w) w.uniforms.uUseRefl.value = useRefl;
     if (sky) sky.position.setFromMatrixPosition(this.camera.matrixWorld);
     const H = this.canvas.clientHeight, x = rect.left, y = H - rect.top - rect.height;
@@ -261,6 +265,32 @@ export class Renderer {
     r.render(this.pipScene, this.pipOrtho);
     r.setViewport(0, 0, this.canvas.clientWidth, H);
     r.autoClear = ac;
+  }
+
+  // 暫時把場景換成水下的樣子，回傳還原函式（只改 uniform 與可見性，不會重新編譯 shader）
+  _underwater({ color, hemi, sun }) {
+    const sc = this.scene, sky = sc.userData.sky, w = this.water;
+    const key = color.getHexString();
+    if (this._uwKey !== key) {
+      this._uwKey = key; this._uwTex?.dispose();
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+      const css = (k, add) => `rgb(${['r', 'g', 'b'].map((q) => Math.round(255 * Math.min(1, Math.pow(color[q], 1 / 2.2) * k + add))).join(',')})`;
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, css(1.5, 0.12)); gr.addColorStop(0.35, css(1.05, 0.02)); gr.addColorStop(1, css(0.45, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+      this._uwTex = new THREE.CanvasTexture(c); this._uwTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const old = { bg: sc.background, fc: WS.uFogColor.value.clone(), fd: WS.uFogDensity.value, ff: WS.uFogFalloff.value, sky: sky?.visible, hi: hemi.intensity, hc: hemi.color.clone(), hg: hemi.groundColor.clone(), si: sun.intensity, water: w?.meshes.map((m) => m.visible) };
+    sc.background = this._uwTex;
+    WS.uFogColor.value.copy(color); WS.uFogDensity.value = 1.1; WS.uFogFalloff.value = 0.001;
+    if (sky) sky.visible = false;
+    w?.meshes.forEach((m) => (m.visible = false));
+    sun.intensity = Math.min(sun.intensity, 0.7); hemi.intensity = 1.5; hemi.color.setRGB(0.75, 1, 1); hemi.groundColor.copy(color).multiplyScalar(1.5);
+    return () => {
+      sc.background = old.bg; WS.uFogColor.value.copy(old.fc); WS.uFogDensity.value = old.fd; WS.uFogFalloff.value = old.ff;
+      if (sky) sky.visible = old.sky;
+      w?.meshes.forEach((m, i) => (m.visible = old.water[i]));
+      sun.intensity = old.si; hemi.intensity = old.hi; hemi.color.copy(old.hc); hemi.groundColor.copy(old.hg);
+    };
   }
 
   // 截圖：回傳 dataURL（在同一影格內 render 再讀取）

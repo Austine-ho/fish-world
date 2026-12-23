@@ -8,6 +8,8 @@ import { Save } from '../core/SaveManager.js';
 import { timeClass } from '../data/fishDatabase.js';
 
 export const EVENTS = {
+  // 狂咬時刻：連續釣獲每滿 3 條觸發（不是自然事件，不算進天象成就、也不會隨機發生）
+  frenzy:  { name: '狂咬時刻', icon: '🔥', dur: 60, desc: '魚群搶食！咬鉤速度 ×2.5・收購價 +10%', mods: { wait: 0.4, price: 1.1 }, combo: true },
   run:     { name: '魚群洄游', icon: '🐟', dur: 90,  desc: '咬鉤速度 ×2', mods: { wait: 0.5 } },
   meteor:  { name: '流星雨', icon: '🌠', dur: 120, desc: '稀有魚 ×1.8・變種魚 ×2', mods: { rare: 1.8, variant: 2 }, night: true },
   rainbow: { name: '彩虹', icon: '🌈', dur: 120, desc: '收購價 +25%', mods: { price: 1.25 }, day: true },
@@ -40,8 +42,8 @@ export class EventSystem {
     this._clearFx();
     this.cur = { id, t: e.dur };
     const d = Save.data; d.eventsSeen ||= [];
-    if (!d.eventsSeen.includes(id)) { d.eventsSeen.push(id); Save.save(); }
-    this.game.hud.toast(`${e.icon} 自然事件「${e.name}」開始了！${e.desc}`, 'gold');
+    if (!e.combo && !d.eventsSeen.includes(id)) { d.eventsSeen.push(id); Save.save(); }
+    this.game.hud.toast(`${e.icon} ${e.combo ? '' : '自然事件'}「${e.name}」開始了！${e.desc}`, 'gold');
     this.game.hud.event?.(e, e.dur);
     this._buildFx(id);
     import('./Progress.js').then(({ Progress }) => Progress.check(this.game));
@@ -52,9 +54,12 @@ export class EventSystem {
       this.cur.t -= dt;
       this.game.hud.event?.(EVENTS[this.cur.id], this.cur.t);
       this._updateFx(dt);
+      // 狂咬時刻期間，自然事件照常倒數，不會被連釣擠掉
+      const combo = EVENTS[this.cur.id].combo;
+      if (combo) this.next -= dt;
       if (this.cur.t <= 0) {
         this.game.hud.toast(`${EVENTS[this.cur.id].icon} 「${EVENTS[this.cur.id].name}」結束了`, 'info');
-        this._clearFx(); this.cur = null; this.next = 150 + Math.random() * 150;
+        this._clearFx(); this.cur = null; this.next = combo ? Math.max(6, this.next) : 150 + Math.random() * 150;
         this.game.hud.event?.(null);
       }
       return;
@@ -109,7 +114,7 @@ export class EventSystem {
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
       sp.scale.setScalar(70); g.add(sp); this.fx.sprite = sp; w.scene.add(g);
-    } else if (id === 'run') {
+    } else if (id === 'run' || id === 'frenzy') {
       w.scene.add(g);
     }
     void cam;
@@ -141,7 +146,7 @@ export class EventSystem {
       const yaw = w.map?.spawn?.yaw || 0;
       f.sprite.position.set(p.x - Math.sin(yaw + 0.5) * 260, p.y + 120, p.z - Math.cos(yaw + 0.5) * 260);
       f.sprite.material.opacity = k;
-    } else if (f.id === 'run') {
+    } else if (f.id === 'run' || f.id === 'frenzy') {
       // 魚群：在釣點附近不停冒出魚跳水花
       const hs = this.game.fishing.hotspots;
       if (hs.length && Math.random() < dt * 5 * k) {

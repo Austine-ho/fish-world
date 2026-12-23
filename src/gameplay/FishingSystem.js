@@ -85,6 +85,7 @@ export class FishingSystem {
   }
 
   dispose() {
+    this._clearSteal();
     this._removeShadow();
     (this.jumps || []).forEach((j) => { j.f.group.parent?.remove(j.f.group); j.f.dispose(); });
     this.jumps = [];
@@ -213,6 +214,7 @@ export class FishingSystem {
   // ---------- 輸入 ----------
   // 等待中：主鍵「點一下」抽竿誘魚、「按住」收線；副鍵（揚竿）自己判斷時機刺魚
   primaryDown() {
+    if (this.state === 'idle' && this.player.noCast) { this.hud.toast(this.player.noCast, 'warn'); return; }
     if (this.state === 'idle') { this.state = 'charging'; this.power = 0; this.player.frozen = true; AudioEngine.click(); }
     else if (this.state === 'waiting') this._pressAt = this.waitT;
   }
@@ -299,6 +301,7 @@ export class FishingSystem {
     const itemP = (0.07 + (eff.treasure || 0) + (buff.treasure || 0)) * (Perks.has('luck') ? 2 : 1);
     this.buffNow = buff;
     if (!this.jumpBonus && !this.perfect && !this.tutorial && Math.random() < itemP) this.fish = itemAsFish(pickItem(w.map.id));
+    this._applyForce();
     const wait = (baitG.effect.wait ?? 1) * (buff.wait ?? 1) * (this.game.events?.mods().wait ?? 1);
     this.biteAt = (3.5 + Math.random() * 6) * wait * (this.perfect ? 0.6 : 1);
     this.waitT = 0; this.lastTwitch = -9; this.nibbles = 1 + Math.floor(Math.random() * (1 + this.fish.wary * 4));
@@ -430,11 +433,20 @@ export class FishingSystem {
     this._refish(Math.random() < 0.55);
   }
 
+  // 體驗面板指定的下一條魚（只有 ?test=all 會設定 force）
+  _applyForce() {
+    const f = this.force; if (!f) return;
+    if (f.item) this.fish = itemAsFish(f.item === true ? pickItem(this.world.map.id) : ITEMS.find((t) => t.id === f.item));
+    else if (f.fish) this.fish = f.fish;
+    else if (this.fish.item) this.fish = fishOfMap(this.world.map.id)[0];
+  }
+
   // 魚放掉餌之後：leave=true 換一條魚，否則同一條魚過一會兒回來
   _refish(leave) {
     const w = this.world;
     if (leave) {
       this.fish = pickFish({ mapId: w.map.id, hour: w.time, weather: w.weather, depth: w.waterDepth(this.bobPos.x, this.bobPos.z), spotTag: this._spotTag(this.bobPos.x, this.bobPos.z), perfect: false, bait: this._withPity(this.bait().effect), line: this.lineGear(), boost: this._boost() });
+      this._applyForce();
       this._finder();
     }
     this.biteAt = this.waitT + (leave ? 3 + Math.random() * 4 : 1.5 + Math.random() * 2);
@@ -447,12 +459,15 @@ export class FishingSystem {
   }
 
   hook(perfectHook = false) {
-    this.act = null; this.hud.pip(false);
+    this.act = null;
+    if (this.force && !this.force.variant && this.fish !== this.force.fish && !(this.force.item && this.fish.item)) { this._applyForce(); this._spawnShadow(); }   // 等魚途中才指定
     AudioEngine.hookSet(perfectHook);
     Haptics.hook(perfectHook);
     this.hud.toast(this.fish.item ? '咦？感覺不太像魚…' : perfectHook ? '⚡ 完美刺魚！魚體力 -15%' : '刺魚成功！', perfectHook ? 'gold' : 'ok');
     this.size = rollSize(this.fish, (this.perfect ? 0.15 : 0) + (this.jumpBonus ? 0.25 : 0) + (Perks.has('size') ? 0.12 : 0) + (this.bait().effect.size || 0) + (seasonFish(this.world.map.id)?.id === this.fish.id ? 0.15 : 0));
-    const dist = this.player.worldPos(_a).distanceTo(this.bobPos);
+    // 冰洞離玩家只有 3 公尺，魚是往冰層底下鑽：用釣線長度當距離，不然一秒就拉上來了
+    this.holePos = this.world.map.water.castSnap && this._isHole(this.bobPos) ? this.bobPos.clone() : null;
+    const dist = this.holePos ? 14 + this.fish.rarity * 2 : this.player.worldPos(_a).distanceTo(this.bobPos);
     this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: dist, perfectHook, mods: { assist: this.assist(), calm: Perks.has('calm') || !!this.buffNow?.calm, jump: Perks.has('jump'), escape: Perks.has('escape'), reel: this.buffNow?.reel || 1, net: Perks.tool('tool_net') } });
     // 刺魚瞬間：慢動作＋鏡頭衝擊＋水花＋大字
     this.game.slowmo(0.3, 0.45);
@@ -474,9 +489,130 @@ export class FishingSystem {
     // 以咬鉤點為起點的掙扎方向
     this.fightDir = _b.copy(this.bobPos).sub(this.player.worldPos(_a)).setY(0).normalize().clone();
     if (this.shadowFish) { this.shadowFish.group.visible = true; this.shadowFish.setSwim(14, 0.12); }
+    this.diveY = 0.35; this._ucam = 0;
+    this._ucols = this._nearColliders(); this.stolen = false; this.steal = null;
+    this.hud.pip(!!this.shadowFish && !this.world.map.water.cloud, 'under');
+    // 大魚搶餌：小魚上鉤後有機會引來大魚（新手教學、寶物、固定冰洞不會發生）
+    this.stealAt = !this.fish.item && !this.tutorial && (Save.data.stats.catches || 0) >= 3 && this.fish.rarity <= 1 && !this.world.map.water.castSnap && Math.random() < 0.16 ? 2 + Math.random() * 2.5 : null;
+    if (this.force?.steal) this.stealAt = 2;
+    this.forceVariant = this.force?.variant; this.force = null;
+  }
+
+  // ---------- 大魚搶餌 ----------
+  // 上鉤的是小魚時，附近的大魚衝過來：按住收線＝搶回小魚；放開＝讓牠吞下去，改成跟大魚搏鬥
+  _predator() {
+    const w = this.world, tc = timeClass(w.time), prey = this.fish.len[1];
+    const pool = fishOfMap(w.map.id).filter((f) => f.rarity >= 2 && f.rarity <= 3 && !f.protected && !f.special && f.look && !['crab', 'ray'].includes(f.look.shape) && f.zone !== 'flat'
+      && f.len[1] > prey * 1.3 && (!f.time || f.time.includes(tc)) && (!f.weather || f.weather.includes(w.weather)));
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+  _startSteal() {
+    const p = this._predator(); if (!p || !this.shadowFish) return;
+    const f = createFish(p, {});
+    f.group.scale.setScalar(Math.min((p.len[0] + p.len[1]) / 200, 3)); f.setSwim(12, 0.1);
+    this.world.scene.add(f.group);
+    const a = Math.random() * Math.PI * 2;
+    this.steal = { fish: p, f, t: 0, dur: 2.4, off: new THREE.Vector3(Math.cos(a) * 6, -1, Math.sin(a) * 6), end: null };
+    f.group.position.copy(this.shadowFish.group.position).add(this.steal.off);
+    this.tg.nextEvent = Math.max(this.tg.nextEvent, 4);
+    AudioEngine.surgeWarn(); Haptics.surgeWarn(); this.game.punch(4);
+  }
+  _updateSteal(dt, holding) {
+    const s = this.steal, g = s.f.group;
+    s.t += dt;
+    const k = Math.min(1, s.t / s.dur), prey = this.shadowFish.group.position;
+    const to = prey.clone().addScaledVector(s.off, s.end === 'gone' ? (s.t - s.dur) * 0.9 : 1 - THREE.MathUtils.smoothstep(k, 0.1, 1));
+    to.y = Math.min(to.y, this.world.waterLevel - 0.35);
+    const mv = to.clone().sub(g.position);
+    if (mv.lengthSq() > 1e-6) g.rotation.y = Math.atan2(-mv.z, mv.x);
+    g.position.copy(to);
+    if (s.end === 'gone') { if (s.t > s.dur + 1.2) this._clearSteal(); return; }
+    this.hud.steal(1 - k, holding);
+    if (k < 1) return;
+    this.hud.steal(null);
+    if (holding) {
+      s.end = 'gone';
+      this.tg.stamina = Math.max(0, this.tg.stamina - 0.25); this.tg.distance = Math.max(1.6, this.tg.distance - 1.5);
+      this.hud.toast('搶回來了！小魚嚇到沒力氣了', 'ok'); AudioEngine.splash(0.9);
+      this.world.splashes.burst(prey.x, this.world.waterLevel, prey.z, 24, 2.6);
+      return;
+    }
+    // 換成大魚：重開一場搏魚，距離拉遠一點
+    const old = this.shadowFish; old.group.parent?.remove(old.group); old.dispose();
+    this.shadowFish = s.f; this.steal = null; s.f.setSwim(14, 0.12);
+    this.fish = s.fish; this.size = rollSize(this.fish, 0.12); this.stolen = true;
+    this.tg = new TensionGame({ fish: this.fish, size: this.size, rod: this.rod(), reel: this.reel(), line: this.lineGear(), distance: this.tg.distance + 3, perfectHook: true, mods: { ...this.tg.mods, assist: Math.min(0.5, (this.tg.mods.assist || 0) + 0.12) } });
+    this.tg.tension = 0.4;
+    this.fstat = { sweet: 0, total: 0, perfectHook: false, jumpOk: 0, jumpFail: 0 };
+    this.game.slowmo(0.3, 0.6); this.game.punch(14); this.player.shake = Math.max(this.player.shake, 0.09);
+    this.hud.hit('大魚吞餌！', true); Haptics.hook(true); AudioEngine.splash(1.4);
+    this.world.splashes.burst(prey.x, this.world.waterLevel, prey.z, 60, 4.5);
+    const sty = FIGHT_STYLES[this.tg.style];
+    this.hud.toast(`${RARITY[this.fish.rarity].name}級的大魚上鉤了！【${sty.name}】${sty.tip}`, 'gold');
+  }
+  _clearSteal() {
+    this.hud.steal(null);
+    if (this.steal) { const f = this.steal.f; f.group.parent?.remove(f.group); f.dispose(); this.steal = null; }
+  }
+
+  _isHole(p) { return [this.world.map.water.castSnap, ...(this.world.castSnaps || [])].some((c) => c && Math.hypot(c.x - p.x, c.z - p.z) < 1.2); }
+  // 搏魚範圍內的障礙物（石頭、柱子…），換成世界座標給水下鏡頭避開
+  _nearColliders() {
+    const p = this.player.worldPos(new THREE.Vector3()), R = this.bobPos.distanceTo(p) + 12, v = new THREE.Vector3(), out = [];
+    for (const c of this.world.colliders) {
+      if (c.r <= 0) continue;
+      v.set(c.x, 0, c.z); if (c.parent) { c.parent.updateWorldMatrix(true, false); c.parent.localToWorld(v); }
+      if (Math.hypot(v.x - p.x, v.z - p.z) < R) out.push({ x: v.x, z: v.z, r: c.r });
+    }
+    return out;
+  }
+
+  // 船身輪廓（載具座標的 [z, 半寬] 折線）：甲板平台沒蓋到的船頭與船舷也算船身
+  _inHull(x, z) {
+    const v = this.world.vehicle, hull = v?.hull;
+    if (!hull) return false;
+    const q = v.group.worldToLocal((this._hv ||= new THREE.Vector3()).set(x, this.world.waterLevel, z));
+    for (let i = 1; i < hull.length; i++) {
+      const [z0, w0] = hull[i - 1], [z1, w1] = hull[i];
+      if (q.z >= z0 && q.z <= z1) return Math.abs(q.x) < w0 + (w1 - w0) * (q.z - z0) / (z1 - z0) + 0.15;
+    }
+    return false;
+  }
+
+  // 水下跟拍鏡頭：從玩家這一側往外看，魚左右衝時剛好拍到側面；回傳水色設定，沒有魚就回傳 null
+  underCam(cam) {
+    if (this.state !== 'fighting' || !this.shadowFish || !this.fightDir) return null;
+    const w = this.world, g = this.shadowFish.group, s = Math.max(0.25, g.scale.x);
+    const d0 = s * 1.25 + 0.3 + (this.steal && !this.steal.end ? 0.9 : 0);
+    const look = g.position, top = w.waterLevel - 0.08, back = Math.atan2(-this.fightDir.x, -this.fightDir.z);
+    // 淺灘上鏡頭那一側可能是沙地：依序試後方、左右、前方，再縮短距離，找到不會鑽進地形的角度
+    const spots = [[0, 1], [0.9, 1], [-0.9, 1], [1.6, 1], [-1.6, 1], [3.1, 1], [0, 0.6], [1.6, 0.6], [-1.6, 0.6], [3.1, 0.6], [2.4, 0.8], [-2.4, 0.8], [2.4, 0.5], [-2.4, 0.5]];
+    const at = ([off, k]) => { const a = back + off + Math.sin(this.t * 0.35) * 0.4; return [look.x + Math.sin(a) * d0 * k, look.z + Math.cos(a) * d0 * k]; };
+    const floorAt = (x, z) => (this.holePos ? -1e3 : w.map.terrain ? w.terrainHeight(x, z) + 0.15 : -1e3);
+    // 石頭、船身：鏡頭到魚的連線上不能有東西擋著
+    const cols = this._ucols || [];
+    const clear = (x, z) => {
+      for (let i = 1; i <= 3; i++) {
+        const k = i / 3, px = look.x + (x - look.x) * k, pz = look.z + (z - look.z) * k;
+        if (i > 1 && w.vehicle && (w.overDeck?.(px, pz, 0.2) || this._inHull(px, pz))) return false;
+        for (const c of cols) if ((c.x - px) ** 2 + (c.z - pz) ** 2 < (c.r + 0.15) ** 2) return false;
+      }
+      return true;
+    };
+    const ok = (sp) => { const [x, z] = at(sp); return floorAt(x, z) < top - 0.1 && (this.holePos || clear(x, z)); };
+    if (!spots[this._ucam || 0] || !ok(spots[this._ucam || 0])) { const n = spots.findIndex(ok); if (n < 0) return null; this._ucam = n; }
+    const [cx, cz] = at(spots[this._ucam || 0]);
+    cam.position.set(cx, Math.min(top, Math.max(floorAt(cx, cz), look.y - s * 0.12)), cz);
+    cam.lookAt(look.x, look.y, look.z);
+    // 水色：地圖散射色正規化成看得清楚的亮度
+    const sc = w.waterU.uScatter.value, m = Math.max(sc.r, sc.g, sc.b, 0.001);
+    const lum = 0.1 + 0.16 * (1 - (w.skyState?.night || 0));
+    (this._uwc ||= new THREE.Color()).setRGB(sc.r / m, sc.g / m, sc.b / m).multiplyScalar(lum);
+    return { color: this._uwc, hemi: w.hemi, sun: w.sun };
   }
 
   _reset(msg) {
+    this._clearSteal();
     this.state = 'idle'; this.hud.zone(null); Haptics.stop(); this.game.fovZoom = 0;
     this.bobber.visible = false; this.line.visible = false; this.arc.visible = false; this.marker.visible = false;
     this.player.frozen = false; this.player.lookLocked = false;
@@ -646,7 +782,10 @@ export class FishingSystem {
         const tg = this.tg;
         const mv = input.readMove ? input.readMove() : { x: 0 };
         const kb = input.keys ? (input.keys.has('ArrowRight') ? 1 : 0) - (input.keys.has('ArrowLeft') ? 1 : 0) : 0;
-        tg.update(dt, input.primary, THREE.MathUtils.clamp(mv.x + kb, -1, 1));
+        // 大魚搶餌：等目前沒有其他招式時才開始；抉擇期間暫停張力判定，專心決定
+        if (this.stealAt != null && tg.t > this.stealAt && !tg.surge && !tg.surgeWarn && !tg.jump && !tg.side && !tg.dive) { this.stealAt = null; if (tg.distance > 4) this._startSteal(); }
+        if (this.steal) { this._updateSteal(dt, !!input.primary); if (this.tg !== tg) break; }
+        if (!this.steal || this.steal.end) tg.update(dt, input.primary, THREE.MathUtils.clamp(mv.x + kb, -1, 1));
         for (const e of tg.events) this._onFightEvent(e);
         tg.events.length = 0;
         AudioEngine.setReel(input.primary ? 0.5 + this.reel().speed * 0.3 : 0);
@@ -659,28 +798,35 @@ export class FishingSystem {
         const p = this.player.worldPos(_a);
         const side = new THREE.Vector3(-this.fightDir.z, 0, this.fightDir.x);
         const fp = p.clone().addScaledVector(this.fightDir, Math.max(1.2, tg.distance)).addScaledVector(side, tg.lateral * Math.min(1, tg.distance / 6));
-        if (!this._isWater(fp.x, fp.z) && !w.map.water.castSnap) fp.copy(this.bobPos);
+        const hole = this.holePos;
+        if (hole) fp.copy(hole).addScaledVector(side, tg.lateral * 0.5);
+        else if (!this._isWater(fp.x, fp.z) && !w.map.water.castSnap) fp.copy(this.bobPos);
         // 拉近時魚浮上水面翻滾拍水
+        const sp = hole || fp;   // 冰釣時水花、釣線都在洞口
         const near = THREE.MathUtils.clamp(1 - (tg.distance - 2) / 5, 0, 1);
-        let fy = w.waterLevel - 0.35 + near * 0.27;
+        // 魚在水裡的深度：離得遠游得深，下鑽時更深，拉近才浮上來（水下鏡頭看得到差別）
+        const room = hole ? 6 : w.map.terrain ? Math.max(0.3, w.waterDepth(fp.x, fp.z) - 0.35) : 6;
+        this.diveY += (Math.min(room, hole ? 0.4 + Math.max(0, tg.distance - 1.5) * 0.3 + (tg.dive ? 0.8 : 0) : tg.dive ? 1.9 : 0.35 + (1 - near) * 0.55) - this.diveY) * Math.min(1, dt * 2.5);
+        let fy = w.waterLevel - this.diveY + near * 0.27;
+        this.hud.pipState(tg.surge > 0 ? '暴衝！' : tg.dive ? '往下鑽！' : tg.side ? '橫衝！' : tg.stamina < 0.25 ? '魚累了，快收！' : '水下視角', tg.surge > 0 || !!tg.dive || !!tg.side);
         if (this.shadowFish && near > 0) {
           this.shadowFish.group.rotation.z = Math.sin(this.t * (9 + tg.pull * 6)) * 0.45 * near;
-          if (Math.random() < dt * (3 + tg.pull * 6) * near) w.splashes.burst(fp.x, w.waterLevel, fp.z, 6 + Math.round(near * 8), 1.4 + near);
+          if (Math.random() < dt * (3 + tg.pull * 6) * near) w.splashes.burst(sp.x, w.waterLevel, sp.z, 6 + Math.round(near * 8), 1.4 + near);
         }
-        if (this.jumpAnim > 0) { this.jumpAnim -= dt; const k = 1 - this.jumpAnim / 1.0; fy = w.waterLevel + Math.sin(Math.PI * k) * (1.2 + this.fish.rarity * 0.3); if (this.shadowFish) this.shadowFish.group.rotation.z = Math.sin(this.t * 14) * 0.5; if (this.jumpAnim <= 0) { w.splashes.burst(fp.x, w.waterLevel, fp.z, 30, 3); AudioEngine.splash(1.2); } }
-        this.bobPos.copy(fp);
+        if (this.jumpAnim > 0) { this.jumpAnim -= dt; const k = 1 - this.jumpAnim / 1.0; fy = w.waterLevel + Math.sin(Math.PI * k) * (1.2 + this.fish.rarity * 0.3); if (this.shadowFish) this.shadowFish.group.rotation.z = Math.sin(this.t * 14) * 0.5; if (this.jumpAnim <= 0) { w.splashes.burst(sp.x, w.waterLevel, sp.z, 30, 3); AudioEngine.splash(1.2); } }
+        this.bobPos.copy(sp);
         if (this.shadowFish) {
           const sf = this.shadowFish.group;
           const prev = sf.position.clone();
-          sf.position.set(fp.x, fy, fp.z);
+          sf.position.set(this.jumpAnim > 0 ? sp.x : fp.x, fy, this.jumpAnim > 0 ? sp.z : fp.z);
           const mv = sf.position.clone().sub(prev);
-          if (mv.lengthSq() > 1e-5) sf.rotation.y = Math.atan2(-mv.z, mv.x) + Math.PI;
+          if (mv.x * mv.x + mv.z * mv.z > 1e-5) { const d = Math.atan2(-mv.z, mv.x) - sf.rotation.y; sf.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); }
         }
-        this.bobber.position.set(fp.x, w.waterLevel + 0.02, fp.z);
+        this.bobber.position.set(sp.x, w.waterLevel + 0.02, sp.z);
         this.bobber.visible = tg.distance > 1.5;
-        if (Math.random() < dt * (2 + tg.pull * 4)) w.ripples.spawn(fp.x, w.waterLevel, fp.z, 1.2 + tg.pull, 0.7, 0.6);
-        if (tg.surge > 0 && Math.random() < dt * 10) w.splashes.burst(fp.x, w.waterLevel, fp.z, 4, 2);
-        this._drawLine(tip, new THREE.Vector3(fp.x, Math.max(fy, w.waterLevel - 0.2), fp.z), 0.02 * (1 - tg.tension));
+        if (Math.random() < dt * (2 + tg.pull * 4)) w.ripples.spawn(sp.x, w.waterLevel, sp.z, 1.2 + tg.pull, 0.7, 0.6);
+        if (tg.surge > 0 && Math.random() < dt * 10) w.splashes.burst(sp.x, w.waterLevel, sp.z, 4, 2);
+        this._drawLine(tip, new THREE.Vector3(sp.x, Math.max(fy, w.waterLevel - 0.2), sp.z), 0.02 * (1 - tg.tension));
         this.line.material.color.setHSL(0.33 - Math.min(1, tg.tension) * 0.33, 0.6, 0.85);
         // 實體拉魚感：持續震動＋竿尖隨魚的拉扯抖動
         Haptics.fight(dt, { tension: tg.tension, pull: tg.pull, surge: tg.surge > 0, reeling: input.primary });
@@ -711,7 +857,7 @@ export class FishingSystem {
 
   _fightEnd(result) {
     AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
-    this.hud.tension(null); this.hud.qte(null);
+    this.hud.tension(null); this.hud.qte(null); this.hud.pip(false); this._clearSteal();
     if (!this.fish.item) this._logFight(result === 'caught');
     if (result === 'caught') {
       const fish = this.fish, size = this.size;
@@ -736,7 +882,7 @@ export class FishingSystem {
       const st = this.fstat || { sweet: 0, total: 1 };
       const ratio = st.sweet / Math.max(0.1, st.total) + (st.perfectHook ? 0.08 : 0) + st.jumpOk * 0.05 - st.jumpFail * 0.12;
       const grade = ratio >= 0.72 ? 'S' : ratio >= 0.52 ? 'A' : ratio >= 0.32 ? 'B' : 'C';
-      this.game.onCatch(fish, size, () => this._reset(), { spotTag: this.lastSpot, grade });
+      this.game.onCatch(fish, size, () => this._reset(), { spotTag: this.lastSpot, grade, stolen: this.stolen, variant: this.forceVariant });
       AudioEngine.fanfare(fish.rarity);
       AudioEngine.splash(1.4);
     } else {

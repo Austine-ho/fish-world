@@ -1,6 +1,7 @@
 // 釣友 NPC：每張地圖一位，3 段連續委託（數量 → 尺寸 → 稀有魚），完成給金幣、經驗、最後給專屬稱號。
 // NPC 站在出生點附近（找得到能站的地面才放），走近按「說話」；也可以從「釣手手冊 → 釣友」查看與回報。
 import * as THREE from 'three';
+import { rowboat } from '../world/Landmarks.js';
 import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { fishOfMap, FISH_BY_ID } from '../data/fishDatabase.js';
@@ -69,8 +70,9 @@ export const Npcs = {
     const s = npcSteps(mapId)[st.step];
     return s && st.have >= s.need ? 'ready' : 'doing';
   },
-  accept(mapId) { const st = npcState(mapId); st.active = true; st.have = 0; Save.save(); },
+  accept(mapId) { if (this.status(mapId) !== 'new') return; const st = npcState(mapId); st.active = true; st.have = 0; Save.save(); },
   claim(game, mapId) {
+    if (this.status(mapId) !== 'ready') return;   // 重複開啟對話框時不能重領
     const st = npcState(mapId), n = NPCS[mapId];
     const i = st.step, rw = stepReward(mapId, i);
     Save.addCoins(rw.coins); AudioEngine.coin();
@@ -159,6 +161,14 @@ export const Npcs = {
       if (gm === null) continue;
       spot = { x: c.x, z: c.z, y: g }; break;
     }
+    // 船太小站不下（獨木舟）：釣友划自己的小船停在旁邊
+    let boat = null;
+    if (!spot && frame) {
+      boat = new THREE.Group();
+      rowboat({ heightAt: () => -99, waterLevel: 0.1, root: boat, addCollider() {} }, { x: 0, z: 0, rot: Math.PI / 2, tilt: 0 });
+      boat.position.set(sp.x + 2.1, w.waterLevel - frame.position.y - 0.12, sp.z + 1.3); frame.add(boat);
+      spot = { x: boat.position.x, z: boat.position.z, y: boat.position.y + 0.16 };
+    }
     if (!spot) return;
     const av = buildAvatar({ face: 0, pants: 1, glasses: false, ...n.avatar });
     av.group.position.set(spot.x, spot.y, spot.z);
@@ -190,7 +200,7 @@ export const Npcs = {
       if (s !== lastSt) { lastSt = s; drawMark(s); }
     });
     w.colliders.push({ x: spot.x, z: spot.z, r: 0.35, parent: frame || undefined });
-    w.interacts.push({ x: spot.x, z: spot.z, r: 2.1, label: () => `和${n.name}說話`, use: (g) => { g.input?.unlockPointer?.(); this.talk(g, map.id); } });
+    w.interacts.push({ x: spot.x, z: spot.z, r: boat ? 3.4 : 2.1, label: () => `和${n.name}說話`, use: (g) => { g.input?.unlockPointer?.(); this.talk(g, map.id); } });
     this.current = { map: map.id, group: av.group };
   },
 };

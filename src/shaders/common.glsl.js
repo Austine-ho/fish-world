@@ -172,6 +172,7 @@ export function patchMaterial(mat, opts = {}) {
   const sway = !!opts.sway, foliage = !!opts.foliage;
   const surface = opts.surface ? (mat.userData.surface ||= surfaceUniforms(opts.surface)) : null;
   const shore = !!opts.surface?.shore;
+  const wet = opts.surface?.wet;   // 積水高度上限（公尺）
   const detail = opts.detail ? (mat.userData.detail ||= { tDetail: { value: getDetailTex() }, uDetailScale: { value: opts.detail.scale ?? 0.45 }, uDetailStr: { value: opts.detail.str ?? 1 } }) : null;
   mat.userData.uWorldOn = mat.userData.uWorldOn || { value: opts.world === false ? 0 : 1 };
   if (sway) mat.userData.sway = mat.userData.sway || { uSwayAmp: { value: 0.06 }, uSwaySpeed: { value: 6 }, uSwayPhase: { value: Math.random() * 6 } };
@@ -182,7 +183,7 @@ export function patchMaterial(mat, opts = {}) {
     if (sway) Object.assign(shader.uniforms, mat.userData.sway);
     if (foliage) Object.assign(shader.uniforms, mat.userData.foliage);
     if (detail) Object.assign(shader.uniforms, detail);
-    if (surface) { Object.assign(shader.uniforms, surface); if (shore) shader.defines = { ...(shader.defines || {}), SURF_SHORE: '' }; }
+    if (surface) { Object.assign(shader.uniforms, surface); if (shore) shader.defines = { ...(shader.defines || {}), SURF_SHORE: '' }; if (wet) shader.defines = { ...(shader.defines || {}), SURF_WET: wet.toFixed(2) }; }
     let vpars = '#include <common>\nvarying vec3 vWsPos;\n' + WS_PARS;
     if (sway) vpars += 'uniform float uSwayAmp; uniform float uSwaySpeed; uniform float uSwayPhase;\n';
     if (foliage) vpars += FOLIAGE_VERT_PARS;
@@ -217,7 +218,7 @@ export function patchMaterial(mat, opts = {}) {
       .replace('#include <fog_fragment>', (foliage ? FOLIAGE_FRAG : '') + `
       if (uWorldOn > 0.5) { gl_FragColor.rgb = applyCaustics(gl_FragColor.rgb, vWsPos); gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vWsPos); }`);
   };
-  mat.customProgramCacheKey = () => 'ws' + (sway ? 's' : '') + (foliage ? 'f' : '') + (detail ? 'd' : '') + (surface ? 'S' + (shore ? 'c' : '') : '');
+  mat.customProgramCacheKey = () => 'ws' + (sway ? 's' : '') + (foliage ? 'f' : '') + (detail ? 'd' : '') + (surface ? 'S' + (shore ? 'c' : '') + (wet ? 'w' + wet : '') : '');
   return mat;
 }
 

@@ -4,9 +4,10 @@ import { Reward, FUNS, FUN_INFO, FIND_COINS, ALL_FOUND_COINS } from './gameplay/
 import * as THREE from 'three';
 import './ui/ui.css';
 import { Quality, isTouch } from './core/Quality.js';
-import { Save, TEST_MODE } from './core/SaveManager.js';
+import { Save, TEST_MODE, ALL_MODE } from './core/SaveManager.js';
 import { Renderer } from './core/Renderer.js';
 import { Input } from './core/Input.js';
+import { Haptics } from './core/Haptics.js';
 import { AudioEngine } from './core/AudioEngine.js';
 import { PlayerController } from './core/PlayerController.js';
 import { World } from './world/World.js';
@@ -65,12 +66,13 @@ class Game {
     // 首次互動解鎖音訊
     const unlock = () => { AudioEngine.unlock(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
     window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
-    window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && this.nearAct && this.mode === 'play') this.useAct(); });
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat && this.nearAct && this.mode === 'play') this.useAct(); });
     this.renderer.onResize = () => this._checkOrientation();
   }
 
   async start() {
     License.start().then((m) => { if (m) this.toast(m); if (this.mode === 'lobby' && !document.querySelector('.home')) this.lobby?.mount?.(); });
+    if (ALL_MODE) { const { seedAll, mountTestPanel } = await import('./ui/TestPanel.js'); seedAll(this.save); mountTestPanel(this); }
     await Promise.all([loadAvatarAssets(), loadNature()]);
     await this.enterLobby();
     this._loop();
@@ -192,8 +194,11 @@ class Game {
   }
 
   _leavePlay() {
+    this._lz = 0; this.world.camera?.clearViewOffset();   // 衣櫥的畫面偏移不能帶進地圖
+    CrabHunt._cancel?.();
     if (this.photo.el) this.photo.close();
     if (this.catchUI) this._closeCatch(false);
+    document.body.classList.remove('catching');
     this.fishing.dispose();
     this.hud.unmount();
     this.player?.dispose();
@@ -237,11 +242,14 @@ class Game {
     Input.on('weather', () => this.cycleWeather());
     Input.on('wheel', (s) => { if (this.mode === 'play' && this.player) this.player.setView(s > 0 ? 'tp' : 'fp'); });
   }
-  onPrimaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.primaryDown(); }
+  // 有面板開著（選單、商店、對話…）：釣魚、事件、走動全部暫停
+  _panelOpen() { return !!document.querySelector('#ui > .panel-wrap, #ui > .cook-game'); }
+  get paused() { return this.mode === 'play' && this._panelOpen(); }
+  onPrimaryDown() { if (this.mode === 'play' && !CrabHunt._busy && !this._panelOpen()) this.fishing.primaryDown(); }
   onPrimaryUp() { if (this.mode === 'play') this.fishing.primaryUp(); }
   // 拋出去後反悔：直接收竿回到可以重拋
-  reelIn() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.cancel(); }
-  onSecondaryDown() { if (this.mode === 'play' && !this.pauseWrap?.isConnected) this.fishing.secondaryDown(); }
+  reelIn() { if (this.mode === 'play' && !this._panelOpen()) this.fishing.cancel(); }
+  onSecondaryDown() { if (this.mode === 'play' && !this._panelOpen()) this.fishing.secondaryDown(); }
 
   toggleView() {
     if (this.mode !== 'play' || !this.player) return;
@@ -268,7 +276,7 @@ class Game {
     this.photo.open(atSpot ? this.nearSpot : null);
   }
   useAct() {
-    const a = this.nearAct; if (!a) return;
+    const a = this.nearAct; if (!a || this._panelOpen()) return;
     try { a.use(this); } catch (e) { console.error(e); }
     if (a.fun) Reward.found(this, `${this.world.map?.id}:${a.fun}`);
     this._actLbl = null; // 狀態可能改變，下一幀重畫按鈕文字
@@ -286,6 +294,8 @@ class Game {
   openPause() {
     if (this.mode !== 'play') return;
     if (this.pauseWrap?.isConnected) { this.pauseWrap.remove(); return; }
+    // 已經開著別的面板：Esc 先關掉最上面那個
+    if (this._panelOpen()) { [...document.querySelectorAll('#ui > .panel-wrap')].at(-1)?.querySelector('.panel-head .btn.round')?.click(); return; }
     Input.unlockPointer();
     const { wrap, body } = panel({ title: '暫停選單', onClose: () => wrap.remove() });
     wrap.querySelector('.panel').style.width = 'min(440px, 100%)';
@@ -337,11 +347,11 @@ class Game {
     }
   }
 
-  // 測試帳號：15 張地圖全開、大量金幣、全部裝備與魚餌（每次進入都補齊）
+  // 測試帳號：所有地圖全開、大量金幣、全部裝備與魚餌（每次進入都補齊）
   _seedTestAccount() {
     const d = this.save;
     const tag = document.createElement('div');
-    tag.textContent = '測試帳號・全地圖解鎖';
+    tag.textContent = ALL_MODE ? '體驗帳號・全部開放' : '測試帳號・全地圖解鎖';
     Object.assign(tag.style, { position: 'fixed', left: '50%', top: 'calc(4px + env(safe-area-inset-top))', transform: 'translateX(-50%)', zIndex: 9999, font: '600 10px system-ui', color: '#ffcf7a', background: 'rgba(0,0,0,.45)', padding: '2px 8px', borderRadius: '6px', pointerEvents: 'none', opacity: 0.8 });
     document.body.append(tag);
     if (!d.playerName) d.playerName = '測試員';
@@ -408,10 +418,11 @@ class Game {
       h('h2', {}, item.name),
       h('p', { class: 'keep', style: { whiteSpace: 'pre-line', lineHeight: 1.7 } }, msg),
       h('div', { class: 'stat-grid' }, h('div', { class: 'stat' }, '獲得', h('b', { class: 'coin' }, `🪙 ${fmt(item.coins)}`))),
-      h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { ui.remove(); this.catchUI = null; this.player.frozen = false; this.mode = 'play'; this.hud.update(); done(); } }, '收下')));
+      h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: () => { this._closeCatch(true); done(); } }, '收下')));
     root().append(ui);
     this.catchUI = ui;
     document.body.classList.add('catching');
+    Input.unlockPointer();
     this.hud.update();
   }
 
@@ -424,7 +435,7 @@ class Game {
     let price = salePrice(fish, size);
     if (newRecord) price = Math.round(price * 1.25);
     // 變種、當季魚、彩虹事件
-    const variant = rollVariant(fish, this.events.mods().variant || 1);
+    const variant = info.variant || rollVariant(fish, this.events.mods().variant || 1);
     const seasonal = isSeasonFish(fish, this.world.map.id);
     if (variant) price = Math.round(price * VARIANTS[variant].mult);
     if (seasonal) price = Math.round(price * SEASON_PRICE);
@@ -481,6 +492,7 @@ class Game {
     const r = RARITY[fish.rarity];
     const tags = [];
     if (variant) tags.push(h('span', { style: { background: VARIANTS[variant].color, color: '#111' } }, `${VARIANTS[variant].icon} ${VARIANTS[variant].name}變種 ×${VARIANTS[variant].mult}${newVariant ? '・新收錄' : ''}`));
+    if (info.stolen) tags.push(h('span', { style: { background: '#ff8a4a', color: '#2a0e00' } }, '🦈 大魚吃小魚'));
     if (seasonal) tags.push(h('span', { style: { background: '#ffb36a', color: '#2a1408' } }, `${SEASON_ICON[season()]} 當季魚 +30%`));
     if (first) tags.push(h('span', { style: { background: '#7ad8ff', color: '#06182a' } }, '🆕 首次釣獲'));
     if (newRecord) tags.push(h('span', { style: { background: '#ff5a8a', color: '#fff' } }, 'NEW RECORD'));
@@ -488,6 +500,9 @@ class Game {
     tags.push(h('span', { style: { background: 'rgba(255,255,255,.15)' } }, SIZE_NAMES[size.sizeClass]));
     if (fish.protected) tags.push(h('span', { style: { background: '#6fe39a', color: '#111' } }, '保育類・須放流'));
     const keep = () => { d.cooler.push({ id: fish.id, len: size.len, weight: size.weight, size: size.sizeClass, price, date: now, map: this.world.map.id, v: variant || undefined }); Save.save(); this.toast(`已放入漁獲箱（${d.cooler.length}）`, 'ok'); finish(); };
+    // 漁獲箱滿了：不能再放，改成當場賣掉
+    const cap = Perks.tool('tool_cooler') ? 80 : 40, full = d.cooler.length >= cap;
+    const sellNow = () => { Save.addCoins(price); AudioEngine.coin(); this.toast(`直接賣掉了 🪙 +${fmt(price)}`, 'ok'); finish(); };
     const release = () => {
       const reward = fish.protected ? Math.round(price * 0.35) : Math.round(price * 0.08);
       Save.addCoins(reward); AudioEngine.coin();
@@ -497,14 +512,18 @@ class Game {
       if (fish.gift) { const gf = fish.gift; setTimeout(() => { Reward.coins(this, gf.coins, `${gf.msg} +${gf.coins} 金幣`); if (gf.title && Reward.title(this, gf.title)) this.toast(`獲得稱號「${gf.title}」`, 'gold'); }, 1600); }
       finish();
     };
-    const finish = () => { this._closeCatch(true); this._checkMilestones(fish); Progress.check(this); done(); };
+    const finish = () => {
+      this._closeCatch(true); this._checkMilestones(fish); Progress.check(this); done();
+      // 連續釣獲每滿 3 條：狂咬時刻
+      if (info.grade && this.streak >= 3 && this.streak % 3 === 0 && !this.events.cur) { this.events.start('frenzy'); AudioEngine.fanfare(2); this.hud.hit('狂咬時刻！', true); }
+    };
     this._catchDone = done;
     // 稀有度光芒＋評價章
     const burst = h('div', { class: `catch-burst r${fish.rarity}`, style: { '--rc': r.color } });
     root().append(burst);
     setTimeout(() => burst.remove(), fish.rarity >= 2 ? 4200 : 2200);
     const ui = h('div', { class: 'catch glass' },
-      info.grade && h('div', { class: `grade-stamp g${info.grade}`, title: '搏魚評價' }, info.grade, h('small', {}, info.grade === 'S' ? '收購 +30%' : info.grade === 'A' ? '收購 +15%' : '張力控制')),
+      info.grade && h('div', { class: `grade-stamp g${info.grade}`, title: '搏魚評價' }, info.grade, h('small', {}, info.grade === 'S' ? '+30%' : info.grade === 'A' ? '+15%' : '評價')),
       h('div', { class: 'catch-head' },
         h('div', { class: 'rarity', style: { color: r.color } }, `◆ ${r.name}`),
         h('h2', {}, variant ? `${VARIANTS[variant].name}${fish.name}` : fish.name, h('span', { class: 'en' }, fish.en)),
@@ -522,9 +541,9 @@ class Game {
           d.prints.push({ id: fish.id, len: size.len, weight: size.weight, date: now, map: this.world.map.id, v: variant || undefined, crown: size.sizeClass === 'CROWN' });
           Save.save(); e.currentTarget.disabled = true; e.currentTarget.textContent = '✓ 已做成魚拓'; this.toast('🖼 魚拓做好了，掛在「我的家 → 魚拓牆」', 'ok'); Progress.check(this);
         } }, '🖼 魚拓') : null,
-        fish.protected ? null : h('button', { class: 'btn primary', onclick: keep }, '放入漁獲箱'),
+        fish.protected ? null : h('button', { class: 'btn primary', onclick: full ? sellNow : keep }, full ? `箱子滿了（${cap}）・直接賣` : '放入漁獲箱'),
         h('button', { class: fish.protected ? 'btn primary' : 'btn', onclick: release }, fish.protected ? '拍照後放流' : '放生')));
-    if (d.cooler.length >= (Perks.tool('tool_cooler') ? 80 : 40) - 2 && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
+    if (d.cooler.length >= cap - 2 && !full && !fish.protected) ui.querySelector('.acts').prepend(h('div', { class: 'muted', style: { fontSize: '12px', width: '100%' } }, '漁獲箱快滿了，記得去收購站出售'));
     root().append(ui);
     this.catchUI = ui;
     // 體長從 0 跳到實際數字（大魚、破紀錄時跳慢一點，製造揭曉感）
@@ -615,7 +634,7 @@ class Game {
     if (this._slowT > 0) { this._slowT -= raw; dt = raw * this._slowS; }
     this.t += dt;
     // 鏡頭 FOV：搏魚時拉近、事件時衝擊
-    if (this.baseFov && this.world.camera && this.mode !== 'lobby') {
+    if (this.baseFov && this.world.camera && this.mode !== 'lobby' && this.mode !== 'photo') {
       const cam = this.world.camera;
       this.fovKick = (this.fovKick || 0) * Math.exp(-raw * 5);
       const target = this.baseFov - (this.fovZoom || 0) - this.fovKick;
@@ -631,14 +650,22 @@ class Game {
       const f = this.lobbyFocus.clone().add(new THREE.Vector3(this._lz * 0.55, -this._lz * 0.25, 0));
       w.camera.position.set(f.x + Math.sin(a) * R, f.y + 0.9 - this._lz * 0.6, f.z + Math.cos(a) * R);
       w.camera.lookAt(f.x - this._lz * 0.0, f.y - 0.2 + this._lz * 0.15, f.z - 2 * (1 - this._lz));
+      // 衣櫥開在右邊：把畫面往右移，角色站到左邊空位，不會被面板擋住
+      if (this._lz > 0.01) w.camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.23 * this._lz, 0, innerWidth, innerHeight);
+      else if (w.camera.view?.enabled) w.camera.clearViewOffset();
       this.lobbyAvatar?.update(dt, this.t);
       w.update(dt, this.t, this.lobbyFocus);
     } else if (this.player) {
-      if (this.mode === 'play' || this.mode === 'photo') this.player.update(dt);
-      if (this.mode === 'play') this.fishing.update(dt, Input);
+      const paused = this.paused;
+      if (paused && !this._wasPaused) { Haptics.stop(); AudioEngine.setReel(0); AudioEngine.setTensionHum(0); if (Input.primary) { Input.primary = false; this.onPrimaryUp(); } }
+      this._wasPaused = paused;
+      if (paused) Input.consumeLook();
+      else if (this.mode === 'play' || this.mode === 'photo') this.player.update(dt);
+      if (paused) { /* 面板開著：暫停 */ }
+      else if (this.mode === 'play') this.fishing.update(dt, Input);
       else if (this.fishing.state !== 'idle' && this.mode !== 'catch') this.fishing.update(dt, { primary: false });
       w.update(dt, this.t, this.player.worldPos());
-      this.events.update(dt);
+      if (!paused) this.events.update(dt);
       // 打卡點
       let near = null;
       for (const s of this.scenic) {
@@ -656,7 +683,10 @@ class Game {
       if (this.mode === 'play' && idle) for (const it of (w.interacts || [])) {
         if (it.when && !it.when(this)) continue;
         const dd = Math.hypot(this.player.pos.x - it.x, this.player.pos.z - it.z);
-        if (dd < it.r && dd < best) { best = dd; act = it; }
+        // 兩個互動點重疊時，優先選玩家正看著的那個
+        const face = dd > 0.3 ? -((it.x - this.player.pos.x) * Math.sin(this.player.yaw) + (it.z - this.player.pos.z) * Math.cos(this.player.yaw)) / dd : 0;
+        const score = dd - face * 1.6;
+        if (dd < it.r && score < best) { best = score; act = it; }
       }
       const lbl = act ? (typeof act.label === 'function' ? act.label(this) : act.label) : '';
       if (act !== this.nearAct || lbl !== this._actLbl) { this.nearAct = act; this._actLbl = lbl; this.hud.interact(act, lbl); }
@@ -669,7 +699,11 @@ class Game {
       if ((this._hudT = (this._hudT || 0) + dt) > 1) { this._hudT = 0; this.hud.update(); }
     }
     this.renderer.render();
-    if (this.hud?.pipOn && this.fishing?.bobber && this.fishing.bobPos && this.mode === 'play') {
+    if (this.hud?.pipOn && this.hud.pipMode === 'under') {
+      const u = this.mode === 'play' && this.fishing.underCam((this._uwCam ||= new THREE.PerspectiveCamera(46, 1, 0.02, 26)));
+      this.hud.pipEl.style.visibility = u ? '' : 'hidden';   // 水太淺拍不到就先收起圓窗
+      if (u) this.renderer.renderPip(this._uwCam, this.hud.pipRect(), u);
+    } else if (this.hud?.pipOn && this.fishing?.bobber && this.fishing.bobPos && this.mode === 'play') {
       const f = this.fishing, cam = (this._pipCam ||= new THREE.PerspectiveCamera(24, 1, 0.02, 400));
       const p = this.player.worldPos(new THREE.Vector3()), b = f.bobPos, wy = f.waterY ?? this.world.waterLevel;
       const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 1;

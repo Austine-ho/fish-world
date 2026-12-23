@@ -135,9 +135,11 @@ export function createLightShaft({ radiusTop = 0.5, radiusBottom = 3, height = 2
       uniform vec3 uColor; uniform float uInt; uniform float uNoise;
       varying vec3 vN; varying vec3 vV; varying float vY; varying vec3 vW;
       void main(){
-        float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-        float along = smoothstep(0.0, 0.12, vY) * (1.0 - smoothstep(0.55, 1.0, vY));
-        float n = uNoise > 0.5 ? 0.55 + 0.45 * vnoise(vec2(atan(vN.z, vN.x) * 4.0, vY * 3.0 - uTime * 0.15)) : 1.0;
+        // 邊緣柔化要夠寬，否則光柱看起來像一根實心圓筒
+        float edge = pow(abs(dot(normalize(vN), normalize(vV))), 3.2);
+        float along = smoothstep(0.0, 0.12, vY) * (1.0 - smoothstep(0.5, 1.0, vY));
+        float n = uNoise > 0.5 ? 0.55 + 0.45 * vnoise(vec2(atan(vN.z, vN.x) * 4.0, vY * 0.8 - uTime * 0.08)) : 1.0;
+        n *= uNoise > 0.5 ? 0.6 + 0.6 * vnoise(vec2(atan(vN.z, vN.x) * 11.0, vY * 0.4 + uTime * 0.05)) : 1.0;
         gl_FragColor = vec4(uColor * edge * along * n * uInt, 1.0);
       }`,
   });

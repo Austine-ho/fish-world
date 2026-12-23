@@ -48,7 +48,7 @@ export function openMapSelect(game) {
   const head = h('div', { class: 'wmap-head' },
     h('div', { class: 'wmap-title glass' }, h('b', {}, '世界地圖'), h('span', { class: 'muted' }, `已解鎖 ${d.maps.length}/${PLAYABLE_MAPS.length} 個釣點`), h('span', { class: 'coin' }, `🪙 ${fmt(d.coins)}`)),
     h('div', { style: { display: 'flex', gap: '8px' } },
-      h('button', { class: 'btn small', onclick: () => { close(); openMapList(game); } }, '清單'),
+      h('button', { class: 'btn small glass wmap-list', onclick: () => { close(); openMapList(game); } }, '清單'),
       h('button', { class: 'btn round', 'aria-label': '關閉', html: icon('x'), onclick: close })));
   wrap.append(stage, head, info);
   let cur = null;
@@ -113,7 +113,7 @@ export function openMapList(game) {
       const unlocked = d.maps.includes(m.id);
       const fish = fishOfMap(m.id);
       const got = fish.filter((f) => d.dex[f.id]).length;
-      const card = h('button', { class: 'map-card', style: { background: GRAD[m.id] }, onclick: () => { if (unlocked) { AudioEngine.click(); wrap.remove(); game.startMap(m.id); } } },
+      const card = h('button', { class: 'map-card', style: { background: `linear-gradient(180deg, rgba(6,12,20,.15), rgba(6,12,20,.72) 70%), ${GRAD[m.id]}` }, onclick: () => { if (unlocked) { AudioEngine.click(); wrap.remove(); game.startMap(m.id); } } },
         h('div', { class: 'num' }, m.id),
         h('div', { class: 'type' }, `${m.vehicle ? '⛵ ' : ''}${m.type}`),
         h('h3', {}, m.name),

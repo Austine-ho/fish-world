@@ -166,7 +166,7 @@ export function openDex(game, focusId = null) {
           const n = rec.vars?.[k] || 0, v = VARIANTS[k];
           return h('button', { class: 'chip' + (n ? '' : ' locked'), disabled: !n, title: n ? `已釣 ${n} 條` : '還沒釣到', onclick: (e) => { e.currentTarget.parentNode.querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); e.currentTarget.classList.add('on'); mountPreview(view, f, { variant: k }); } }, n ? `${v.icon} ${v.name}×${n}` : `🔒 ${v.name}`);
         })),
-        seasonFish(f.map)?.id === f.id ? h('div', { class: 'stat', style: { fontSize: '12px', color: '#ffb36a' } }, `${SEASON_ICON[season()]} 這一季的當季魚：出現率提高、收購價 +30%`) : null,
+        seasonFish(f.map)?.id === f.id ? h('div', { class: 'stat', style: { fontSize: '12px', color: '#ffb36a' } }, `${SEASON_ICON[season()]} 這一季的當季魚：出現率提高、收購價 +30%`) : '',
         h('p', { style: { fontSize: '13px', lineHeight: 1.7 } }, f.desc),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, `標準體長 ${fmtLen(f.len[0])}～${fmtLen(f.len[1])}・基礎收購價 🪙 ${f.price}`));
     } else detail.append(h('p', { class: 'muted', style: { fontSize: '13px' } }, '在符合條件的時段、天氣與水域拋竿，就有機會遇見牠。'));
