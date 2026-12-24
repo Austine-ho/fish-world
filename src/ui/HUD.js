@@ -1,9 +1,8 @@
-// 遊戲中 HUD：地圖資訊、時間／天氣切換、蓄力條、弧形張力條、耐力條、咬鉤提示、QTE、聲納、觸控按鈕
+// 遊戲中 HUD：地圖資訊、時間／天氣切換、蓄力條、弧形張力條、耐力條、咬鉤提示、QTE、觸控按鈕
 import { h, icon, root, fmt, uiIcon } from './dom.js';
 import { Input } from '../core/Input.js';
 import { isTouch } from '../core/Quality.js';
 import { Save } from '../core/SaveManager.js';
-import { RARITY } from '../data/fishDatabase.js';
 import { WEATHER_NAMES, TIME_NAMES, timeClass } from '../data/fishDatabase.js';
 import { Quests } from '../gameplay/Quests.js';
 
@@ -72,8 +71,6 @@ export class HUD {
     // 浮標特寫圓窗：3D 畫面由 main.js 每影格畫進這個區域
     this.pipEl = h('div', { class: 'pip hidden' }, h('div', { class: 'pip-lens' }, ...[0, 1, 2, 3, 4].map((i) => h('i', { style: { '--i': i } }))), h('div', { class: 'pip-cap' }, '浮標特寫・沉過', h('b', {}, '黃線'), '就揚竿'));
     el.append(this.pipEl);
-    this.sonarEl = h('div', { class: 'sonar glass hidden' }, h('div', {}, '聲納感應'), h('div', { class: 'ring' }, h('i')), h('div', { class: 'sv' }, ''));
-    el.append(this.sonarEl);
     this.scenicBtn = h('button', { class: 'btn primary scenic-btn hidden', onclick: () => g.openPhoto(true) }, '📷 絕美取景點：拍攝明信片');
     el.append(this.scenicBtn);
     this.actBtn = h('button', { class: 'btn primary act-btn hidden', onclick: () => g.useAct() }, '');
@@ -253,17 +250,6 @@ export class HUD {
     this.qteEl.querySelector('.lab').textContent = Input.isTouch ? '魚躍出水面！點擊亮起的方向' : `魚躍出水面！按 ${dir === 'left' ? '← / Q' : '→ / E'} 壓竿`;
   }
 
-  sonar(info) {
-    if (!this.sonarEl) return;
-    if (!info) { this.sonarEl.classList.add('hidden'); return; }
-    this.sonarEl.classList.remove('hidden');
-    const r = RARITY[info.rarity];
-    const dot = this.sonarEl.querySelector('.ring i');
-    const k = Math.min(1, info.dist / 9);
-    dot.style.transform = `translateY(${-k * 30}px)`;
-    dot.style.background = r.color; dot.style.boxShadow = `0 0 10px ${r.color}`;
-    this.sonarEl.querySelector('.sv').innerHTML = `<b style="color:${r.color}">${r.name}</b> 魚影 ${info.dist.toFixed(1)} m`;
-  }
 
   // 互動按鈕：畫面中下方，走近互動點才出現（鍵盤 G）
   interact(it, label) {

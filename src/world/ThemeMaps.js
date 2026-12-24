@@ -6,8 +6,9 @@ import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { photoMat } from './CityKit.js';
 import { boardwalk } from './Volcano.js';
-import { campfireReal } from './Landmarks.js';
 import { vendingMachine } from './Extras.js';
+import { lanternTex } from './RealProps.js';
+import { scooter, baitCabinet, grillStall, plasticStool, pail, crabPot } from './PondProps.js';
 
 const TAU = Math.PI * 2;
 const Y = 0.55; // 蝦場地面高度
@@ -35,16 +36,6 @@ function pondBox(ctx, p) {
   for (const [x, z, lw, ld] of [[cx, p.z1, w + 0.5, 0.25], [cx, p.z0, w + 0.5, 0.25], [p.x0, cz, 0.25, d], [p.x1, cz, 0.25, d]]) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(lw, 0.14, ld), rimM); r.position.set(x, Y + 0.07, z); r.receiveShadow = true; r.castShadow = true; ctx.root.add(r);
   }
-}
-
-function stool(color) {
-  const g = new THREE.Group();
-  const m = stdMat({ color, roughness: 0.45 });
-  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.04, 20), m); seat.position.y = 0.4; g.add(seat);
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.38, 4, 1, true), new THREE.MeshStandardMaterial({ color, roughness: 0.5, side: THREE.DoubleSide }));
-  leg.position.y = 0.19; leg.rotation.y = Math.PI / 4; g.add(leg);
-  g.traverse((o) => (o.castShadow = true));
-  return g;
 }
 
 // 掛在池邊的短竿＋浮在水面的小浮標
@@ -116,7 +107,7 @@ function scoreBoardTex() {
 
 export function buildShrimpPond(ctx) {
   // 補光：棚內日光燈、公蝦池、烤爐、入口（手機也至少有前三盞）
-  [[0, 4.2, -8, 0xeaf6ff, 16, 16], [16, 4.2, -10, 0xeaf6ff, 12, 12], [14, 2.4, 1.8, 0xffa860, 8, 9], [0, 4.2, -15, 0xeaf6ff, 12, 14], [-11, 3.5, 2, 0xd8e8ff, 8, 10]]
+  [[0, 4.2, -8, 0xeaf6ff, 16, 16], [16, 4.2, -10, 0xeaf6ff, 12, 12], [14, 3.3, 3.4, 0xffc890, 3, 9], [0, 4.2, -15, 0xeaf6ff, 12, 14], [-11, 3.5, 2, 0xd8e8ff, 8, 10]]
     .forEach(([x, y, z, c, i, r]) => ctx.addLight(new THREE.Vector3(x, y, z), c, i, r));
   ctx.scene.add(new THREE.HemisphereLight(0x8aa0c0, 0x2a2a28, 0.35));
   PONDS.forEach((p) => pondBox(ctx, p));
@@ -156,7 +147,7 @@ export function buildShrimpPond(ctx) {
   const cols = [0x2a6ad8, 0x2a6ad8, 0xd83a2a, 0x2aa05a];
   let k = 0;
   const seat = (x, z, rot, rodDir) => {
-    const s = stool(cols[k % cols.length]); s.position.set(x, Y, z); s.rotation.y = rot; ctx.root.add(s); ctx.addCollider(x, z, 0.2);
+    const s = plasticStool(cols[k % cols.length]); s.position.set(x, Y, z); s.rotation.y = rot; ctx.root.add(s); ctx.addCollider(x, z, 0.2);
     if (k % 3 !== 1) shrimpRod(ctx, x + Math.sin(rodDir) * -0.55, z + Math.cos(rodDir) * -0.55, rodDir, k);
     k++;
   };
@@ -164,11 +155,7 @@ export function buildShrimpPond(ctx) {
   for (let z = -6.5; z >= -15; z -= 2.4) { seat(-9.4, z, 0, -Math.PI / 2); seat(9.4, z, 0, Math.PI / 2); }
   for (let x = 13.5; x <= 18.5; x += 2.4) seat(x, -5.7, 0, 0);
   // 撈網、水桶
-  const bucketM = stdMat({ color: 0xe8a020, roughness: 0.5 });
-  for (const [x, z] of [[-7.6, -3.4], [10.2, -4.6], [17.2, -5.2], [-9.6, -10]]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.3, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8a020, roughness: 0.5, side: THREE.DoubleSide })); b.position.set(x, Y + 0.15, z); ctx.root.add(b);
-    const bot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14), bucketM); bot.rotation.x = -Math.PI / 2; bot.position.set(x, Y + 0.01, z); ctx.root.add(bot);
-  }
+  for (const [x, z, c] of [[-7.6, -3.4, 0xe8a020], [10.2, -4.6, 0x2a7ac8], [17.2, -5.2, 0xc83a2a], [-9.6, -10, 0xe8a020]]) { const b = pail(c); b.position.set(x, Y, z); b.rotation.y = x; ctx.root.add(b); }
   const netM = new THREE.MeshStandardMaterial({ color: 0x2a8a5a, roughness: 0.8, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
   for (const [x, z, r] of [[9.6, -3.6, 0.5], [-9.7, -4.2, -0.6]]) {
     const g = new THREE.Group();
@@ -193,31 +180,25 @@ export function buildShrimpPond(ctx) {
     [['一小時', '350'], ['兩小時', '650'], ['三小時', '900'], ['烤蝦代工', '免費'], ['雞肝蝦餌', '60']].forEach(([a, b], i) => { g.fillStyle = '#1a1a1a'; g.fillText(a, 50, 170 + i * 66); g.fillStyle = '#c81a10'; g.textAlign = 'right'; g.fillText(b, w - 50, 170 + i * 66); g.textAlign = 'left'; });
   });
   const pb = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: price, roughness: 0.8, emissive: 0xffffff, emissiveMap: price, emissiveIntensity: 0.25 }));
-  pb.position.set(-7.5, 3.2, -22.0); ctx.root.add(pb);
+  pb.position.set(-5.7, 3.2, -21.95); ctx.root.add(pb);
   const led = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), glowMat(scoreBoardTex()));
   led.position.set(8.2, 3.2, -22.0); ctx.root.add(led);
   // 紅燈籠串（很多蝦場會掛）
-  const lanternM = new THREE.MeshBasicMaterial({ color: 0xff3a1a, toneMapped: false });
-  for (let x = -13; x <= 23; x += 2) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lanternM); l.scale.y = 1.25; l.position.set(x, roofY - 0.45 - Math.sin(((x + 13) / 36) * Math.PI * 6) ** 2 * 0.2, 4); ctx.root.add(l); }
+  const lanternM = new THREE.MeshBasicMaterial({ map: lanternTex() }), lanternG = new THREE.SphereGeometry(0.19, 24, 14);
+  for (let x = -13; x <= 23; x += 2) { const l = new THREE.Mesh(lanternG, lanternM); l.scale.y = 0.95; l.rotation.y = x; l.position.set(x, roofY - 0.45 - Math.sin(((x + 13) / 36) * Math.PI * 6) ** 2 * 0.2, 4); ctx.root.add(l); }
 
   // 烤蝦攤：不鏽鋼台、炭烤爐、串好的鹽烤泰國蝦
   const gx = 14, gz = 1.6;
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(3, 0.9, 1), stdMat({ color: 0xb8b8b8, metalness: 0.85, roughness: 0.3 })); counter.position.set(gx, Y + 0.45, gz); ctx.root.add(counter); ctx.addCollider(gx - 0.8, gz, 0.6); ctx.addCollider(gx + 0.8, gz, 0.6);
-  const coal = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: 0x3a1a0a, emissive: 0xff4a10, emissiveIntensity: 1.6 })); coal.position.set(gx - 0.5, Y + 0.93, gz); ctx.root.add(coal);
-  const grillM = stdMat({ color: 0x444444, metalness: 0.9, roughness: 0.4 });
-  for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.6, 4), grillM); b.rotation.x = Math.PI / 2; b.position.set(gx - 1.15 + i * 0.19, Y + 1.0, gz); ctx.root.add(b); }
-  const prawnM = stdMat({ color: 0xff6a2a, roughness: 0.45 });
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.028, 6, 10, Math.PI * 1.3), prawnM); p.rotation.set(Math.PI / 2, 0, i); p.position.set(gx - 1.05 + i * 0.22, Y + 1.04, gz + (i % 2 ? 0.1 : -0.1)); ctx.root.add(p);
-  }
-  const salt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 12), stdMat({ color: 0xf4f4f0, roughness: 0.3 })); salt.position.set(gx + 1, Y + 1.0, gz); ctx.root.add(salt);
-  campfireReal(ctx, { x: gx - 0.5, z: gz, y: Y + 0.95, bare: true, power: 0.25, range: 5 });
+  const stall = grillStall(); stall.position.set(gx, Y, gz); ctx.root.add(stall); ctx.addCollider(gx - 0.8, gz, 0.6); ctx.addCollider(gx + 0.8, gz, 0.6);
+  // 炭火：悶燒的微光＋幾縷油煙（不用明火，免得把整攤照成一片白）
+  const smokeT = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const puffs = Array.from({ length: 8 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, color: 0xb8b0a8, transparent: true, depthWrite: false, opacity: 0 })); ctx.root.add(sp); return { sp, ph: i / 8, ox: ((i * 0.37) % 1 - 0.5) * 1.1 }; });
+  ctx.animate((t) => { for (const p of puffs) { const k = (t * 0.32 + p.ph) % 1; p.sp.position.set(gx - 0.55 + p.ox * (1 - k * 0.6) + Math.sin(t * 1.3 + p.ph * 9) * 0.04, Y + 1.1 + k * 1.15, gz); p.sp.scale.setScalar(0.18 + k * 0.45); p.sp.material.opacity = Math.sin(k * Math.PI) * 0.16; } });
   ctx.addInteract({ fun: 'grill', x: gx, z: gz + 1.1, r: 1.6, label: '在烤蝦攤烤蝦（營火烤魚）', use: (game) => game.openCooking() });
 
   // 飲料機＋老闆的餌料櫃
   vendingMachine(ctx, { x: -12.2, z: 1.5, y: Y, rot: Math.PI / 2, color: 0xd8302a });
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.7), stdMat({ color: 0xe8e8e8, roughness: 0.4 })); cab.position.set(-11.8, Y + 0.5, -1.2); ctx.root.add(cab); ctx.addCollider(-11.8, -1.2, 0.8);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x6ab0d8, emissiveIntensity: 0.6, transparent: true, opacity: 0.6 })); glass.position.set(-11.45, Y + 0.75, -1.2); glass.rotation.y = Math.PI / 2; ctx.root.add(glass);
+  const cab = baitCabinet(); cab.position.set(-11.8, Y, -1.2); ctx.root.add(cab); ctx.addCollider(-11.8, -1.2, 0.8);
   ctx.addInteract({ fun: 'liver', x: -10.6, z: -1.2, r: 1.5, label: '跟老闆買雞肝蝦餌（🪙60／20 份）', use: (game) => {
     const d = Save.data;
     if (d.coins < 60) { game.toast('金幣不夠喔，先去釣幾隻蝦吧', 'warn'); return; }
@@ -226,15 +207,9 @@ export function buildShrimpPond(ctx) {
   } });
 
   // 棚外：檳榔樹、路燈、停好的機車、夜裡的田
-  const moto = (x, z, rot, c) => {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 1.3), stdMat({ color: c, roughness: 0.35, metalness: 0.3 })); body.position.y = 0.55; g.add(body);
-    const seatM = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.6), stdMat({ color: 0x1a1a1a })); seatM.position.set(0, 0.82, -0.15); g.add(seatM);
-    for (const zz of [-0.5, 0.5]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 6, 14), stdMat({ color: 0x111111 })); w.rotation.y = Math.PI / 2; w.position.set(0, 0.25, zz); g.add(w); }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.05), stdMat({ color: 0x333333 })); bar.position.set(0, 1.0, 0.55); g.add(bar);
-    g.position.set(x, ctx.heightAt(x, z), z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g); ctx.addCollider(x, z, 0.6);
-  };
-  moto(-16, 6, 0.1, 0xe8e8e8); moto(-17.2, 6.2, 0.05, 0x2a5ab0); moto(-18.4, 6.1, 0.15, 0xc82a2a);
+  const moto = (x, z, rot, c, plate) => { const g = scooter(c, plate); g.position.set(x, ctx.heightAt(x, z), z); g.rotation.set(0, rot, 0.06); ctx.root.add(g); ctx.addCollider(x, z, 0.6); };
+  moto(-16, 6, 0.1, 0xe8e8e8, 'NKX-3817'); moto(-17.2, 6.2, 0.05, 0x2a5ab0, 'MRD-0625'); moto(-18.4, 6.1, 0.15, 0xc82a2a, '837-LHB');
+  ctx.addLight(new THREE.Vector3(-15.4, 3.6, 4.6), 0xffe2b0, 9, 10);   // 停車處的燈：機車看得清楚
   return { ponds: PONDS };
 }
 
@@ -275,8 +250,6 @@ export function buildTidalFlat(ctx, { trees, rocks, grass }) {
   for (const [x, z] of [[4, -18], [-3, -20], [12, -21], [-16, -19]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.2, 6), bamboo); pole.position.set(x, ctx.heightAt(x, z) + 0.9, z); pole.rotation.z = (Math.random() - 0.5) * 0.15; ctx.root.add(pole);
   }
-  const trap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.5, 12, 3, true), new THREE.MeshStandardMaterial({ color: 0xa88a4a, roughness: 0.8, wireframe: true }));
-  trap.position.set(6, ctx.heightAt(6, -16) + 0.2, -16); trap.rotation.z = Math.PI / 2; ctx.root.add(trap);
-  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.38, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a7ad8, roughness: 0.5, side: THREE.DoubleSide }));
-  bucket.position.set(2.2, ctx.heightAt(2.2, 3) + 0.19, 3); ctx.root.add(bucket);
+const trap = crabPot(); trap.position.set(6, ctx.heightAt(6, -16) + 0.24, -16); trap.rotation.set(0.1, 0.5, Math.PI / 2 - 0.1); ctx.root.add(trap);
+  const bucket = pail(0x2a7ad8, 0.2, 0.38); bucket.position.set(2.2, ctx.heightAt(2.2, 3) - 0.02, 3); ctx.root.add(bucket);
 }

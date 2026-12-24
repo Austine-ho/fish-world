@@ -34,17 +34,7 @@ function mound(r0, r1, h, seed) {
 }
 
 // 矽華（白灰色，帶橘褐色流痕）
-function sinterTex() {
-  return once('sinter', () => cnv(512, 512, (g, w, h) => {
-    const r = rng(4);
-    g.fillStyle = '#e4ddce'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${200 + r() * 40},${180 + r() * 40},${150 + r() * 30},${0.15 + r() * 0.2})`; g.beginPath(); g.ellipse(r() * w, r() * h, 10 + r() * 60, 6 + r() * 30, r() * 3, 0, 7); g.fill(); }
-    for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, len = 30 + r() * 140; const lg = g.createLinearGradient(0, y, 0, y + len); lg.addColorStop(0, 'rgba(190,110,40,.5)'); lg.addColorStop(1, 'rgba(190,110,40,0)'); g.fillStyle = lg; g.fillRect(x, y, 2 + r() * 6, len); }
-    for (let i = 0; i < 5000; i++) { const v = r() < 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},${r() * 0.07})`; g.fillRect(r() * w, r() * h, 2, 2); }
-    // 一圈一圈的沉積紋
-    g.strokeStyle = 'rgba(160,140,110,.25)'; for (let y = 6; y < h; y += 9 + r() * 8) { g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * 0.03 + y) * 3); g.stroke(); }
-  }));
-}
+const sinterMat = (color) => { const m = stdMat({ color, roughness: 0.88 }); m.userData.autoTex = 'rock'; return m; };
 // 彩虹溫泉：中心深藍 → 青綠 → 黃 → 橘 → 鐵鏽紅，邊緣有放射狀的菌毯「手指」
 function prismaticTex() {
   return once('prismatic', () => cnv(1024, 1024, (g, w, h) => {
@@ -86,7 +76,7 @@ function sulfurTex() {
 // ---------- 彩虹溫泉（可以煮溫泉蛋） ----------
 export function prismaticSpring(ctx, { x, z, r = 3.2 }) {
   const y = topAt(ctx, x, z, r + 2) + 0.12;
-  const apron = new THREE.Mesh(mound(r + 0.9, r + 3.6, 2.2, 3), stdMat({ map: sinterTex(), roughness: 0.85 })); apron.position.set(x, y, z); apron.receiveShadow = true; ctx.root.add(apron);
+  const apron = new THREE.Mesh(mound(r + 0.9, r + 3.6, 2.2, 3), sinterMat(0xe6dccb)); apron.position.set(x, y, z); apron.receiveShadow = true; ctx.root.add(apron);
     const poolM = keep(new THREE.MeshPhysicalMaterial({ map: prismaticTex(), emissiveMap: prismaticTex(), emissive: 0xffffff, emissiveIntensity: 0.06, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 }));
   const pool = new THREE.Mesh(new THREE.CircleGeometry(r + 0.1, 64), poolM); pool.rotation.x = -Math.PI / 2; pool.position.set(x, y + 0.03, z); ctx.root.add(pool);
   steam(ctx, x, y, z, { n: 16, spread: r * 0.6, rise: 9, size: 3, color: 0xd8ecf4, op: 0.28, speed: 0.07 });
@@ -122,7 +112,7 @@ export function prismaticSpring(ctx, { x, z, r = 3.2 }) {
 export function mudPots(ctx, { x, z }) {
   const pots = [[0, 0, 1.6], [2.6, 1.2, 1.0], [-1.6, 2.2, 0.8]];
   const mudM = keep(new THREE.MeshStandardMaterial({ map: mudTex(), roughness: 0.35, metalness: 0 }));
-  const rimM = stdMat({ map: sinterTex(), color: 0x8a847a, roughness: 0.95 });
+  const rimM = sinterMat(0x8a847a);
   const bubbleM = keep(new THREE.MeshStandardMaterial({ color: 0x6a665e, roughness: 0.2 }));
   const bubbles = [];
   let first = null;
@@ -153,7 +143,7 @@ export function mudPots(ctx, { x, z }) {
 // ---------- 石灰華梯田：一層層往湖邊降下，每層積著溫水，可以一階一階走上去 ----------
 export function sinterTerraces(ctx, { x, z, toward = [0, -30], n = 5 }) {
   const dx = toward[0] - x, dz = toward[1] - z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
-  const wallM = stdMat({ map: sinterTex(), roughness: 0.9 });
+  const wallM = sinterMat(0xf0e8da);
   const waterM = keep(new THREE.MeshPhysicalMaterial({ color: 0x5ac8c8, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.85, emissive: 0x0a3a3a, emissiveIntensity: 0.4, clearcoat: 1 }));
   let topY = topAt(ctx, x, z, 2.8) + 0.5;
   for (let k = 0; k < n; k++) {

@@ -1,6 +1,7 @@
 // 世界：根據 MapRegistry 建立場景（天空、光照、水體、地形、道具、特效），並處理時間／天氣／載具搖晃
 import * as THREE from 'three';
-import { WS, stdMat } from '../shaders/common.glsl.js';
+import { WS, stdMat, patchMaterial } from '../shaders/common.glsl.js';
+import { autoSurface } from '../shaders/autosurface.glsl.js';
 import { createSkyMaterial, computeSkyState } from '../shaders/sky.glsl.js';
 import { createWaterMaterials, makeWaveSampler, makeDenseGrid } from '../shaders/water.glsl.js';
 import { Quality } from '../core/Quality.js';
@@ -153,6 +154,7 @@ export class World {
     if (!map.cave) addMeteors(ctx);
     specialSpots(ctx, map.spots || []);
     this.vehicle = ctx.vehicle || null;
+    autoSurface(this.root, patchMaterial);   // 沒有貼圖的物件全部套上照片／程序紋理
 
     this.time = map.time; this.weather = map.weather;
     WS.uCaustics.value = map.id === '15' ? 0 : 1;

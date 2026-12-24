@@ -18,6 +18,7 @@ import { placeNature, natureReady } from './Nature.js';
 import { tentA, campfireReal, logSeat, questBoard, fallenLog, rowboat } from './Landmarks.js';
 import { addDeer, addHeron, addDucks, addBirds, addDragonflies } from './Wildlife.js';
 import { placePalms } from './RealPalm.js';
+import { sedan, blossomTex, cardClump } from './RealProps.js';
 import { spiritTree, skyLanterns, skyManta, ruinArch, sportfishGear, yachtCabin, wreckMast, diveBuoy, whale, flyingFish, waterBuffalo, archBridge, pavilion, villaHut, plungePool, tikiTorches, deckLounger, kayak, dolphins, petals, glassIgloo, iceShanty, reindeer, snowmobile, stringLights, lavaCracks, sulfurVent, geyser, lavaBombs, basaltColumns, concreteRubble, survivorCamp, signGantry, hangingVines, lilyField, propRoots, floatLanterns, crateTex, trawlerExtras, distantShip, caravan, ksar, stoneWell, potteryJars, dateClusters, sandPlumes, laserShow, foodStall, vendingMachine, drones, mooredBoat, cables, puddles, bats, drips, explorerCamp, seaTurtle, stingray, beachBits, outrigger, sailboat, reefSurf, wildflowers, chalet, marmot, ibex, eagle, cairn, prayerFlags, findCliff, stream, rayToWater, bungalow, hammock, bedouinTent, camel, brassLantern, glowworms, glowShrooms, stiltHouse, chineseHouse, cormorant, hkShopfront, neonImage, fireflyTrees, nightEyes, waterMist, auroraGlow } from './Extras.js';
 import { buildShrimpPond, buildTidalFlat } from './ThemeMaps.js';
 import { tower, tvTower, hillsWithLights, blinker, photoMat, hullTex, bambooTex, weaveTex } from './CityKit.js';
@@ -776,12 +777,7 @@ export const BUILDERS = {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.4, 0.8, 4, 1), barM); b.rotation.y = Math.PI / 4; b.scale.set(1, 1, 5); const g2 = new THREE.Group(); g2.add(b); g2.position.set(x, 5.9, z); g2.rotation.y = r; ctx.root.add(g2); ctx.addCollider(x, z, 0.9);
     }
     const rustCar = (x, y, z, rot, col, tilt = 0) => {
-      const g2 = new THREE.Group();
-      const bodyM = stdMat({ map: hullTex(col, '#3a2a20', { rust: 2 }), roughness: 0.7, metalness: 0.3 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(4, 0.8, 1.8), bodyM); body.position.y = 0.6; g2.add(body);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 1.6), bodyM); top.position.set(-0.2, 1.3, 0); g2.add(top);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.4, 1.62), stdMat({ color: 0x1a2228, roughness: 0.2, metalness: 0.5 })); glass.position.set(-0.2, 1.35, 0); g2.add(glass);
-      for (const [wx, wz] of [[-1.3, 0.85], [1.3, 0.85], [-1.3, -0.85], [1.3, -0.85]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12), stdMat({ color: 0x1a1a1a, roughness: 0.9 })); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.34, wz); g2.add(w); }
+      const g2 = sedan(col);
       g2.position.set(x, y, z); g2.rotation.set(0, rot, tilt); g2.traverse((o) => (o.castShadow = true)); ctx.root.add(g2); return g2;
     };
     rustCar(-22, 5.5, 1.6, 0.25, '#4a6a8a'); ctx.addCollider(-22, 1.6, 1.8);
@@ -1081,8 +1077,8 @@ export const BUILDERS = {
     stream.rotation.x = -Math.PI / 2; stream.rotation.z = -edgeA + Math.PI / 2; stream.position.set(15.5, py - 0.05, 5.2); ctx.root.add(stream);
     // 浮空小島：岩底被月光與水晶微微照亮、島頂草叢與發光小樹、邊緣垂下一縷發光細瀑
     const rockM = photoMat('cliff', 3, 2, { color: 0xb8b0d0, roughness: 0.9, emissive: 0x2a2450, emissiveIntensity: 0.55 });
-    const grassM = stdMat({ color: 0x5a9a4a, roughness: 0.9, emissive: 0x1a3a20, emissiveIntensity: 0.5 });
-    const treeM = new THREE.MeshStandardMaterial({ color: 0x9a7ae8, emissive: 0x7a5aff, emissiveIntensity: 0.7 });
+    const grassM = photoMat('moss', 3, 3, { color: 0xb8e0a8, roughness: 0.9, emissive: 0x1a3a20, emissiveIntensity: 0.4 });
+    const treeM = [0xc8a8ff, 0xffb0dc, 0xa8d8ff].map((color) => new THREE.MeshBasicMaterial({ color, map: blossomTex(), alphaTest: 0.45, side: THREE.DoubleSide })), clump = cardClump(3, 1.7);
     const fallM = new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * TAU + ctx.rnd() * 0.4, r = 45 + ctx.rnd() * 110;
@@ -1091,7 +1087,7 @@ export const BUILDERS = {
       const bot = new THREE.Mesh(displace(new THREE.ConeGeometry(4.6, 11, 9, 4).rotateX(Math.PI).translate(0, -6, 0), 0.22, 0.5, i), rockM); ig.add(bot);
       for (let k = 0; k < 3; k++) { const h = new THREE.Mesh(displace(new THREE.ConeGeometry(1.4, 4, 6, 2).rotateX(Math.PI), 0.2, 1, k + i), rockM); const aa = k * 2.1; h.position.set(Math.cos(aa) * 2.6, -2.5, Math.sin(aa) * 2.6); ig.add(h); }
       const tipC = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x8ad8ff : 0xc08aff, toneMapped: false })); tipC.scale.set(0.6, 1.8, 0.6); tipC.position.y = -12.5; ig.add(tipC);
-      const tr = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(1.5, 1), 0.3, 1.5, i), i % 3 ? grassM : treeM); tr.position.set(1.2, 2, -0.6); ig.add(tr);
+      const tr = new THREE.InstancedMesh(clump, treeM[i % 3], 26), o3 = new THREE.Object3D(); for (let k = 0; k < 26; k++) { const u = ctx.rnd() * TAU, v = Math.acos(1 - ctx.rnd() * 1.5); o3.position.set(Math.sin(v) * Math.cos(u) * 1.5, Math.cos(v) * 1.1, Math.sin(v) * Math.sin(u) * 1.5); o3.rotation.set(ctx.rnd() * 3, ctx.rnd() * 3, 0); o3.updateMatrix(); tr.setMatrixAt(k, o3.matrix); } tr.position.set(1.2, 2.2, -0.6); ig.add(tr);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 1.6, 6), stdMat({ color: 0x4a3a3a })); trunk.position.set(1.2, 1, -0.6); ig.add(trunk);
       if (i % 2 === 0) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 18), fallM); f.position.set(-4.3, -8.5, 0); f.rotation.y = Math.PI / 2; ig.add(f); }
       const s = 0.6 + ctx.rnd() * 1.4; ig.scale.setScalar(s);

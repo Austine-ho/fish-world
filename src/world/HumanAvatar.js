@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { stdMat, physMat, patchMaterial } from '../shaders/common.glsl.js';
+import { texSet } from '../shaders/surface.glsl.js';
 
 const BASE = `${import.meta.env.BASE_URL}models/`;
 const A = { ready: false, body: {}, hair: {}, clips: {} };
@@ -68,6 +69,7 @@ function bodyMaterial(src, o) {
     uPants: { value: new THREE.Color(o.pants) }, uShoe: { value: new THREE.Color(o.shoe) },
     uSleeve: { value: new THREE.Vector2(o.sleeveU, o.sleeveL) },
   };
+  const lin = texSet('linen'); u.tCloth = lin.d; u.uClothAvg = lin.avg;
   m.userData.cloth = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -82,24 +84,50 @@ function bodyMaterial(src, o) {
       .replace('#include <common>', `#include <common>
         uniform vec3 uShirt, uVest, uPants, uShoe; uniform float uVestOn; uniform vec2 uSleeve;
         varying vec4 vCloth; varying float vShoe; varying vec3 vBind;
+        uniform sampler2D tCloth; uniform vec3 uClothAvg;
+        float cH(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
+        float cN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(cH(i), cH(i + vec3(1,0,0)), f.x), mix(cH(i + vec3(0,1,0)), cH(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(cH(i + vec3(0,0,1)), cH(i + vec3(1,0,1)), f.x), mix(cH(i + vec3(0,1,1)), cH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        // 衣褶：沿著身體斜拉的細長皺摺
+        float cFold(vec3 p){ float w = cN(p * 5.0) * 2.2; float a = abs(sin(p.y * 34.0 + p.x * 16.0 + w * 4.0)); return (1.0 - a) * (1.0 - a) * smoothstep(0.35, 0.8, cN(p * 6.5 + 3.1)) + cN(p * vec3(14.0, 8.0, 14.0)) * 0.5; }
         float clothN(vec3 p){ return fract(sin(dot(floor(p * 900.0), vec3(12.9, 78.2, 37.7))) * 43758.5); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float sleeve = vCloth.y * uSleeve.x + vCloth.z * uSleeve.y;
         float shirtM = smoothstep(0.35, 0.6, vCloth.x + sleeve);
         float pantsM = smoothstep(0.35, 0.6, vCloth.w);
         float shoeM = smoothstep(0.3, 0.55, vShoe);
-        float weave = 0.92 + 0.08 * clothN(vBind) + 0.05 * sin(vBind.y * 900.0) * sin(vBind.x * 900.0);
+        vec3 bdx = dFdx(vBind), bdy = dFdy(vBind); vec3 bn = abs(cross(bdx, bdy));
+        vec2 cuv = (bn.x > bn.z ? vBind.zy : vBind.xy) * 5.0;
+        vec3 ctex = texture2D(tCloth, cuv).rgb / max(uClothAvg, vec3(0.05));
+        float cf = cFold(vBind);
+        vec3 weave = clamp(mix(vec3(1.0), ctex, 0.8), 0.45, 1.6) * (0.8 + cf * 0.3) * (0.96 + 0.08 * clothN(vBind));
+        float front = step(0.0, vBind.z) * step(0.3, vCloth.x);
         vec3 top = mix(uShirt, uVest, uVestOn * smoothstep(0.4, 0.7, vCloth.x));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPants * weave, pantsM);
         diffuseColor.rgb = mix(diffuseColor.rgb, top * weave, shirtM);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uShoe, shoeM);
+        // 門襟與鈕扣、皮帶、鞋底
+        float plk = front * smoothstep(0.0022, 0.0010, abs(abs(vBind.x) - 0.016)) * shirtM;
+        diffuseColor.rgb *= 1.0 - plk * 0.4;
+        float btn = front * shirtM * smoothstep(0.0062, 0.0050, length(vec2(vBind.x, (fract(vBind.y / 0.085) - 0.5) * 0.085)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.70, 0.60), btn);
+        float belt = smoothstep(0.24, 0.29, vCloth.x) * smoothstep(0.47, 0.42, vCloth.x) * step(0.45, vCloth.w);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.026, 0.015) * (0.7 + 0.6 * ctex.g), belt);
+        vec3 shoeC = mix(uShoe * (0.75 + 0.4 * ctex.r), vec3(0.42, 0.38, 0.32), smoothstep(0.024, 0.018, vBind.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, shoeC, shoeM);
         float clothAll = max(max(shirtM, pantsM), shoeM);`)
       .replace('#include <normal_fragment_maps>', `vec3 nGeo = normal;\n#include <normal_fragment_maps>
-        normal = normalize(mix(normal, nGeo, clothAll * 0.85));`)
+        if (clothAll > 0.01) {
+          float ch = (cf * 0.010 + texture2D(tCloth, cuv).g * 0.0016 + btn * 0.002) * (1.0 - shoeM * 0.7);
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, nGeo), r2 = cross(nGeo, sx);
+          float dt = dot(sx, r1) * faceDirection; vec3 gr = sign(dt) * (dFdx(ch) * r1 + dFdy(ch) * r2);
+          vec3 nc = normalize(abs(dt) * nGeo - gr);
+          normal = normalize(mix(normal, nc, clothAll));
+        }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.92, clothAll);`);
+        roughnessFactor = mix(roughnessFactor, mix(0.9, 0.55, max(shoeM, belt)), clothAll);`);
   };
-  m.customProgramCacheKey = () => 'humanbody';
+  m.customProgramCacheKey = () => 'humanbody2';
   return m;
 }
 

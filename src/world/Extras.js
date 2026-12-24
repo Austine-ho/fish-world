@@ -8,6 +8,8 @@ import { stdMat, physMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
 import { photoMat, weaveTex, hullTex } from './CityKit.js';
 import { displace } from './Props.js';
+import { buffaloModel, petalHead, flagTex, acTex, blossomTex, cardClump, wingGeo, wingMat } from './RealProps.js';
+import { buildDeer } from './Wildlife.js';
 import { Save } from '../core/SaveManager.js';
 import { AudioEngine } from '../core/AudioEngine.js';
 import { paintTex, vendWindowTex, vendSideTex, roofTileTex, busSideTex, busFrontTex } from './Paint.js';
@@ -687,9 +689,9 @@ function flowerGeo(head, stemCol = 0x4a6a2a, kind = 'cup') {
   for (let i = 0; i < 3; i++) {
     const a = i * 2.1, r = 0.05 + i * 0.03, h = 0.22 + i * 0.07;
     const st = new THREE.CylinderGeometry(0.006, 0.008, h, 3); st.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r); parts.push(col(nm(st), stemCol));
-    const hd = kind === 'star' ? new THREE.CylinderGeometry(0.045, 0.02, 0.015, 6) : kind === 'spike' ? new THREE.ConeGeometry(0.025, 0.12, 5) : new THREE.ConeGeometry(0.03, 0.05, 6, 1, true);
-    if (kind === 'cup') hd.rotateX(Math.PI);
-    hd.translate(Math.cos(a) * r, h + 0.02, Math.sin(a) * r); parts.push(col(nm(hd), head));
+    const hd = kind === 'spike' ? col(nm(new THREE.ConeGeometry(0.025, 0.12, 5)), head) : petalHead(head, kind);
+    if (kind !== 'spike') { hd.rotateZ(Math.sin(i * 2.7) * 0.35); hd.rotateX(0.25 + Math.cos(i * 1.9) * 0.3); }
+    hd.translate(Math.cos(a) * r, h + 0.005, Math.sin(a) * r); parts.push(hd);
     const lf = new THREE.PlaneGeometry(0.03, 0.09); lf.rotateZ(0.6); lf.rotateY(a); lf.translate(Math.cos(a) * r, 0.05, Math.sin(a) * r); parts.push(col(nm(lf), stemCol));
   }
   return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }));
@@ -875,8 +877,8 @@ export function eagle(ctx, { x, z, y = 60, r = 70 }) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.7, 4, 8), m); body.rotation.x = Math.PI / 2; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), stdMat({ color: 0xe8e4d8 })); head.position.z = 0.55; g.add(head);
-  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, 0, 0, -0.25, 1.9, 0.1, -0.15, 0, 0, 0.25, 1.9, 0.1, -0.15, 1.7, 0.1, 0.25], 3)); wing.computeVertexNormals();
-  const L = new THREE.Mesh(wing, m), R = new THREE.Mesh(wing, m); R.scale.x = -1; g.add(L, R);
+  const wing = wingGeo(2, 0.95); wing.rotateY(Math.PI / 2);
+  const L = new THREE.Mesh(wing, wingMat(false)), R = new THREE.Mesh(wing, wingMat(false)); R.scale.x = -1; g.add(L, R);
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), m); tail.rotation.x = -Math.PI / 2; tail.position.z = -0.6; tail.scale.y = 0.3; g.add(tail);
   g.scale.setScalar(1.6); ctx.root.add(g);
   ctx.animate((t) => {
@@ -919,7 +921,7 @@ export function prayerFlags(ctx, a, b, { h1 = 2.6, h2 = 3.4, n = 16 } = {}) {
   for (let i = 1; i < n; i++) {
     const k = i / n;
     const geo = new THREE.PlaneGeometry(0.3, 0.38); geo.translate(0, -0.19, 0);
-    const f = new THREE.Mesh(geo, stdMat({ color: cols[i % 5], roughness: 0.9, side: THREE.DoubleSide }, { foliage: true, bend: 0.4 }));
+    const f = new THREE.Mesh(geo, stdMat({ color: cols[i % 5], map: flagTex(), alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide }, { foliage: true, bend: 0.4 }));
     f.position.set(a.x + (b.x - a.x) * k, ya + (yb - ya) * k - Math.sin(k * Math.PI) * 0.8, a.z + (b.z - a.z) * k); f.rotation.y = ang + Math.PI / 2;
     ctx.root.add(f); flags.push(f);
   }
@@ -1320,7 +1322,7 @@ export function ksar(ctx, { x, z, rot = 0, s = 1 }) {
 // 石砌水井＋木架滑輪＋水桶
 export function stoneWell(ctx, { x, z }) {
   const g = new THREE.Group(); const y = ctx.heightAt(x, z);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1, 0.9, 16, 1, true), stdMat({ map: adobeTex(), roughness: 1, side: THREE.DoubleSide })); ring.position.y = 0.45; g.add(ring);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1, 0.9, 16, 1, true), photoMat('brick_grime', 3, 0.5, { color: 0xe0b080, roughness: 1, side: THREE.DoubleSide })); ring.position.y = 0.45; g.add(ring);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 6, 20), stdMat({ color: 0xb89a78, roughness: 1 }, { surface: { flat: 'ancient_stone', steep: 'ancient_stone', scale: 2, photo: 0.85 } })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.9; g.add(lip);
   const water = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), stdMat({ color: 0x102018, roughness: 0.05 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.3; g.add(water);
   const wood = photoMat('planks', 0.2, 1, { color: 0x8a6a4a });
@@ -1349,8 +1351,8 @@ export function stoneWell(ctx, { x, z }) {
 }
 export function potteryJars(ctx, list) {
   const prof = [[0, 0], [0.18, 0.02], [0.3, 0.2], [0.32, 0.4], [0.22, 0.62], [0.12, 0.7], [0.14, 0.78], [0.12, 0.8]].map(([a, b]) => new THREE.Vector2(a, b));
-  const geo = new THREE.LatheGeometry(prof, 16);
-  const mats = [0xa8542a, 0xc87a40, 0x8a4a2a].map((c) => stdMat({ color: c, roughness: 0.85 }));
+  const geo = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(28), 28);
+  const mats = [0xa8542a, 0xc87a40, 0x8a4a2a].map((c) => { const m = stdMat({ color: c, roughness: 0.85 }); m.userData.autoTex = 'stone'; return m; });
   list.forEach(([x, z, s, tilt], i) => { const m = new THREE.Mesh(geo, mats[i % 3]); m.scale.setScalar(s); m.position.set(x, ctx.heightAt(x, z) - 0.02, z); m.rotation.set(tilt || 0, Math.random() * 6, 0); m.castShadow = true; ctx.root.add(m); });
 }
 // 椰棗串：掛在棕櫚樹冠下方的橘紅果串
@@ -1788,20 +1790,13 @@ export function iceShanty(ctx, { x, z, color = '#b83a2a', rot = 0, enter = false
 }
 export function reindeer(ctx, { x, z, rot = 0 }) {
   const y = ctx.heightAt(x, z), g = new THREE.Group();
-  const fur = stdMat({ color: 0x6a5240, roughness: 1 }), pale = stdMat({ color: 0xd8ccb8, roughness: 1 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.9, 4, 10), fur); body.rotation.x = Math.PI / 2; body.position.y = 1.05; g.add(body);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.7, 8), pale); neck.position.set(0, 1.35, 0.6); neck.rotation.x = 0.7; g.add(neck);
-  const hp = new THREE.Group(); hp.position.set(0, 1.55, 0.8); g.add(hp);
-  const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), fur); head.rotation.x = 1.3; head.position.set(0, 0, 0.15); hp.add(head);
-  const antM = stdMat({ color: 0xc8b090, roughness: 0.8 });
-  for (const sx of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 4, 10, Math.PI * 0.8), antM); a.position.set(sx * 0.12, 0.35, -0.05); a.rotation.set(0, sx * 1.3, 0.4 * sx); hp.add(a); const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.25, 4), antM); tine.position.set(sx * 0.2, 0.45, 0.1); tine.rotation.x = -0.5; hp.add(tine); }
-  for (const [lx, lz] of [[-0.18, 0.45], [0.18, 0.45], [-0.18, -0.45], [0.18, -0.45]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.85, 5), fur); l.position.set(lx, 0.45, lz); g.add(l); }
+  const d = buildDeer(false, true); d.g.rotation.y = -Math.PI / 2; d.g.scale.setScalar(1.12); g.add(d.g); const hp = d.head;
   g.position.set(x, y, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); ctx.root.add(g);
   const ph = Math.random() * 9;
   let pet = -1;
   ctx.addInteract({ fun: 'reindeer', x, z, r: 2.0, label: '摸摸馴鹿', use: (game) => { pet = 0; game.toast?.(['馴鹿舒服地閉上眼睛。', '馴鹿用鼻子蹭了蹭你的手套。', '馴鹿噴了一口白氣。'][(Math.random() * 3) | 0]); } });
-  ctx.animate(() => { if (pet < 0) return; pet += 1 / 60; hp.rotation.z = Math.sin(pet * 9) * 0.25 * Math.max(0, 1 - pet / 1.5); if (pet > 1.5) { pet = -1; hp.rotation.z = 0; } });
-  ctx.animate((t) => { const k = Math.sin(t * 0.25 + ph); const down = k > 0.2 ? 1 : 0; hp.position.y += ((down ? 0.6 : 1.55) - hp.position.y) * 0.03; hp.rotation.x += ((down ? 0.9 : 0) - hp.rotation.x) * 0.03; neck.rotation.x = 0.7 + (1.55 - hp.position.y) * 0.8; });
+  ctx.animate(() => { if (pet < 0) return; pet += 1 / 60; hp.rotation.x = Math.sin(pet * 9) * 0.25 * Math.max(0, 1 - pet / 1.5); if (pet > 1.5) { pet = -1; hp.rotation.x = 0; } });
+  ctx.animate((t) => { const k = Math.sin(t * 0.25 + ph); const down = k > 0.2 ? 1 : 0; d.neck.rotation.z += ((down ? -1.25 : 0) - d.neck.rotation.z) * 0.03; hp.rotation.z = down ? Math.sin(t * 3 + ph) * 0.08 - 0.3 : 0; });
   ctx.addCollider(x, z, 0.8);
 }
 export function snowmobile(ctx, { x, z, rot = 0 }) {
@@ -2067,11 +2062,7 @@ export function petals(ctx, { n = 80, r = 14, cx = 0, cz = -4 }) {
 
 // ================= 桂林：水牛、石拱橋、涼亭 =================
 export function waterBuffalo(ctx, { x, z, rot = 0 }) {
-  const g = new THREE.Group(); g.name = 'buffalo'; const hide = stdMat({ color: 0x2e2a28, roughness: 0.55 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hide); body.scale.set(0.75, 0.55, 1.3); g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), hide); head.scale.set(0.9, 0.85, 1.2); head.position.set(0, 0.35, 1.35); g.add(head);
-  const hornM = stdMat({ color: 0x8a7a68, roughness: 0.6 });
-  for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 5, 12, Math.PI * 0.85), hornM); h.position.set(sx * 0.25, 0.65, 1.2); h.rotation.set(-0.3, sx * 0.25, sx > 0 ? -0.2 : Math.PI + 0.2); g.add(h); }
+  const { g, head } = buffaloModel(); g.name = 'buffalo';
   g.scale.setScalar(1.3); ctx.root.add(g); const ph = Math.random() * 6;
   ctx.animate((t) => { g.position.set(x, -0.15 + Math.sin(t * 0.7 + ph) * 0.04, z); g.rotation.y = rot + Math.sin(t * 0.15 + ph) * 0.3; head.rotation.x = Math.sin(t * 0.4 + ph) * 0.12; });
   let lr = 0; ctx.animate((t) => { if (t - lr > 2.5) { lr = t; ctx.world.ripples?.spawn(x, 0.04, z, 3, 1.6, 0.3); } });
@@ -2288,20 +2279,20 @@ export function flyingFish(ctx, { x, z, n = 6, every = 6 }) {
 // ================= 天空之島：發光靈樹、升空天燈、雲海巨魟、石拱遺跡 =================
 export function spiritTree(ctx, { x, z, s = 1 }) {
   const y = ctx.heightAt(x, z), g = new THREE.Group();
-  const bark = stdMat({ color: 0x5a4a5a, roughness: 0.9 });
-  const trunk = new THREE.Mesh(displace(new THREE.CylinderGeometry(0.5, 1.1, 6, 10, 6), 0.12, 1.2, 3), bark); trunk.position.y = 3; g.add(trunk);
+  const bark = stdMat({ color: 0x8a7488, roughness: 0.9, emissive: 0x2a1a3a, emissiveIntensity: 0.6 }); bark.userData.autoTex = 'bark';
+  const trunk = new THREE.Mesh(displace(new THREE.CylinderGeometry(0.5, 1.1, 6, 20, 12), 0.12, 1.2, 3), bark); trunk.position.y = 3; g.add(trunk);
   const branches = [];
   for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 4, 6), bark); b.position.set(Math.cos(a) * 1.4, 6.6, Math.sin(a) * 1.4); b.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(b); branches.push([Math.cos(a) * 3, 7.6, Math.sin(a) * 3]); }
   // 樹冠：數百片小葉團組成的發光花冠（粉紫、淡藍交錯，像夜裡的櫻花），不再是一大塊紫色
-  const leafM = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }));
-  const nL = 420, leafG = displace(new THREE.IcosahedronGeometry(0.34, 0), 0.3, 3, 2);
+  const leafM = keep(new THREE.MeshBasicMaterial({ map: blossomTex(), alphaTest: 0.45, side: THREE.DoubleSide }));
+  const nL = 420, leafG = cardClump(3, 1.25);
   const leaves = new THREE.InstancedMesh(leafG, leafM, nL), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cc = new THREE.Color();
   const pal = [0xc8a0ff, 0xff9ad8, 0x9ad8ff, 0xe8c8ff];
   for (let i = 0; i < nL; i++) {
     const u = Math.random() * TAU, v = Math.acos(1 - Math.random() * 1.15), rr = 3.6 * (0.75 + Math.random() * 0.3);
     const px = Math.sin(v) * Math.cos(u) * rr * 1.15, py = 7.6 + Math.cos(v) * rr * 0.7, pz = Math.sin(v) * Math.sin(u) * rr * 1.15;
     e.set(Math.random() * 3, Math.random() * 3, 0); q.setFromEuler(e); const sc = 0.6 + Math.random() * 0.8;
-    m4.compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(sc, sc * 0.6, sc)); leaves.setMatrixAt(i, m4);
+    m4.compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(sc, sc, sc)); leaves.setMatrixAt(i, m4);
     leaves.setColorAt(i, cc.setHex(pal[(Math.random() * pal.length) | 0]).multiplyScalar(0.55 + Math.random() * 0.45));
   }
   g.add(leaves);
@@ -2312,7 +2303,7 @@ export function spiritTree(ctx, { x, z, s = 1 }) {
   for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, r = 1.5 + Math.random() * 3; const fx = Math.cos(a) * r, fz = Math.sin(a) * r, fy = 7.2 - Math.random() * 1.5; const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), fruitM); f.position.set(fx, fy, fz); g.add(f); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fx, fy, fz), new THREE.Vector3(fx, 7.8, fz)]), lineM)); fruits.push({ f, ph: Math.random() * 6 }); }
   g.position.set(x, y - 0.2, z); g.scale.setScalar(s); g.traverse((o) => (o.castShadow = o.isMesh)); ctx.root.add(g);
   ctx.addLight(new THREE.Vector3(x, y + 7 * s, z), 0xb090ff, 8, 16);
-  ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leafM.opacity = 0.85 + Math.sin(t * 0.6) * 0.07; leaves.rotation.y = Math.sin(t * 0.2) * 0.03; });
+  ctx.animate((t) => { for (const o of fruits) o.f.scale.setScalar(0.8 + Math.sin(t * 1.5 + o.ph) * 0.25); leaves.rotation.y = Math.sin(t * 0.2) * 0.03; });
   ctx.addCollider(x, z, 1.2 * s);
   // 互動：在靈樹下許願、放飛一盞天燈
   const lGeo = new THREE.CylinderGeometry(0.35, 0.25, 0.7, 10, 1, true), lMat = keep(new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xff9a40, emissiveIntensity: 2.2, side: THREE.DoubleSide }));
@@ -2398,8 +2389,7 @@ export function hkShopfront(ctx, { x, z, y = 0, w = 5.5, floors = 4, rot = 0, ne
     const wm = new THREE.Mesh(pg, winMs[(r() * 2) | 0]); const wx = -w / 2 + (k + 0.5) * (w / nWin);
     wm.position.set(wx, f * fh + 1.5, 0.01); g.add(wm);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 0.12), stdMat({ color: 0x8a8a86 })); frame.position.set(wx, f * fh + 0.78, 0.05); g.add(frame);
-    if (r() < 0.55) { const ac = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.5), stdMat({ color: 0xd8d8d0, roughness: 0.6 })); ac.position.set(wx + 0.55, f * fh + 0.45, 0.28); ac.castShadow = true; g.add(ac);
-      const grill = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), stdMat({ color: 0x3a3a3a })); grill.position.set(wx + 0.55, f * fh + 0.45, 0.535); g.add(grill); }
+    if (r() < 0.55) { const acS = once('acS', () => keep(stdMat({ color: 0xd8d8d0, roughness: 0.6 }))), acF = once('acF', () => keep(stdMat({ map: acTex(), roughness: 0.6 }))); const ac = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.5), [acS, acS, acS, acS, acF, acS]); ac.position.set(wx + 0.55, f * fh + 0.45, 0.28); ac.castShadow = true; g.add(ac); }
     if (r() < 0.3) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 4), stdMat({ color: 0x9a9a9a, metalness: 0.8 })); pole.rotation.x = Math.PI / 2; pole.position.set(wx - 0.3, f * fh + 2.25, 0.8); g.add(pole);
       for (let c = 0; c < 3; c++) { const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.55), stdMat({ color: [0xd84a4a, 0x4a7ad8, 0xe8e0c8, 0x4aa86a][(r() * 4) | 0], side: THREE.DoubleSide, roughness: 1 })); cl.position.set(wx - 0.3, f * fh + 1.95, 0.3 + c * 0.42); cl.rotation.y = Math.PI / 2; g.add(cl); } }
   }

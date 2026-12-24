@@ -1,10 +1,13 @@
 // 野生動物：鹿（吃草、抬頭張望、玩家靠近會逃跑）、蒼鷺（淺灘佇立、啄魚、受驚飛走）、
 // 野鴨（水面划行留下漣漪）、鳥群（樹冠上盤旋）、蜻蜓（岸邊點水）。全部程序化建模。
 import * as THREE from 'three';
-import { stdMat } from '../shaders/common.glsl.js';
+import { stdMat as baseMat } from '../shaders/common.glsl.js';
 import { Quality } from '../core/Quality.js';
+import { bird } from './RealProps.js';
 
 const TAU = Math.PI * 2;
+// 動物：毛皮／羽毛紋理；眼睛、嘴、蹄等光滑的部位不加
+const stdMat = (p, o) => { const m = baseMat(p, o); m.userData.autoTex = (p.roughness ?? 1) >= 0.7 ? 'fur' : null; return m; };
 const cap = (r, l, m, seg = 10) => { const g = new THREE.CapsuleGeometry(r, l, 4, seg); const x = new THREE.Mesh(g, m); x.castShadow = true; return x; };
 const ease = (a, b, k) => a + (b - a) * k;
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * k; };
@@ -12,8 +15,8 @@ const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - M
 function playerPos(ctx, out) { const p = ctx.world.game?.player; if (p) return p.worldPos(out); return ctx.world.camera.getWorldPosition(out); }
 
 // ---------- 鹿 ----------
-function buildDeer(fawn = false) {
-  const coat = stdMat({ color: fawn ? 0x8a5a34 : 0x7a5030, roughness: 0.92 });
+export function buildDeer(fawn = false, rein = false) {
+  const coat = stdMat({ color: rein ? 0x6a5444 : fawn ? 0x8a5a34 : 0x7a5030, roughness: 0.92 });
   const belly = stdMat({ color: 0xcdb49a, roughness: 0.95 });
   const dark = stdMat({ color: 0x1c1410, roughness: 0.5 });
   const g = new THREE.Group();
@@ -24,7 +27,7 @@ function buildDeer(fawn = false) {
   const tail = cap(0.035, 0.08, coat, 6); tail.position.set(-0.56, 0.12, 0); tail.rotation.z = -0.6; body.add(tail);
   // 頸與頭
   const neck = new THREE.Group(); neck.position.set(0.38, 0.1, 0); body.add(neck);
-  const nm = cap(0.085, 0.34, coat); nm.position.set(0.08, 0.2, 0); nm.rotation.z = -0.45; neck.add(nm);
+  const nm = cap(rein ? 0.115 : 0.085, 0.34, rein ? stdMat({ color: 0xd8ccb8, roughness: 1 }) : coat); nm.position.set(0.08, 0.2, 0); nm.rotation.z = -0.45; neck.add(nm);
   const head = new THREE.Group(); head.position.set(0.2, 0.42, 0); neck.add(head);
   const skull = cap(0.075, 0.12, coat); skull.rotation.z = Math.PI / 2 + 0.35; head.add(skull);
   const snout = cap(0.045, 0.1, coat); snout.position.set(0.13, -0.05, 0); snout.rotation.z = Math.PI / 2 + 0.5; head.add(snout);
@@ -32,7 +35,10 @@ function buildDeer(fawn = false) {
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.13, 6), coat); ear.scale.z = 0.4; ear.position.set(-0.04, 0.09, s * 0.07); ear.rotation.set(s * 0.6, 0, -0.3); head.add(ear);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), dark); eye.position.set(0.05, 0.02, s * 0.06); head.add(eye);
-    if (!fawn) { // 鹿角
+    if (rein) { // 馴鹿：大弧度的角，前面有眉叉
+      const am = baseMat({ color: 0xb8a288, roughness: 0.8 }); am.userData.autoTex = 'bark'; const T = (p, r) => { const a = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(q[0], q[1], q[2] * s))), 14, r, 6), am); head.add(a); };
+      T([[-0.02, 0.06, 0.04], [-0.16, 0.24, 0.16], [-0.2, 0.46, 0.3], [-0.06, 0.68, 0.34], [0.08, 0.78, 0.28]], 0.015); T([[0, 0.08, 0.05], [0.1, 0.18, 0.07], [0.2, 0.2, 0.05]], 0.011); T([[-0.2, 0.46, 0.3], [-0.32, 0.56, 0.32]], 0.01); T([[-0.1, 0.62, 0.34], [-0.16, 0.76, 0.36]], 0.009); T([[-0.14, 0.24, 0.15], [-0.02, 0.34, 0.2]], 0.01); T([[0.0, 0.74, 0.32], [-0.02, 0.86, 0.32]], 0.008);
+    } else if (!fawn) { // 鹿角
       const ant = new THREE.Group(); ant.position.set(-0.02, 0.08, s * 0.04); head.add(ant);
       const am = stdMat({ color: 0xcbb89a, roughness: 0.8 });
       const a1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.28, 5), am); a1.position.y = 0.14; a1.rotation.set(s * 0.4, 0, -0.3); ant.add(a1);
@@ -194,17 +200,10 @@ export function addDucks(ctx, { x, z, n = 3, r = 6 }) {
 }
 
 // ---------- 鳥群（樹冠上盤旋）----------
-export function addBirds(ctx, { x, z, y = 28, n = 9, r = 30 }) {
-  const m = stdMat({ color: 0x2a2622, roughness: 0.9, side: THREE.DoubleSide });
-  const wingG = new THREE.BufferGeometry();
-  wingG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.12, 0, 0.42, 0.14, 0, 0.36, 0, 0, 0, 0.14, 0, 0.36, 0.2, 0, 0.05], 3));
-  wingG.computeVertexNormals();
+export function addBirds(ctx, { x, z, y = 28, n = 9, r = 30, gull = ['03', '07', '09', '12', '14', '17'].includes(ctx.world.map?.id) }) {
   const birds = [];
   for (let i = 0; i < n * Math.max(0.5, Quality.foliage || 1); i++) {
-    const g = new THREE.Group();
-    const body = cap(0.04, 0.16, m, 6); body.rotation.z = Math.PI / 2; g.add(body);
-    const L = new THREE.Mesh(wingG, m), R = new THREE.Mesh(wingG, m); R.scale.z = -1; g.add(L, R);
-    g.scale.setScalar(1.4);
+    const { g, L, R } = bird(gull, 1.25);
     ctx.root.add(g);
     birds.push({ g, L, R, a: Math.random() * TAU, rr: r * (0.6 + Math.random() * 0.5), h: y + Math.random() * 6, sp: 0.18 + Math.random() * 0.08, ph: Math.random() * 10 });
   }

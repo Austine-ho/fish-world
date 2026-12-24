@@ -90,7 +90,7 @@ export class FishingSystem {
     (this.jumps || []).forEach((j) => { j.f.group.parent?.remove(j.f.group); j.f.dispose(); });
     this.jumps = [];
     this.hud.zone(null);
-    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null); this.hud.pip(false); this.act = null; this.sink = 0;
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.pip(false); this.act = null; this.sink = 0;
   }
 
   // ---------- 工具 ----------
@@ -620,7 +620,7 @@ export class FishingSystem {
     this.player.rod.userData.bend(0, 0);
     this._removeShadow();
     this.tg = null;
-    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.sonar(null); this.hud.pip(false); this.act = null; this.sink = 0;
+    this.hud.tension(null); this.hud.power(null); this.hud.bite(false); this.hud.qte(null); this.hud.pip(false); this.act = null; this.sink = 0;
     AudioEngine.setReel(0); AudioEngine.setTensionHum(0);
     this.hud.setActions('cast'); this.hud.canReel(false);
     this.hud.setStatus(msg || (this.game.input.isTouch ? '按住「拋竿」蓄力，放開拋出' : '按住 左鍵／空白鍵 蓄力拋竿'));
@@ -738,7 +738,6 @@ export class FishingSystem {
           sf.position.copy(pos);
           const mv = pos.clone().sub(prev);
           if (mv.lengthSq() > 1e-6) sf.rotation.y = Math.atan2(-mv.z, mv.x);
-          if (this.bobberGear().sonar && prog > 0) this.hud.sonar({ dist: pos.distanceTo(target), rarity: this.fish.rarity });
         }
         // 魚的動作：輕咬（浮標小沉）→ 真正吃餌（浮標沉過黃線並停留一下）→ 放掉
         if (!this.act && this.waitT >= this.biteAt) {

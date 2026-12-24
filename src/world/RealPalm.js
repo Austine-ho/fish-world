@@ -54,7 +54,7 @@ function frondTex() {
 }
 
 function trunkGeo(rnd, h, lean) {
-  const segs = 18, rad = 10;
+  const segs = 18, rad = 16;
   const pos = [], uv = [], idx = [];
   const dir = rnd() * TAU;
   const pt = (t) => { const b = lean * h * Math.pow(t, 1.6); return new THREE.Vector3(Math.cos(dir) * b, t * h, Math.sin(dir) * b); };

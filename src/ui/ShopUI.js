@@ -88,7 +88,7 @@ export function openShop(game, tab = 'sell') {
       case 'rod': body.append(gearSection(RODS, 'rod', (r) => [`承重 ×${r.strength}`, `拋投 ${r.cast} m`, `削減耐力 ×${r.dmg}`])); break;
       case 'reel': body.append(gearSection(REELS, 'reel', (r) => [`收線 ×${r.speed}`, `張力回落 ×${r.cool}`])); break;
       case 'line': body.append(gearSection(LINES, 'line', (r) => [`耐久 ×${r.durability}`, `隱蔽 ${Math.round(r.stealth * 100)}%`])); break;
-      case 'bobber': body.append(gearSection(BOBBERS, 'bobber', (r) => [r.window ? `判定 +${r.window}s` : '基本判定', r.sonar ? '聲納' : ''].filter(Boolean))); break;
+      case 'bobber': body.append(gearSection(BOBBERS, 'bobber', (r) => [r.window ? `判定 +${r.window}s` : '基本判定'])); break;
       case 'bait': {
         const grid = h('div', { class: 'shop-grid' });
         BAITS.forEach((b) => {

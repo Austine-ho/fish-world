@@ -33,16 +33,16 @@ export const LINES = [
   { id: 'line_silk', name: '天蠶絲線', price: 30000, durability: 2.6, stealth: 0.9, perk: 'coin', desc: '傳說中的天蠶吐絲，幾乎看不見又極其強韌。高級漁獲收購價 +10%。' },
 ];
 export const BOBBERS = [
-  { id: 'bob_std', name: '標準浮標', price: 0, window: 0, sonar: false, color: 0xff3a2a, glow: 0, desc: '紅白經典浮標。' },
-  { id: 'bob_duck', name: '小黃鴨浮標', price: 450, window: 0.05, sonar: false, color: 0xffd23a, glow: 0, perk: 'luck', desc: '可愛的小鴨子浮標，據說會帶來好運：撈到寶物的機率加倍。' },
-  { id: 'bob_bamboo', name: '竹節浮標', price: 900, window: 0.08, sonar: false, color: 0xc8a860, glow: 0, desc: '手工削製的竹節浮標，吃水穩定，判定時間 +0.08 秒。' },
-  { id: 'bob_glow', name: '夜光浮標', price: 700, window: 0.08, sonar: false, color: 0x7aff7a, glow: 2.5, desc: '夜晚也看得清楚，咬鉤判定時間 +0.08 秒。' },
-  { id: 'bob_feather', name: '孔雀羽浮標', price: 2000, window: 0.1, sonar: false, color: 0x2ac0a0, glow: 0, perk: 'bubble', desc: '孔雀羽毛做的傳統浮標，靈敏又漂亮，完美拋竿判定範圍變大。' },
-  { id: 'bob_sonar', name: '聲納感應浮標', price: 3200, window: 0.12, sonar: true, color: 0x3ac8ff, glow: 1.5, desc: '顯示水下魚影接近與稀有度提示，判定時間 +0.12 秒。' },
-  { id: 'bob_lantern', name: '孔明燈浮標', price: 5500, window: 0.15, sonar: true, color: 0xff9a3a, glow: 3, perk: 'size', desc: '像小天燈一樣溫暖發光，吸引大型魚靠近。附聲納。' },
-  { id: 'bob_koi', name: '錦鯉浮標', price: 7200, window: 0.17, sonar: true, color: 0xff5a3a, glow: 0.6, perk: 'luck', desc: '紅白錦鯉造型，招財又招寶：寶物機率加倍，附聲納。' },
-  { id: 'bob_star', name: '流星浮標', price: 12000, window: 0.22, sonar: true, color: 0xffe05a, glow: 3, perk: 'size', desc: '會閃爍的星星浮標，吸引大型魚靠近。附聲納。' },
-  { id: 'bob_aurora', name: '極光特效浮標', price: 9000, window: 0.2, sonar: true, color: 0xc08aff, glow: 4, desc: '散發極光粒子的華麗浮標，完美刺魚判定放寬。' },
+  { id: 'bob_std', name: '標準浮標', price: 0, window: 0, color: 0xff3a2a, glow: 0, desc: '紅白經典浮標。' },
+  { id: 'bob_duck', name: '小黃鴨浮標', price: 450, window: 0.05, color: 0xffd23a, glow: 0, perk: 'luck', desc: '可愛的小鴨子浮標，據說會帶來好運：撈到寶物的機率加倍。' },
+  { id: 'bob_bamboo', name: '竹節浮標', price: 900, window: 0.08, color: 0xc8a860, glow: 0, desc: '手工削製的竹節浮標，吃水穩定，判定時間 +0.08 秒。' },
+  { id: 'bob_glow', name: '夜光浮標', price: 700, window: 0.08, color: 0x7aff7a, glow: 2.5, desc: '夜晚也看得清楚，咬鉤判定時間 +0.08 秒。' },
+  { id: 'bob_feather', name: '孔雀羽浮標', price: 2000, window: 0.1, color: 0x2ac0a0, glow: 0, perk: 'bubble', desc: '孔雀羽毛做的傳統浮標，靈敏又漂亮，完美拋竿判定範圍變大。' },
+  { id: 'bob_sonar', name: '電子感應浮標', price: 3200, window: 0.15, color: 0x3ac8ff, glow: 1.5, desc: '電子感應器一有動靜就發亮，咬鉤判定時間 +0.15 秒。' },
+  { id: 'bob_lantern', name: '孔明燈浮標', price: 5500, window: 0.15, color: 0xff9a3a, glow: 3, perk: 'size', desc: '像小天燈一樣溫暖發光，吸引大型魚靠近。' },
+  { id: 'bob_koi', name: '錦鯉浮標', price: 7200, window: 0.17, color: 0xff5a3a, glow: 0.6, perk: 'luck', desc: '紅白錦鯉造型，招財又招寶：寶物機率加倍。' },
+  { id: 'bob_star', name: '流星浮標', price: 12000, window: 0.22, color: 0xffe05a, glow: 3, perk: 'size', desc: '會閃爍的星星浮標，吸引大型魚靠近。' },
+  { id: 'bob_aurora', name: '極光特效浮標', price: 9000, window: 0.2, color: 0xc08aff, glow: 4, desc: '散發極光粒子的華麗浮標，完美刺魚判定放寬。' },
 ];
 export const BAITS = [
   { id: 'bait_worm', name: '蚯蚓', price: 0, pack: 0, infinite: true, desc: '萬用基本餌，無限使用。', effect: {} },

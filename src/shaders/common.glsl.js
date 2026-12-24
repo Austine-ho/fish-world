@@ -1,6 +1,7 @@
 // 共用 GLSL：雜訊、指數高度霧、水底焦散；以及注入 Three 內建材質的世界光影補丁
 import * as THREE from 'three';
 import { surfaceUniforms, SURF_PARS, SURF_COLOR, SURF_NORMAL, SURF_ROUGH } from './surface.glsl.js';
+import { AUTO_VPARS, AUTO_VERT, AUTO_PARS, AUTO_COLOR, AUTO_NORMAL, AUTO_ROUGH, autoKey } from './autosurface.glsl.js';
 import { FOLIAGE_VERT_PARS, FOLIAGE_VERT, FOLIAGE_FRAG } from './foliage.glsl.js';
 
 // 全場景共用 uniforms（同一物件引用，更新一次全部材質生效）
@@ -179,6 +180,8 @@ export function patchMaterial(mat, opts = {}) {
   if (foliage) mat.userData.foliage = mat.userData.foliage || { uBend: { value: opts.bend ?? 0.05 }, uSSS: { value: opts.sss ?? 0.6 } };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, WS);
+    const auto = mat.userData.auto;   // 自動照片材質（autoSurface 掛上）
+    if (auto) { Object.assign(shader.uniforms, auto); if (autoKey() === 'a') shader.defines = { ...(shader.defines || {}), AUTO_LO: '' }; }
     shader.uniforms.uWorldOn = mat.userData.uWorldOn;
     if (sway) Object.assign(shader.uniforms, mat.userData.sway);
     if (foliage) Object.assign(shader.uniforms, mat.userData.foliage);
@@ -187,11 +190,13 @@ export function patchMaterial(mat, opts = {}) {
     let vpars = '#include <common>\nvarying vec3 vWsPos;\n' + WS_PARS;
     if (sway) vpars += 'uniform float uSwayAmp; uniform float uSwaySpeed; uniform float uSwayPhase;\n';
     if (foliage) vpars += FOLIAGE_VERT_PARS;
+    if (auto) vpars += AUTO_VPARS;
     let vbegin = '#include <begin_vertex>\n';
     if (sway) vbegin += `{ float tailT = clamp((0.25 - position.x) / 0.75, 0.0, 1.0);
       transformed.z += sin(uTime * uSwaySpeed + uSwayPhase - position.x * 5.0) * uSwayAmp * (0.15 + tailT * tailT);
       transformed.z += sin(uTime * uSwaySpeed * 0.5 + uSwayPhase) * uSwayAmp * 0.25 * (1.0 - tailT); }\n`;
     if (foliage) vbegin += FOLIAGE_VERT;
+    if (auto) vbegin += AUTO_VERT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', vpars)
       .replace('#include <begin_vertex>', vbegin)
@@ -205,6 +210,13 @@ export function patchMaterial(mat, opts = {}) {
     if (foliage) fpars += 'uniform float uSSS;\n';
     if (detail) fpars += DETAIL_PARS;
     if (surface) fpars += SURF_PARS;
+    if (auto) {
+      fpars += AUTO_PARS;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>' + AUTO_COLOR)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + AUTO_NORMAL)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + AUTO_ROUGH);
+    }
     if (surface) shader.fragmentShader = shader.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>' + SURF_COLOR)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + SURF_NORMAL)
@@ -218,7 +230,7 @@ export function patchMaterial(mat, opts = {}) {
       .replace('#include <fog_fragment>', (foliage ? FOLIAGE_FRAG : '') + `
       if (uWorldOn > 0.5) { gl_FragColor.rgb = applyCaustics(gl_FragColor.rgb, vWsPos); gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vWsPos); }`);
   };
-  mat.customProgramCacheKey = () => 'ws' + (sway ? 's' : '') + (foliage ? 'f' : '') + (detail ? 'd' : '') + (surface ? 'S' + (shore ? 'c' : '') + (wet ? 'w' + wet : '') : '');
+  mat.customProgramCacheKey = () => 'ws' + (mat.userData.auto ? autoKey() : '') + (sway ? 's' : '') + (foliage ? 'f' : '') + (detail ? 'd' : '') + (surface ? 'S' + (shore ? 'c' : '') + (wet ? 'w' + wet : '') : '');
   return mat;
 }
 
